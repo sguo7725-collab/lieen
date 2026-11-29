@@ -281,9 +281,10 @@
         if (step === 'brand') ANDROID.openAppPermissions();
         if (step === 'battery') ANDROID.requestBatteryExemption();
         if (step === 'fullscreen') ANDROID.openFullScreenSettings();
+        if (step === 'widget') pinWidget();
       } catch { /* ignore */ }
     });
-    window.suisuiAndroidResume = () => { renderNotifySetting(); save(); };
+    window.suisuiAndroidResume = () => { renderNotifySetting(); if ($('android-setup').open) renderAndroidLock(); save(); };
   }
   window.suisuiAndroidPermission = granted => { renderNotifySetting(); if (!granted && state.settings.lockNotify) showToast('没有通知权限，锁屏卡片无法显示'); };
   window.suisuiExportDone = ok => showToast(ok ? '已导出待办备份' : '没有导出');

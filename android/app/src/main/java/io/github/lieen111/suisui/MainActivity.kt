@@ -231,6 +231,8 @@ open class WebHostActivity : ComponentActivity() {
             .put("screenOffs", LockLauncher.stats(ctx).first)
             .put("shown", LockLauncher.stats(ctx).second)
             .put("brand", (Build.MANUFACTURER ?: "").lowercase())
+            .put("widget", SuiSuiWidget.placed(ctx))
+            .put("widgetPinnable", SuiSuiWidget.pinSupported(ctx))
             .toString()
 
         @JavascriptInterface
@@ -269,6 +271,11 @@ open class WebHostActivity : ComponentActivity() {
                 if (runCatching { startActivity(ask) }.isFailure) runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
             }
         }
+
+        /** Asks the launcher to put the "今天的待办" card on the home screen (the launcher shows its own 添加 dialog).
+            Answers false when this launcher can't do that; the page then explains how to add it by hand. */
+        @JavascriptInterface
+        fun pinWidget(): Boolean = SuiSuiWidget.requestPin(ctx)
 
         /** Android 14+: "全屏通知" special access, used as the second way to bring up the lock view. */
         @JavascriptInterface

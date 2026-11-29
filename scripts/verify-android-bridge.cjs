@@ -19,9 +19,10 @@ let browser;
       },
       notificationsAllowed: () => true,
       isLockMode: () => false,
-      permissions: () => JSON.stringify({ notifications: true, overlay: false, lockScreenRunning: false, brand: 'xiaomi', battery: false, fullScreen: true, needsFullScreenSetting: true, screenOffs: 10, shown: 6 }),
+      permissions: () => JSON.stringify({ notifications: true, overlay: false, lockScreenRunning: false, brand: 'xiaomi', battery: false, fullScreen: true, needsFullScreenSetting: true, screenOffs: 10, shown: 6, widget: !!store.widget, widgetPinnable: store.pinnable !== false }),
       requestBatteryExemption: () => { store.battery = (store.battery || 0) + 1; },
       openFullScreenSettings: () => {},
+      pinWidget: () => { if (store.pinnable === false) return false; store.widget = true; return true; },
       openOverlaySettings: () => { store.overlayOpened = (store.overlayOpened || 0) + 1; },
       openAppPermissions: () => {},
       unlock: () => {},
@@ -92,6 +93,17 @@ let browser;
   await page.locator('[data-setup=battery]').click();
   assert.equal(await page.evaluate(() => window.__native.battery), 1);
   assert.equal(await page.locator('#setup-fullscreen').isVisible(), true);
+  // Home-screen card: one tap asks the launcher to add it; then the step shows it is done
+  assert.equal(await page.locator('#setup-widget').isVisible(), true);
+  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '放到桌面');
+  await page.locator('[data-setup=widget]').click();
+  await page.evaluate(() => window.suisuiAndroidResume());
+  assert.equal(await page.locator('#setup-widget').evaluate(li => li.classList.contains('done')), true, 'card placed: step done');
+  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '已放好');
+  // a launcher without one-tap adding: the step explains how to add it by hand
+  await page.evaluate(() => { window.__native.widget = false; window.__native.pinnable = false; window.suisuiAndroidResume(); });
+  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '怎么添加');
+  assert.match(await page.locator('#setup-widget-copy').textContent(), /长按.*小组件/);
   await page.locator('#finish-android-setup').click();
 
   // A newer copy written elsewhere (lock view / lock-screen card) is never overwritten by this page's older copy.
@@ -127,6 +139,6 @@ let browser;
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   assert.deepEqual(errors, []);
-  console.log('PASS: Android bridge — native copy without photo, lock-screen completion sync, reload, card toggle + permission, native export, no install banner.');
+  console.log('PASS: Android bridge — native copy without photo, lock-screen completion sync, reload, card toggle + permission, home-screen card step, native export, no install banner.');
   await browser.close();
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => { await browser?.close(); });

@@ -121,6 +121,7 @@
       : '还差权限：点“检查锁屏权限”，按提示打开。';
     const steps = { notify: p.notifications, overlay: p.overlay, battery: p.battery, fullscreen: p.fullScreen };
     $('setup-fullscreen').hidden = !p.needsFullScreenSetting;
+    renderWidgetStep(p);
     const stats = $('lock-stats');
     stats.hidden = !(state.settings.lockScreen && p.screenOffs > 0);
     if (!stats.hidden) {
@@ -134,6 +135,27 @@
       li.querySelector('button').textContent = ok ? '已开启' : '去开启';
       li.querySelector('button').disabled = !!ok;
     });
+  }
+  /* The home-screen card: Android 8+ launchers can add it with their own 「添加」 dialog (SuiSuiWidget.requestPin);
+     launchers that can't get the steps to add it by hand. Shells without the bridge method hide the step. */
+  const WIDGET_HAND = '这个桌面不支持一键添加：在桌面空白处长按，点「小组件」（有的手机叫「窗口小工具」或「服务卡片」），找到碎碎清单，拖到桌面上。';
+  function renderWidgetStep(p) {
+    const li = $('setup-widget'); if (!li) return;
+    li.hidden = p.widget === undefined;
+    if (li.hidden) return;
+    const btn = li.querySelector('button');
+    li.classList.toggle('done', !!p.widget);
+    btn.disabled = !!p.widget;
+    btn.textContent = p.widget ? '已放好' : p.widgetPinnable ? '放到桌面' : '怎么添加';
+    if (!p.widget && !p.widgetPinnable) $('setup-widget-copy').textContent = WIDGET_HAND;
+  }
+  function pinWidget() {
+    let ok = false;
+    try { ok = !!ANDROID.pinWidget(); } catch { /* old shell */ }
+    if (ok) showToast('在弹出的框里点「添加」，卡片就会放到桌面上');
+    else { $('setup-widget-copy').textContent = WIDGET_HAND; showToast('请按说明在桌面上长按添加'); }
+    // the launcher adds the card after its dialog closes: look again a little later
+    setTimeout(() => { if ($('android-setup').open) renderAndroidLock(); }, 2500);
   }
   function openAndroidSetup() { renderAndroidLock(); $('android-setup').showModal(); icons($('android-setup')); $('finish-android-setup').focus(); }
   async function enableLockNotify(on) {

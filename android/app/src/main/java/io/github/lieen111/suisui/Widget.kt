@@ -18,9 +18,25 @@ class SuiSuiWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { draw(ctx, manager, it) }
 
     companion object {
+        private fun component(ctx: Context) = ComponentName(ctx, SuiSuiWidget::class.java)
+
+        /** Is the card already on the home screen? */
+        fun placed(ctx: Context): Boolean =
+            runCatching { AppWidgetManager.getInstance(ctx)?.getAppWidgetIds(component(ctx))?.isNotEmpty() == true }.getOrDefault(false)
+
+        fun pinSupported(ctx: Context): Boolean =
+            android.os.Build.VERSION.SDK_INT >= 26 &&
+                runCatching { AppWidgetManager.getInstance(ctx)?.isRequestPinAppWidgetSupported == true }.getOrDefault(false)
+
+        /** Android 8+: the launcher's own "添加到主屏幕" dialog. Some launchers (older MIUI/EMUI) don't offer it. */
+        fun requestPin(ctx: Context): Boolean {
+            if (!pinSupported(ctx)) return false
+            return runCatching { AppWidgetManager.getInstance(ctx).requestPinAppWidget(component(ctx), null, null) }.getOrDefault(false)
+        }
+
         fun updateAll(ctx: Context) {
             val manager = AppWidgetManager.getInstance(ctx) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(ctx, SuiSuiWidget::class.java))
+            val ids = manager.getAppWidgetIds(component(ctx))
             if (ids.isEmpty()) return
             ids.forEach { draw(ctx, manager, it) }
             @Suppress("DEPRECATION")
