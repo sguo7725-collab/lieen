@@ -90,6 +90,8 @@ if ! command -v caddy >/dev/null && ! apt-get install -y -qq caddy >/dev/null 2>
   apt-get install -y -qq caddy >/dev/null
 fi
 sed "s/pay.example.com/$DOMAIN/" "$CODE/server/deploy/Caddyfile" > /etc/caddy/Caddyfile
+# 自己的域名再加上 www.域名，跳转到不带 www 的地址
+case "$DOMAIN" in www.*|*.sslip.io) ;; *) printf '\nwww.%s {\n\tredir https://%s{uri} permanent\n}\n' "$DOMAIN" "$DOMAIN" >> /etc/caddy/Caddyfile ;; esac
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 systemctl enable -q caddy
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
