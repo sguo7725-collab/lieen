@@ -8,6 +8,7 @@
 #   https://域名/          碎碎清单网页版（替代 Netlify）
 #   https://域名/admin/    Pro 管理后台
 # 再次执行同一条命令 = 更新到最新代码，数据不受影响。
+# 国内服务器连不上 GitHub 时：先用 server/deploy/fetch-cdn.sh 经 jsDelivr 把代码放到 /opt/suisui，再 SUISUI_NO_GIT=1 执行本脚本。
 set -euo pipefail
 
 REPO=${SUISUI_REPO:-https://github.com/sguo7725-collab/lieen.git}
@@ -60,7 +61,9 @@ fi
 node -v
 
 say "3/5 下载碎碎清单代码"
-if [ -d "$CODE/.git" ]; then
+if [ "${SUISUI_NO_GIT:-}" = 1 ] && [ -f "$CODE/server/index.mjs" ]; then
+  echo "代码已经放好（不经 GitHub），跳过下载"
+elif [ -d "$CODE/.git" ]; then
   git -C "$CODE" fetch -q origin "$BRANCH"
   git -C "$CODE" checkout -q -B "$BRANCH" "origin/$BRANCH"
 else
