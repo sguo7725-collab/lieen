@@ -15,7 +15,7 @@ if [ ! -s "$DL/files" ]; then
     curl -fsSL --max-time 60 "https://$h/v1/packages/gh/$REPO@$SHA?structure=flat" -o "$DL/list.json" && break
     sleep 3
   done
-  python3 -c "import json,sys;[print(f['name']) for f in json.load(open(sys.argv[1]))['files'] if f['name'].startswith(('/app/','/server/'))]" "$DL/list.json" > "$DL/files" || { echo "拿不到文件列表"; exit 3; }
+  python3 -c "import json,sys;[print(f['name']) for f in json.load(open(sys.argv[1]))['files'] if f['name'].startswith(('/app/','/server/')) and not f['name'].endswith('.cmd')]" "$DL/list.json" > "$DL/files" || { echo "拿不到文件列表"; exit 3; }
 fi
 
 get() { # $1 = /path in repo
