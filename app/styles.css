@@ -1310,3 +1310,11 @@ html[data-style=paper] .fx-glint:before,html[data-pro-skin=day] .fx-glint:before
 .ring-chips{display:contents}
 .ring-chips[hidden]{display:none}
 #edit-ring-chips .chip:first-child{margin-left:6px}
+
+/* ICP 备案号: bottom of the website (not in the apps, which show the App number in 关于) */
+.icp-footer{position:fixed;left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:11px;line-height:16px;opacity:.5;z-index:1;pointer-events:none}
+.icp-footer a{color:inherit;text-decoration:none;pointer-events:auto}
+.icp-footer a:hover{text-decoration:underline}
+.native-shell .icp-footer,body.lock-mode .icp-footer{display:none}
+.dialog-meta a{color:inherit}
+@media (min-width:761px){.icp-footer{left:auto;right:14px;bottom:6px;text-align:right}}

@@ -100,6 +100,11 @@
   const IOS_APP = SHOWCASE ? null : window.SuiSuiIOS || null;
   // the iPhone app's web view runs under the status bar: styles.css pads the pages that have no home header
   if (IOS_APP) document.documentElement.classList.add('ios-shell');
+  /* ICP filing: the website shows its number (…-1) at the bottom of the page; the apps show the App number (…-2A) in 关于. */
+  if (ANDROID || IOS_APP) {
+    document.documentElement.classList.add('native-shell');
+    const icp = document.getElementById('about-icp'); if (icp) icp.textContent = '蜀ICP备2026075835号-2A';
+  }
   const NATIVE = ANDROID || IOS_APP;
   let lastNativeRaw = '';
   function readNative() { try { return NATIVE ? NATIVE.load() || '' : ''; } catch { return ''; } }

@@ -10,7 +10,7 @@
 # 再次执行同一条命令 = 更新到最新代码，数据不受影响。
 set -euo pipefail
 
-REPO=https://github.com/lieen-111/suisui.git
+REPO=${SUISUI_REPO:-https://github.com/sguo7725-collab/lieen.git}
 BRANCH=${SUISUI_BRANCH:-premium}
 CODE=/opt/suisui
 DATA=/opt/suisui-data
@@ -46,8 +46,16 @@ if command -v node >/dev/null; then
   node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)" && NODE_OK=1 || true
 fi
 if [ "$NODE_OK" = 0 ]; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
-  apt-get install -y -qq nodejs >/dev/null
+  # 国内服务器先用 npmmirror 的官方二进制包（快），不行再用 nodesource
+  NODE_V=v22.14.0
+  ARCH=$(uname -m); case "$ARCH" in x86_64) ARCH=x64;; aarch64) ARCH=arm64;; esac
+  if curl -fsSL --max-time 180 "https://registry.npmmirror.com/-/binary/node/$NODE_V/node-$NODE_V-linux-$ARCH.tar.xz" -o /tmp/node.tar.xz; then
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 && rm -f /tmp/node.tar.xz
+    ln -sf /usr/local/bin/node /usr/bin/node
+  else
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
+    apt-get install -y -qq nodejs >/dev/null
+  fi
 fi
 node -v
 
@@ -57,7 +65,9 @@ if [ -d "$CODE/.git" ]; then
   git -C "$CODE" checkout -q -B "$BRANCH" "origin/$BRANCH"
 else
   rm -rf "$CODE"
-  git clone -q --depth 1 -b "$BRANCH" "$REPO" "$CODE"
+  ok=0
+  for i in 1 2 3; do git clone -q --depth 1 -b "$BRANCH" "$REPO" "$CODE" && { ok=1; break; }; rm -rf "$CODE"; sleep 5; done
+  [ "$ok" = 1 ] || die "从 GitHub 下载代码失败（国内网络偶尔不通），过几分钟再执行一次这条命令。"
 fi
 id suisui >/dev/null 2>&1 || useradd --system --home "$DATA" --shell /usr/sbin/nologin suisui
 mkdir -p "$DATA" && chown -R suisui "$DATA" && chmod 700 "$DATA"
@@ -69,7 +79,8 @@ systemctl enable -q suisui-pro
 systemctl restart suisui-pro
 
 say "5/5 配置 HTTPS（Caddy 自动申请和续期证书）"
-if ! command -v caddy >/dev/null; then
+if ! command -v caddy >/dev/null && ! apt-get install -y -qq caddy >/dev/null 2>&1; then
+  # Ubuntu 自带源里没有 Caddy 时，用 Caddy 官方源
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt > /etc/apt/sources.list.d/caddy-stable.list
   apt-get update -qq
