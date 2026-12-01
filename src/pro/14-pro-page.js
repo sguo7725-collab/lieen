@@ -82,7 +82,7 @@
     s.querySelectorAll('[data-pro-stage]').forEach(b => b.addEventListener('click', () => openStage(b.dataset.proStage)));
     drawFinaleThumbs(s);
     $('pro-buy')?.addEventListener('click', () => openPay());
-    $('pro-have-code')?.addEventListener('click', () => { openPay(); $('pro-pay-code')?.focus(); });
+    $('pro-have-code')?.addEventListener('click', () => { openPay('code'); $('pro-pay-code')?.focus(); });
     s.querySelectorAll('[data-pay-preview]').forEach(b => b.addEventListener('click', () => { payPreview = b.dataset.payPreview; renderSheet(); s.querySelector('.pro-buy')?.scrollIntoView({ block: 'end' }); }));
     $('pro-trial')?.addEventListener('click', startTrial);
     $('pro-restore')?.addEventListener('click', () => { openPay(); $('pro-pay-restore')?.click(); });

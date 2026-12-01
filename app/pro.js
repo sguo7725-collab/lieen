@@ -214,7 +214,8 @@
       el.addEventListener('pointermove', e => { if (y0 == null) return; const d = Math.max(0, e.clientY - y0); el.querySelector('.pro-pay-card').style.transform = `translateY(${d}px)`; });
       const end = e => { if (y0 == null) return; const card = el.querySelector('.pro-pay-card'), d = e.clientY - y0; y0 = null; card.style.transition = ''; card.style.transform = ''; if (d > 70) closePay(); };
       el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
-    payStep = LIVE && step === 'start' && info().order && !owns() ? 'waiting' : step; payNote = ''; el.hidden = false; renderPay(); document.body.classList.add('pro-paying');
+    // 'code' = straight to the code field (已有兑换码), even while a scan-to-pay order waits for confirmation
+    payStep = step === 'code' ? 'start' : LIVE && step === 'start' && info().order && !owns() ? 'waiting' : step; payNote = ''; el.hidden = false; renderPay(); document.body.classList.add('pro-paying');
     requestAnimationFrame(() => el.querySelector('.pro-pay-card')?.focus());
   }
   function closePay() { const el = $('pro-pay'); if (el) el.hidden = true; document.body.classList.remove('pro-paying'); clearTimeout(pollTimer); }
@@ -339,7 +340,8 @@
       body = `<div class="pro-pay-wait"><span class="${rejected ? 'pro-pay-badge is-bad' : 'pro-spin'}" aria-hidden="true">${rejected ? icon('x') : ''}</span>
         <p><b>${rejected ? '没有核对到这笔付款' : '正在等待确认'}</b>订单 ${esc(o.id)} · ${yuan(o.amount || cfg.price)}</p></div>
         <p class="pro-pay-fine">${rejected ? `如果你已经付款，请联系我们并提供订单号${cfg.contact ? `：${esc(cfg.contact)}` : '。'}` : '我们核对到账后会立即为你开通，通常需要几分钟。可以先关闭此页面，开通后自动生效。'}</p>${note}
-        <div class="pro-pay-row"><button type="button" class="pro-pay-second" id="pro-refresh">刷新状态</button><button type="button" class="pro-pay-second" id="pro-show-qr">查看付款码</button></div>${contact}`;
+        <div class="pro-pay-row"><button type="button" class="pro-pay-second" id="pro-refresh">刷新状态</button><button type="button" class="pro-pay-second" id="pro-show-qr">查看付款码</button></div>
+        <button type="button" class="pro-pay-link" id="pro-use-code">有兑换码？改用兑换码</button>${contact}`;
     } else if (st === 'afdian') {
       body = `<p class="pro-pay-lead">在爱发电完成付款后，打开订单详情，复制「订单号」粘贴到这里。</p>
         <form class="pro-pay-redeem is-trade" id="pro-afdian-form"><input id="pro-afdian-no" inputmode="numeric" autocomplete="off" placeholder="爱发电订单号" aria-label="爱发电订单号"><button type="button" class="pro-pay-paste" id="pro-afdian-paste">粘贴</button><button type="submit">验证</button></form>${note}
@@ -377,6 +379,7 @@
       if (!info().order) { payStep = 'start'; payNote = '订单已失效，请重新下单。'; payNoteBad = true; }
       renderLive(el);
     };
+    $('pro-use-code')?.addEventListener('click', () => { payStep = 'start'; payNote = ''; renderLive(el); $('pro-pay-code')?.focus(); });
     $('pro-paid')?.addEventListener('click', () => { if (!LIVE) simPaidAt = Date.now(); payStep = 'waiting'; payNote = ''; renderLive(el); });
     $('pro-refresh')?.addEventListener('click', () => check(true));
     $('pro-show-qr')?.addEventListener('click', () => { payStep = 'qr'; payNote = ''; renderLive(el); });
@@ -1153,7 +1156,7 @@
     s.querySelectorAll('[data-pro-stage]').forEach(b => b.addEventListener('click', () => openStage(b.dataset.proStage)));
     drawFinaleThumbs(s);
     $('pro-buy')?.addEventListener('click', () => openPay());
-    $('pro-have-code')?.addEventListener('click', () => { openPay(); $('pro-pay-code')?.focus(); });
+    $('pro-have-code')?.addEventListener('click', () => { openPay('code'); $('pro-pay-code')?.focus(); });
     s.querySelectorAll('[data-pay-preview]').forEach(b => b.addEventListener('click', () => { payPreview = b.dataset.payPreview; renderSheet(); s.querySelector('.pro-buy')?.scrollIntoView({ block: 'end' }); }));
     $('pro-trial')?.addEventListener('click', startTrial);
     $('pro-restore')?.addEventListener('click', () => { openPay(); $('pro-pay-restore')?.click(); });

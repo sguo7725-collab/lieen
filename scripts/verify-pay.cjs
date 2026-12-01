@@ -47,6 +47,14 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     await A.page.locator('#pro-paid').click();
     await A.page.locator('.pro-pay-wait').waitFor();
     const orders = await admin('/admin/api/orders?status=pending'); assert.equal(orders[0].id, orderId, 'the order is waiting in the admin page');
+    // 1.23: a waiting order never hides the code field — 改用兑换码 in the waiting view, and 已有兑换码 goes straight to it
+    assert.equal(await A.page.locator('#pro-use-code').isVisible(), true, 'the waiting view offers 改用兑换码');
+    await A.page.locator('#pro-use-code').click();
+    assert.equal(await A.page.locator('#pro-pay-code').isVisible(), true, '改用兑换码 shows the code field');
+    await A.page.evaluate(() => window.SuiSuiPro.openPay('code'));
+    assert.equal(await A.page.locator('#pro-pay-code').isVisible(), true, '已有兑换码 opens the code field even with an order waiting');
+    await A.page.evaluate(() => window.SuiSuiPro.openPay());
+    await A.page.locator('.pro-pay-wait').waitFor();
     await admin(`/admin/api/orders/${orderId}/confirm`, 'POST');
     await A.page.locator('.pro-pay-done').waitFor({ timeout: 9000 });
     assert.equal(await isPro(A.page), true, 'confirmed in the admin page → Pro on the phone');
