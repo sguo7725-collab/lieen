@@ -504,3 +504,16 @@ html[data-style=night] #backup-state.is-old{color:#ffb35c}
 #settings-panel .settings-page[data-page=look] fieldset:not(.ui-styles)>:not(legend):not(.more-appearance){content-visibility:auto;contain-intrinsic-size:auto 96px}
 /* the add bar belongs to the list: it never sits on top of the Pro page or the checkout (it covered the buy buttons) */
 html body.pro-open #fab-add#fab-add#fab-add,html body.pro-paying #fab-add#fab-add#fab-add{display:none!important}
+
+/* ================= 1.23 add sheet: back to labelled rows (日期 / 提醒 / 重复 / 时长 / 分组), every theme ================= */
+.add-form .add-pills{display:none!important}
+.add-form .add-options .add-row{display:flex!important}
+.add-form .add-options .add-row[hidden]{display:none!important}
+.add-form .add-row .add-label{display:inline-flex!important}
+.add-form .add-options{margin-top:10px!important}
+/* one line per row that scrolls sideways, fading at the edge */
+:is(#add-form,.add-form) .add-row>.chip-row{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+:is(#add-form,.add-form) .add-row>.chip-row::-webkit-scrollbar{display:none}
+.add-form .add-row>.chip-row>.chip{flex:none}
+/* the web filing number stays out from under an open sheet */
+body.adding .icp-footer{display:none}

@@ -69,7 +69,6 @@ let browser;
     await page.locator('#fab-add').click();
     assert.equal(await page.locator('#add-ring-row').isHidden(), true, 'No ring choice until a time is picked');
     await page.locator('#task-input').fill('交周报');
-    await page.locator('[data-add-panel=time]').click();
     await page.locator('[data-add-time="18:00"]').click();
     assert.equal(await page.locator('#add-ring-row').isVisible(), true, 'Picking a time shows 只显示时间 / 响铃提醒');
     assert.equal(await page.locator('[data-add-ring="0"]').getAttribute('aria-pressed'), 'true', 'Default: only show the time');
@@ -82,7 +81,6 @@ let browser;
 
     if (await page.locator('#fab-add').isVisible()) await page.locator('#fab-add').click(); // the sheet may stay open for the next one
     await page.locator('#task-input').fill('吃药');
-    await page.locator('[data-add-panel=time]').click();
     await page.locator('[data-add-time="21:00"]').click();
     await page.locator('[data-add-ring="1"]').click();
     await page.locator('#add-form').evaluate(f => f.requestSubmit());

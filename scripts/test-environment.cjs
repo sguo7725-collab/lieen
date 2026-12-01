@@ -47,7 +47,8 @@ const review = path.resolve(__dirname, '../test-results');
 fs.mkdirSync(review, { recursive: true });
 // 1.8 sheets show options one row at a time: open the row (add toolbar or edit line) before using its chips.
 async function openPanel(page, kind, name) {
-  // 1.18: the add sheet shows one row of pills; each opens its own options
+  // 1.23: the add sheet shows every option row again, so there is nothing to open there
+  if (kind === 'add') return;
   const head = page.locator(`[data-${kind}-panel=${name}]`);
   if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
 }

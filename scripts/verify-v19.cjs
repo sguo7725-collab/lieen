@@ -65,12 +65,12 @@ const css = (page, name) => page.evaluate(n => getComputedStyle(document.documen
     await page.screenshot({ path: path.join(review, 'v19-paper-390.png') });
     // Add sheet: every row visible with its label, no toolbar.
     await page.locator('#fab-add').click();
-    // 1.18: one row of value pills; options open one row at a time
-    assert.equal(await page.locator('.add-pill:visible').count(), 5, 'Five pills: date, time, repeat, group, duration');
-    assert.equal(await page.locator('.add-row:visible').count(), 0, 'No option rows until a pill is tapped');
-    await page.locator('[data-add-panel=duration]').click();
-    assert.equal(await page.locator('[data-add-duration="30"]').isVisible(), true, 'The tapped pill opens its options');
-    assert.equal(await page.locator('.add-row:visible').count(), 1, 'Only that one row');
+    // 1.23: back to labelled rows — 日期 / 提醒 / 重复 / 时长 / 分组 all showing, no value pills (every theme)
+    assert.equal(await page.locator('.add-pill:visible').count(), 0, 'No pill toolbar');
+    assert.equal(await page.locator('.add-row:visible').count(), 5, 'Five labelled rows');
+    assert.deepEqual(await page.locator('.add-row:visible .add-label').allTextContents(), ['日期', '提醒', '重复', '时长', '分组']);
+    assert.equal(await page.locator('[data-add-duration="30"]').isVisible(), true, 'Options show without tapping anything first');
+    assert.equal(await page.locator('#add-group-chips .chip-new-group').isVisible(), true, '+ 新建分组 stays in the 分组 row');
     assert.equal(await page.locator('#add-toolbar').count(), 0);
     await page.locator('#add-backdrop').click({ position: { x: 20, y: 20 } });
     const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).settings, STORE);
