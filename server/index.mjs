@@ -409,15 +409,39 @@ async function adminApi(req, res, url) {
       FROM codes c WHERE (? = '' OR c.batch = ?) AND (? = '' OR c.code LIKE ?) ORDER BY c.created_at DESC LIMIT 1000`).all(batch, batch, term, `%${term}%`);
     const list = rows.map(c => ({ ...c, display: showCode(c.code), state: c.disabled ? 'disabled' : c.expires_at && c.expires_at < now() ? 'expired' : c.used ? (c.used >= c.max_devices ? 'full' : 'used') : 'unused' }))
       .filter(c => !st || c.state === st || (st === 'used' && c.state === 'full'));
-    const batches = q("SELECT batch, COUNT(*) n, MIN(created_at) at FROM codes WHERE batch != '' GROUP BY batch ORDER BY at DESC").all();
+    const batches = q(`SELECT batch, COUNT(*) n, MIN(created_at) at, MAX(pro_days) pro_days, MAX(max_devices) max_devices, SUM(disabled) off,
+      SUM(CASE WHEN EXISTS (SELECT 1 FROM activations a WHERE a.code = codes.code) THEN 1 ELSE 0 END) used
+      FROM codes WHERE batch != '' GROUP BY batch ORDER BY CAST(MIN(created_at) / 60000 AS INTEGER) DESC, at`).all();
     return ok(res, { list, batches });
   }
   if (p === '/codes' && req.method === 'POST') {
     const b = await json(req), n = Math.min(500, Math.max(1, Number(b.count) || 1)), max = Math.min(10, Math.max(1, Number(b.maxDevices) || shop().maxDevices));
     const proDays = [15, 30, 60].includes(Number(b.proDays)) ? Number(b.proDays) : 0;
     const days = Number(b.expiresDays) || 0, batch = cleanText(b.batch, 30) || `批次 ${dayKey(now())}`, note = cleanText(b.note, 80), t = now();
-    const made = tx(() => Array.from({ length: n }, () => { const c = newCode(); q('INSERT INTO codes(code, batch, note, max_devices, created_at, expires_at, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(c, batch, note, max, t, days > 0 ? t + days * 864e5 : null, proDays); return showCode(c); }));
-    audit('codes.create', { batch, count: n, proDays }); return ok(res, { batch, codes: made, proDays });
+    // 分组: groupSize > 0 splits the codes into 「批次名 第 1 组」「第 2 组」… so each group can be exported and handed out on its own
+    const size = Math.min(500, Math.max(0, Math.floor(Number(b.groupSize) || 0))), grouped = size > 0 && size < n;
+    const groups = tx(() => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const name = grouped ? `${batch} 第 ${Math.floor(i / size) + 1} 组` : batch;
+        if (!out.length || out[out.length - 1].batch !== name) out.push({ batch: name, codes: [] });
+        const c = newCode(); q('INSERT INTO codes(code, batch, note, max_devices, created_at, expires_at, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(c, name, note, max, t + i, days > 0 ? t + days * 864e5 : null, proDays);
+        out[out.length - 1].codes.push(showCode(c));
+      }
+      return out;
+    });
+    audit('codes.create', { batch, count: n, groups: groups.length, proDays }); return ok(res, { batch, codes: groups.flatMap(g => g.codes), groups, proDays });
+  }
+  if (p === '/codes/bulk' && req.method === 'POST') { // 批量: the ticked codes, all at once
+    const b = await json(req), act = b.act; if (!['disable', 'enable', 'reset'].includes(act)) return fail(res, 400, 'value');
+    const codes = (Array.isArray(b.codes) ? b.codes : []).slice(0, 1000).map(normCode).filter(Boolean);
+    const n = tx(() => codes.reduce((k, code) => {
+      if (!q('SELECT 1 FROM codes WHERE code = ?').get(code)) return k;
+      if (act === 'reset') q('UPDATE activations SET revoked_at = ? WHERE code = ? AND revoked_at IS NULL').run(now(), code);
+      else q('UPDATE codes SET disabled = ? WHERE code = ?').run(act === 'disable' ? 1 : 0, code);
+      return k + 1;
+    }, 0));
+    audit('codes.bulk.' + act, { count: n }); return ok(res, { ok: true, count: n });
   }
   m = /^\/codes\/([0-9A-Z-]+)\/(disable|enable|reset)$/.exec(p);
   if (m && req.method === 'POST') {
@@ -427,11 +451,12 @@ async function adminApi(req, res, url) {
     audit('code.' + m[2], showCode(code)); return ok(res, { ok: true });
   }
   if (p === '/codes.csv') {
-    const batch = url.searchParams.get('batch') || '';
-    const rows = q(`SELECT c.*, (SELECT COUNT(*) FROM activations a WHERE a.code = c.code AND a.revoked_at IS NULL) used FROM codes c WHERE (? = '' OR batch = ?) ORDER BY created_at`).all(batch, batch);
+    const picked = url.searchParams.getAll('batch').filter(Boolean), only = new Set((url.searchParams.get('codes') || '').split(',').map(normCode).filter(Boolean)), batch = picked.length === 1 ? picked[0] : '';
+    const rows = q(`SELECT c.*, (SELECT COUNT(*) FROM activations a WHERE a.code = c.code AND a.revoked_at IS NULL) used FROM codes c ORDER BY created_at`).all()
+      .filter(c => (!picked.length || picked.includes(c.batch)) && (!only.size || only.has(c.code)));
     const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = '﻿兑换码,批次,备注,Pro时长,可用设备,已用,状态,创建时间\n' + rows.map(c => [showCode(c.code), c.batch, c.note, c.pro_days ? `${c.pro_days}天` : '永久', c.max_devices, c.used, c.disabled ? '停用' : c.used ? '已用' : '未用', new Date(c.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })].map(cell).join(',')).join('\n');
-    return send(res, 200, csv, 'text/csv; charset=utf-8', { 'Content-Disposition': `attachment; filename="suisui-codes${batch ? '-' + encodeURIComponent(batch) : ''}.csv"` });
+    return send(res, 200, csv, 'text/csv; charset=utf-8', { 'Content-Disposition': `attachment; filename="suisui-codes.csv"; filename*=UTF-8''${encodeURIComponent(`兑换码-${batch || (picked.length > 1 ? `${picked.length}组` : only.size ? `已选${rows.length}个` : '全部')}.csv`)}` });
   }
 
   if (p === '/activations' && req.method === 'GET') {

@@ -29,6 +29,7 @@ const SUITES = [
   ['pay', 'verify-pay.cjs'],                  // checkout against a local order server; Pro stays with the phone that paid
   ['entitlement', 'verify-entitlement.cjs'],  // shipped build (no server): no free Pro, no fake codes
   ['server', 'verify-server.cjs'],            // order / licence server
+  ['admin', 'verify-admin-groups.cjs'],      // admin: 兑换码 groups, group export, bulk select
   ['ios-bridge', 'verify-ios-bridge.cjs'],    // the iPhone shell's bridge script
   ['android-bridge', 'verify-android-bridge.cjs'],
   ['pwa', 'verify-pwa.cjs'],                  // offline, update lifecycle (own server)

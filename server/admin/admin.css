@@ -180,3 +180,14 @@ pre.code{margin:0 0 14px;padding:16px;border-radius:12px;background:var(--tint);
   td.num{text-align:right}
   td.note{max-width:none}
 }
+
+/* 1.23 分组导出 + 批量选择 */
+.bulk{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px;background:var(--ink);color:#fff}
+.bulk b{margin-right:6px;font-weight:600}
+.bulk .btn{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+td.pick,th.pick{width:40px;padding-right:0}
+td.pick input,th.pick input{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+tr.on td{background:var(--tint)}
+.made-groups{display:grid;gap:8px;margin-top:10px}
+.made-group{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--card)}
+@media (max-width:760px){td.pick{order:-1}td.pick::before{content:none}}

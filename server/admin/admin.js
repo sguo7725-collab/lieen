@@ -145,12 +145,67 @@
   seg($('code-filter'), 'state', () => loadCodes());
   $('code-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(loadCodes, 250); });
   $('batch-pick').addEventListener('change', loadCodes);
+  const picked = new Set(), pickedGroups = new Set(); let shown = [];
+  const groupName = b => b === 'order' ? '订单自带' : b;
+  const csvUrl = qs => `api/codes.csv?${qs}`, fileName = what => `兑换码-${String(what).replace(/[\\/:*?"<>|]/g, '')}.csv`;
+  const download = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); a.click(); a.remove(); };
+  function bulkBar() {
+    $('code-bulk').hidden = !picked.size; $('bulk-n').textContent = `已选 ${picked.size} 个`;
+    const all = document.querySelector('#codes th.pick input'); if (all) { const on = shown.filter(c => picked.has(c.code)).length; all.checked = !!shown.length && on === shown.length; all.indeterminate = on > 0 && on < shown.length; }
+    document.querySelectorAll('#codes tr[data-row]').forEach(r => { const on = picked.has(r.dataset.row); r.classList.toggle('on', on); r.querySelector('td.pick input').checked = on; });
+  }
+  function groupsBar() {
+    $('groups-export').disabled = !pickedGroups.size; $('groups-export').textContent = pickedGroups.size ? `导出所选 ${pickedGroups.size} 组` : '导出所选组';
+    document.querySelectorAll('#groups tr[data-group]').forEach(r => { const on = pickedGroups.has(r.dataset.group); r.classList.toggle('on', on); r.querySelector('td.pick input').checked = on; });
+  }
+  function renderGroups(batches) {
+    for (const g of [...pickedGroups]) if (!batches.some(b => b.batch === g)) pickedGroups.delete(g);
+    $('groups').innerHTML = batches.length ? `<table><thead><tr><th class="pick"></th><th>组 / 批次</th><th>数量</th><th>已使用</th><th>Pro 时长</th><th>每码设备</th><th>创建</th><th></th></tr></thead><tbody>${batches.map(b => `<tr data-group="${esc(b.batch)}">
+      <td class="pick"><input type="checkbox" aria-label="选择 ${esc(groupName(b.batch))}"></td>
+      <td data-label="组"><b>${esc(groupName(b.batch))}</b></td>
+      <td class="num" data-label="数量">${b.n}</td>
+      <td class="num" data-label="已使用">${b.used || 0}${b.off ? ` <small class="muted">停用 ${b.off}</small>` : ''}</td>
+      <td data-label="Pro 时长">${b.pro_days ? `${b.pro_days} 天` : '永久'}</td>
+      <td class="num" data-label="每码设备">${b.max_devices}</td>
+      <td data-label="创建">${when(b.at)}</td>
+      <td class="actions"><button class="btn small ghost" data-group-act="view">查看</button><button class="btn small ghost" data-group-act="copy">复制</button><a class="btn small" href="${csvUrl(`batch=${encodeURIComponent(b.batch)}`)}" download="${esc(fileName(groupName(b.batch)))}">导出</a></td></tr>`).join('')}</tbody></table>`
+      : '<p class="empty">还没有分组。生成兑换码时填「每组几个」，就会自动分成一组一组。</p>';
+    groupsBar();
+  }
+  $('groups').addEventListener('click', async e => {
+    const row = e.target.closest('tr[data-group]'); if (!row) return; const g = row.dataset.group;
+    const act = e.target.closest('[data-group-act]')?.dataset.groupAct;
+    if (act === 'view') { $('batch-pick').value = g; picked.clear(); loadCodes(); document.getElementById('codes').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (act === 'copy') { const { list } = await api(`/codes?batch=${encodeURIComponent(g)}`); return copy(list.slice().reverse().map(c => c.display).join('\n'), `已复制「${groupName(g)}」${list.length} 个兑换码`); }
+    if (e.target.closest('a,button')) return;
+    pickedGroups.has(g) ? pickedGroups.delete(g) : pickedGroups.add(g); groupsBar();
+  });
+  $('groups-all').addEventListener('click', () => { const all = [...document.querySelectorAll('#groups tr[data-group]')].map(r => r.dataset.group); const on = all.every(g => pickedGroups.has(g)); all.forEach(g => on ? pickedGroups.delete(g) : pickedGroups.add(g)); groupsBar(); });
+  $('groups-export').addEventListener('click', () => { if (!pickedGroups.size) return; const gs = [...pickedGroups]; download(csvUrl(gs.map(g => `batch=${encodeURIComponent(g)}`).join('&')), fileName(gs.length === 1 ? groupName(gs[0]) : `${gs.length}组`)); });
+  $('codes').addEventListener('change', e => {
+    const box = e.target.closest('input[type=checkbox]'); if (!box) return;
+    if (box.closest('th')) shown.forEach(c => box.checked ? picked.add(c.code) : picked.delete(c.code));
+    else { const code = box.closest('tr').dataset.row; box.checked ? picked.add(code) : picked.delete(code); }
+    bulkBar();
+  });
+  $('code-bulk').addEventListener('click', async e => {
+    const act = e.target.closest('[data-bulk]')?.dataset.bulk; if (!act) return;
+    const codes = [...picked], disp = code => shown.find(c => c.code === code)?.display || code;
+    if (act === 'none') { picked.clear(); return bulkBar(); }
+    if (act === 'copy') return copy(codes.map(disp).join('\n'), `已复制 ${codes.length} 个兑换码`);
+    if (act === 'export') return download(csvUrl(`codes=${codes.join(',')}`), fileName(`已选${codes.length}个`));
+    const words = { disable: [`停用这 ${codes.length} 个兑换码？已经用它们解锁的设备仍保留 Pro。`, '停用'], enable: [`启用这 ${codes.length} 个兑换码？`, '启用'], reset: [`清空这 ${codes.length} 个码绑定的设备？原来的设备下次联网时会退回免费版。`, '清空'] }[act];
+    if (!(await confirmBox(words[0], words[1], act !== 'enable'))) return;
+    try { const r = await post('/codes/bulk', { act, codes }); toast(`已更新 ${r.count} 个`); loadCodes(); } catch (err) { toast(err.message); }
+  });
   async function loadCodes() {
     const st = pressed($('code-filter'), 'state'), batch = $('batch-pick').value;
     const { list, batches } = await api(`/codes?status=${encodeURIComponent(st)}&batch=${encodeURIComponent(batch)}&q=${encodeURIComponent($('code-q').value)}`);
-    $('batch-pick').innerHTML = `<option value="">全部批次</option>${batches.map(b => `<option value="${esc(b.batch)}"${b.batch === batch ? ' selected' : ''}>${esc(b.batch === 'order' ? '订单自带' : b.batch)}（${b.n}）</option>`).join('')}`;
+    shown = list; renderGroups(batches);
+    $('batch-pick').innerHTML = `<option value="">全部批次</option>${batches.map(b => `<option value="${esc(b.batch)}"${b.batch === batch ? ' selected' : ''}>${esc(groupName(b.batch))}（${b.n}）</option>`).join('')}`;
     $('export-csv').href = `api/codes.csv${batch ? `?batch=${encodeURIComponent(batch)}` : ''}`;
-    $('codes').innerHTML = list.length ? `<table><thead><tr><th>兑换码</th><th>批次</th><th>Pro 时长</th><th>设备</th><th>状态</th><th>备注</th><th>创建</th><th></th></tr></thead><tbody>${list.map(c => `<tr>
+    $('codes').innerHTML = list.length ? `<table><thead><tr><th class="pick"><input type="checkbox" aria-label="全选这一页"></th><th>兑换码</th><th>批次</th><th>Pro 时长</th><th>设备</th><th>状态</th><th>备注</th><th>创建</th><th></th></tr></thead><tbody>${list.map(c => `<tr data-row="${esc(c.code)}">
+      <td class="pick"><input type="checkbox" aria-label="选择 ${esc(c.display)}"></td>
       <td class="mono" data-label="兑换码"><span class="copy" data-copy="${esc(c.display)}">${esc(c.display)}</span></td>
       <td data-label="批次">${esc(c.batch === 'order' ? '订单自带' : c.batch)}</td>
       <td data-label="Pro 时长">${c.pro_days ? `${c.pro_days} 天` : '永久'}</td>
@@ -160,6 +215,7 @@
       <td data-label="创建">${when(c.created_at)}</td>
       <td class="actions">${c.used ? `<button class="btn small ghost" data-code="${esc(c.code)}" data-act="reset">清空设备</button>` : ''}${c.disabled ? `<button class="btn small" data-code="${esc(c.code)}" data-act="enable">启用</button>` : `<button class="btn small ghost" data-code="${esc(c.code)}" data-act="disable">停用</button>`}</td></tr>`).join('')}</tbody></table>`
       : '<p class="empty">没有符合条件的兑换码</p>';
+    bulkBar();
   }
   $('codes').addEventListener('click', async e => {
     const c = e.target.closest('[data-copy]'); if (c) return copy(c.dataset.copy);
@@ -171,10 +227,13 @@
   $('make-codes').addEventListener('submit', async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     try {
-      const r = await post('/codes', { ...f, count: Number(f.count), maxDevices: Number(f.maxDevices), proDays: Number(f.proDays) });
+      const r = await post('/codes', { ...f, count: Number(f.count), maxDevices: Number(f.maxDevices), proDays: Number(f.proDays), groupSize: Number(f.groupSize) || 0 });
+      const groups = r.groups || [{ batch: r.batch, codes: r.codes }], many = groups.length > 1;
       $('made').hidden = false;
-      $('made').innerHTML = `<div class="made-head"><b>「${esc(r.batch)}」生成了 ${r.codes.length} 个 · ${r.proDays ? `Pro ${r.proDays} 天` : '永久 Pro'}</b><span><button type="button" class="btn small" id="copy-made">全部复制</button> <a class="btn small" href="api/codes.csv?batch=${encodeURIComponent(r.batch)}" download>导出这批</a></span></div><pre>${r.codes.map(esc).join('\n')}</pre>`;
+      $('made').innerHTML = `<div class="made-head"><b>「${esc(r.batch)}」生成了 ${r.codes.length} 个${many ? `，分成 ${groups.length} 组` : ''} · ${r.proDays ? `Pro ${r.proDays} 天` : '永久 Pro'}</b><span><button type="button" class="btn small" id="copy-made">全部复制</button> <a class="btn small" href="${csvUrl(groups.map(g => `batch=${encodeURIComponent(g.batch)}`).join('&'))}" download="${esc(fileName(r.batch))}">全部导出</a></span></div>
+        ${many ? `<div class="made-groups">${groups.map((g, i) => `<div class="made-group"><span><b>${esc(g.batch)}</b> <small class="muted">${g.codes.length} 个</small></span><span><button type="button" class="btn small ghost" data-made="${i}">复制</button> <a class="btn small" href="${csvUrl(`batch=${encodeURIComponent(g.batch)}`)}" download="${esc(fileName(g.batch))}">导出</a></span></div>`).join('')}</div>` : `<pre>${r.codes.map(esc).join('\n')}</pre>`}`;
       $('copy-made').addEventListener('click', () => copy(r.codes.join('\n'), `已复制 ${r.codes.length} 个兑换码`));
+      $('made').querySelectorAll('[data-made]').forEach(b => b.addEventListener('click', () => { const g = groups[b.dataset.made]; copy(g.codes.join('\n'), `已复制「${g.batch}」${g.codes.length} 个`); }));
       loadCodes();
     } catch (err) { toast(err.message); }
   });

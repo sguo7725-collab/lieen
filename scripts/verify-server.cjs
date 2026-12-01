@@ -57,6 +57,23 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.equal((await pub('/api/redeem', { code: made.codes[1], device: 'dev-a' })).body.error, 'disabled');
     const list = (await call('/admin/api/codes?batch=' + encodeURIComponent('测试批次'))).body; assert.equal(list.list.length, 3);
     const csv = await call('/admin/api/codes.csv'); assert.match(csv.body, /兑换码,批次/); assert.match(csv.body, new RegExp(code));
+    // 分组: 12 codes, 5 per group → 3 groups; export one group, several groups, or ticked codes; bulk disable/enable
+    const g = (await call('/admin/api/codes', { method: 'POST', body: { count: 12, groupSize: 5, batch: '活动' } })).body;
+    assert.deepEqual(g.groups.map(x => [x.batch, x.codes.length]), [['活动 第 1 组', 5], ['活动 第 2 组', 5], ['活动 第 3 组', 2]], 'split into groups of 5');
+    const bs = (await call('/admin/api/codes')).body.batches.filter(b => b.batch.startsWith('活动')).map(b => b.batch);
+    assert.deepEqual(bs, ['活动 第 1 组', '活动 第 2 组', '活动 第 3 组'], 'groups listed in order');
+    const one = (await call('/admin/api/codes.csv?batch=' + encodeURIComponent('活动 第 2 组'))).body.trim().split('\n');
+    assert.equal(one.length, 6, 'one group exports its 5 codes'); assert.ok(g.groups[1].codes.every(c => one.some(l => l.includes(c))));
+    const two = (await call('/admin/api/codes.csv?batch=' + encodeURIComponent('活动 第 1 组') + '&batch=' + encodeURIComponent('活动 第 3 组'))).body.trim().split('\n');
+    assert.equal(two.length, 8, 'two groups export together');
+    const sel = (await call('/admin/api/codes.csv?codes=' + g.codes.slice(0, 3).join(','))).body.trim().split('\n');
+    assert.equal(sel.length, 4, 'ticked codes export');
+    assert.equal((await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'disable', codes: g.groups[2].codes } })).body.count, 2);
+    assert.equal((await pub('/api/redeem', { code: g.groups[2].codes[0], device: 'dev-g' })).body.error, 'disabled', 'bulk disable');
+    await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'enable', codes: g.groups[2].codes } });
+    assert.equal((await pub('/api/redeem', { code: g.groups[2].codes[0], device: 'dev-g' })).status, 200, 'bulk enable');
+    assert.equal((await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'reset', codes: [g.groups[2].codes[0]] } })).body.count, 1, 'bulk reset frees the device');
+    assert.equal((await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'drop', codes: [] } })).status, 400);
 
     // ---- 扫码付款 order
     await call('/admin/api/settings', { method: 'PUT', body: { payMode: 'qr', price: 2800, contact: '小红书 @碎碎清单' } });
@@ -92,7 +109,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     // ---- stats and settings
     const st = (await call('/admin/api/stats?days=7')).body;
     assert.equal(st.orders.paid, 0, 'refunded order no longer counts as paid'); assert.equal(st.orders.refunded, 1); assert.equal(st.daily.length, 7);
-    assert.equal(st.unlocks, 1, 'only dev-c still holds an unlock'); assert.equal(st.codes.total, 3);
+    assert.equal(st.unlocks, 1, 'only dev-c still holds an unlock'); assert.equal(st.codes.total, 15);
     const set = (await call('/admin/api/settings')).body; assert.equal(set.contact, '小红书 @碎碎清单'); assert.equal(set.hasQr, true);
     assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { maxDevices: 99 } })).status, 400);
 
