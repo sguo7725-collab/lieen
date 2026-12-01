@@ -150,11 +150,12 @@
     const { list, batches } = await api(`/codes?status=${encodeURIComponent(st)}&batch=${encodeURIComponent(batch)}&q=${encodeURIComponent($('code-q').value)}`);
     $('batch-pick').innerHTML = `<option value="">全部批次</option>${batches.map(b => `<option value="${esc(b.batch)}"${b.batch === batch ? ' selected' : ''}>${esc(b.batch === 'order' ? '订单自带' : b.batch)}（${b.n}）</option>`).join('')}`;
     $('export-csv').href = `api/codes.csv${batch ? `?batch=${encodeURIComponent(batch)}` : ''}`;
-    $('codes').innerHTML = list.length ? `<table><thead><tr><th>兑换码</th><th>批次</th><th>设备</th><th>状态</th><th>备注</th><th>创建</th><th></th></tr></thead><tbody>${list.map(c => `<tr>
+    $('codes').innerHTML = list.length ? `<table><thead><tr><th>兑换码</th><th>批次</th><th>Pro 时长</th><th>设备</th><th>状态</th><th>备注</th><th>创建</th><th></th></tr></thead><tbody>${list.map(c => `<tr>
       <td class="mono" data-label="兑换码"><span class="copy" data-copy="${esc(c.display)}">${esc(c.display)}</span></td>
       <td data-label="批次">${esc(c.batch === 'order' ? '订单自带' : c.batch)}</td>
+      <td data-label="Pro 时长">${c.pro_days ? `${c.pro_days} 天` : '永久'}</td>
       <td class="num" data-label="设备">${c.used} / ${c.max_devices}</td>
-      <td data-label="状态"><span><span class="pill ${CS[c.state]?.[1] || ''}">${CS[c.state]?.[0] || c.state}</span>${c.expires_at && c.state !== 'expired' ? `<br><small class="muted">到 ${new Date(c.expires_at).toLocaleDateString('zh-CN')}</small>` : ''}</span></td>
+      <td data-label="状态"><span><span class="pill ${CS[c.state]?.[1] || ''}">${CS[c.state]?.[0] || c.state}</span>${c.expires_at && c.state !== 'expired' ? `<br><small class="muted">兑换截止 ${new Date(c.expires_at).toLocaleDateString('zh-CN')}</small>` : ''}</span></td>
       <td class="note" data-label="备注">${esc(c.note) || '—'}</td>
       <td data-label="创建">${when(c.created_at)}</td>
       <td class="actions">${c.used ? `<button class="btn small ghost" data-code="${esc(c.code)}" data-act="reset">清空设备</button>` : ''}${c.disabled ? `<button class="btn small" data-code="${esc(c.code)}" data-act="enable">启用</button>` : `<button class="btn small ghost" data-code="${esc(c.code)}" data-act="disable">停用</button>`}</td></tr>`).join('')}</tbody></table>`
@@ -170,9 +171,9 @@
   $('make-codes').addEventListener('submit', async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     try {
-      const r = await post('/codes', { ...f, count: Number(f.count), maxDevices: Number(f.maxDevices), expiresDays: Number(f.expiresDays) });
+      const r = await post('/codes', { ...f, count: Number(f.count), maxDevices: Number(f.maxDevices), proDays: Number(f.proDays) });
       $('made').hidden = false;
-      $('made').innerHTML = `<div class="made-head"><b>「${esc(r.batch)}」生成了 ${r.codes.length} 个</b><span><button type="button" class="btn small" id="copy-made">全部复制</button> <a class="btn small" href="api/codes.csv?batch=${encodeURIComponent(r.batch)}" download>导出这批</a></span></div><pre>${r.codes.map(esc).join('\n')}</pre>`;
+      $('made').innerHTML = `<div class="made-head"><b>「${esc(r.batch)}」生成了 ${r.codes.length} 个 · ${r.proDays ? `Pro ${r.proDays} 天` : '永久 Pro'}</b><span><button type="button" class="btn small" id="copy-made">全部复制</button> <a class="btn small" href="api/codes.csv?batch=${encodeURIComponent(r.batch)}" download>导出这批</a></span></div><pre>${r.codes.map(esc).join('\n')}</pre>`;
       $('copy-made').addEventListener('click', () => copy(r.codes.join('\n'), `已复制 ${r.codes.length} 个兑换码`));
       loadCodes();
     } catch (err) { toast(err.message); }
@@ -188,7 +189,7 @@
       <td class="mono" data-label="来源">${a.order_id ? `订单 ${esc(a.order_id)}` : esc(a.code)}</td>
       <td data-label="解锁时间">${when(a.created_at)}</td>
       <td data-label="最近联网">${a.last_seen ? ago(a.last_seen) : '—'}</td>
-      <td data-label="状态">${a.revoked_at ? '<span class="pill bad">已撤销</span>' : '<span class="pill ok">有效</span>'}</td>
+      <td data-label="状态"><span>${a.revoked_at ? '<span class="pill bad">已撤销</span>' : a.exp && a.exp < Date.now() ? '<span class="pill warn">已到期</span>' : '<span class="pill ok">有效</span>'}${a.exp && !a.revoked_at ? `<br><small class="muted">${a.exp < Date.now() ? '' : 'Pro 到 '}${new Date(a.exp).toLocaleDateString('zh-CN')}</small>` : ''}</span></td>
       <td class="actions">${a.revoked_at ? '' : `<button class="btn small ghost" data-revoke="${esc(a.id)}">撤销</button>`}</td></tr>`).join('')}</tbody></table>`
       : '<p class="empty">还没有设备解锁</p>';
   }

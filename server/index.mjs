@@ -50,6 +50,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS act_code ON activations(code);
   CREATE INDEX IF NOT EXISTS act_device ON activations(device);
 `);
+/* 1.23: a code can unlock Pro for a number of days (15 / 30 / 60) instead of for good (0). The days start when a device
+   redeems it; that device's end time is stored on its activation and signed into its licence (exp). */
+for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER']]) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
 const q = sql => db.prepare(sql);
 const now = () => Date.now();
 const getSetting = (k, d = '') => q('SELECT value FROM settings WHERE key = ?').get(k)?.value ?? d;
@@ -78,7 +83,7 @@ const PUBLIC_JWK = (() => { const { kty, crv, x, y } = crypto.createPublicKey(PR
 const b64u = buf => Buffer.from(buf).toString('base64url');
 /** A licence: base64url(JSON) + '.' + base64url(P-256 signature, r||s). The app verifies it with the public key. */
 function licence(act) {
-  const body = b64u(JSON.stringify({ v: 1, lid: act.id, dev: act.device, src: act.order_id ? 'order' : 'code', ref: act.order_id || act.code, code: act.code || '', iat: act.created_at }));
+  const body = b64u(JSON.stringify({ v: 1, lid: act.id, dev: act.device, src: act.order_id ? 'order' : 'code', ref: act.order_id || act.code, code: act.code || '', iat: act.created_at, ...(act.exp ? { exp: act.exp } : {}) }));
   const sig = crypto.sign('sha256', Buffer.from(body), { key: PRIVATE, dsaEncoding: 'ieee-p1363' });
   return `${body}.${b64u(sig)}`;
 }
@@ -105,9 +110,10 @@ function activate({ code, orderId = null, device, platform, version }) {
     if (mine) { q('UPDATE activations SET last_seen = ? WHERE id = ?').run(now(), mine.id); return { act: mine, code: row }; }
     const used = q('SELECT COUNT(*) n FROM activations WHERE code = ? AND revoked_at IS NULL').get(code).n;
     if (used >= row.max_devices) return { error: 'full', max: row.max_devices };
-    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: now() };
-    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at);
+    const t = now(), days = Number(row.pro_days) || 0;
+    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? t + days * 864e5 : null };
+    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp);
     return { act, code: row };
   });
 }
@@ -395,9 +401,10 @@ async function adminApi(req, res, url) {
   }
   if (p === '/codes' && req.method === 'POST') {
     const b = await json(req), n = Math.min(500, Math.max(1, Number(b.count) || 1)), max = Math.min(10, Math.max(1, Number(b.maxDevices) || shop().maxDevices));
+    const proDays = [15, 30, 60].includes(Number(b.proDays)) ? Number(b.proDays) : 0;
     const days = Number(b.expiresDays) || 0, batch = cleanText(b.batch, 30) || `批次 ${dayKey(now())}`, note = cleanText(b.note, 80), t = now();
-    const made = tx(() => Array.from({ length: n }, () => { const c = newCode(); q('INSERT INTO codes(code, batch, note, max_devices, created_at, expires_at) VALUES(?, ?, ?, ?, ?, ?)').run(c, batch, note, max, t, days > 0 ? t + days * 864e5 : null); return showCode(c); }));
-    audit('codes.create', { batch, count: n }); return ok(res, { batch, codes: made });
+    const made = tx(() => Array.from({ length: n }, () => { const c = newCode(); q('INSERT INTO codes(code, batch, note, max_devices, created_at, expires_at, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(c, batch, note, max, t, days > 0 ? t + days * 864e5 : null, proDays); return showCode(c); }));
+    audit('codes.create', { batch, count: n, proDays }); return ok(res, { batch, codes: made, proDays });
   }
   m = /^\/codes\/([0-9A-Z-]+)\/(disable|enable|reset)$/.exec(p);
   if (m && req.method === 'POST') {
@@ -410,7 +417,7 @@ async function adminApi(req, res, url) {
     const batch = url.searchParams.get('batch') || '';
     const rows = q(`SELECT c.*, (SELECT COUNT(*) FROM activations a WHERE a.code = c.code AND a.revoked_at IS NULL) used FROM codes c WHERE (? = '' OR batch = ?) ORDER BY created_at`).all(batch, batch);
     const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csv = '﻿兑换码,批次,备注,可用设备,已用,状态,创建时间\n' + rows.map(c => [showCode(c.code), c.batch, c.note, c.max_devices, c.used, c.disabled ? '停用' : c.used ? '已用' : '未用', new Date(c.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })].map(cell).join(',')).join('\n');
+    const csv = '﻿兑换码,批次,备注,Pro时长,可用设备,已用,状态,创建时间\n' + rows.map(c => [showCode(c.code), c.batch, c.note, c.pro_days ? `${c.pro_days}天` : '永久', c.max_devices, c.used, c.disabled ? '停用' : c.used ? '已用' : '未用', new Date(c.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })].map(cell).join(',')).join('\n');
     return send(res, 200, csv, 'text/csv; charset=utf-8', { 'Content-Disposition': `attachment; filename="suisui-codes${batch ? '-' + encodeURIComponent(batch) : ''}.csv"` });
   }
 

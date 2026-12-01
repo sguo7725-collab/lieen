@@ -119,7 +119,7 @@
     let body = '';
     if (st === 'done') {
       const i = info();
-      body = `<div class="pro-pay-done"><p><span class="pro-pay-badge">${icon('badge-check')}</span>感谢支持。Pro 的全部功能已在这台设备上开通。</p>
+      body = `<div class="pro-pay-done"><p><span class="pro-pay-badge">${icon('badge-check')}</span>${proEnds() ? `Pro 已开通 ${Math.round((proEnds() - Date.now()) / 864e5)} 天，到 ${endDay(proEnds())}。到期前可以随时买永久版。` : '感谢支持。Pro 的全部功能已在这台设备上开通。'}</p>
         ${i.code ? `<div class="pro-pay-code-box"><small>你的兑换码 · 可在其他设备上开通（共 ${cfg?.maxDevices || 3} 台）</small><b>${esc(i.code)}</b><button type="button" class="pro-pay-link" id="pro-pay-copy-code">复制</button></div>` : ''}
         <p class="pro-pay-fine">挑一套主题开始用：</p>
         <div class="pro-pay-themes">${ORDER.map(id => `<button type="button" data-pay-theme="${id}" aria-label="使用「${THEMES[id].full}」">${themeMock(id)}<small>${THEMES[id].full}</small></button>`).join('')}</div>

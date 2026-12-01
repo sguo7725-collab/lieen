@@ -2,7 +2,7 @@
   function refreshAll() {
     if (API.lockMode) { renderCountdowns(); return; } // the lock view has no settings, banner or Pro sheet to fill
     renderLookInline(); renderCountdowns(); drawMiniJar(false);
-    const st = $('pro-banner-state'); if (st) st.textContent = isPro() ? (owns() || FREE ? '已开通' : `试用 ${trialLeft()} 天`) : PRICE;
+    const st = $('pro-banner-state'); if (st) st.textContent = isPro() ? (owns() || FREE ? (proEnds() ? leftText(proEnds()).replace('还剩 ', '剩 ') : '已开通') : `试用 ${trialLeft()} 天`) : PRICE;
     const sub = document.querySelector('#pro-banner .pro-banner-text small'); if (sub) sub.textContent = isPro() && themeLabel() ? `正在用「${themeLabel()}」` : isPro() ? '主题、碎片罐、动效都已打开' : '主题、碎片罐、完成动效';
     const bj = $('pro-banner-jar'); if (bj) { const ctx = canvasFor(bj, 24, 30); drawJarWith(BRAND, ctx, 2, 1, 20, 28, demoEntries(startOfDay(), 6), 0); }
     if (!$('pro-sheet').hidden) { const top = $('pro-sheet').scrollTop; renderSheet(); $('pro-sheet').scrollTop = top; startHero(); }

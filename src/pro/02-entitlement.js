@@ -31,7 +31,7 @@
   const owns = () => STORE ? storeOwns() : !!info().owned && (TESTING || (LIVE && licenceForThisDevice(info().licence)));
   const isPro = () => FREE || owns() || (!STORE && (info().trialEnds || 0) > Date.now());
   const trialLeft = () => Math.max(0, Math.ceil(((info().trialEnds || 0) - Date.now()) / 864e5));
-  const status = () => owns() ? '已开通' : FREE ? '' : isPro() ? `试用中 · 剩 ${trialLeft()} 天` : '';
+  const status = () => owns() ? (proEnds() ? `已开通 · ${leftText(proEnds()).replace('还剩 ', '剩 ')}` : '已开通') : FREE ? '' : isPro() ? `试用中 · 剩 ${trialLeft()} 天` : '';
   let tryOn = '';
   const savedTheme = () => ['dusk', 'tape'].includes(S().proTheme) ? 'night' : S().proTheme;
   const activeTheme = () => tryOn || (!isPro() ? '' : savedTheme() === 'auto' ? byTime() : THEMES[savedTheme()] ? savedTheme() : '');

@@ -6,11 +6,21 @@
        爱发电   — the buyer pays on afdian and pastes the order number; the server checks it with afdian.
        兑换码   — any code you made; one code works on up to N devices (set in the admin page). */
   /** Cheap check, no crypto: the licence names this device. The signature itself is checked by readLicence(). */
-  function licenceForThisDevice(lic) {
-    // (its own base64url decode: this runs at start-up, before the helpers further down exist)
-    try { const body = String(lic || '').split('.')[0]; if (!body) return false; const bin = atob(body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '='));
-      const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); return !!p.dev && p.dev === localStorage.getItem('suisui-device'); } catch { return false; }
+  // (its own base64url decode: this runs at start-up, before the helpers further down exist)
+  function licenceBody(lic) {
+    try { const body = String(lic || '').split('.')[0]; if (!body) return null; const bin = atob(body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '='));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); } catch { return null; }
   }
+  /* 1.23: a licence from a timed code carries exp (its end, signed by the server, so it can't be pushed back on the phone) */
+  function licenceForThisDevice(lic) {
+    const p = licenceBody(lic);
+    return !!p && !!p.dev && p.dev === localStorage.getItem('suisui-device') && !(p.exp && p.exp <= Date.now());
+  }
+  /** When this phone's Pro ends (ms since 1970), or 0 when it is for good. */
+  function proEnds() { return LIVE && info().owned ? Number(licenceBody(info().licence)?.exp) || 0 : 0; }
+  /** 「还剩 12 天」 / 「还剩 5 小时」, and the end day 「12月31日」 (with the year when it isn't this year). */
+  function leftText(t) { const ms = t - Date.now(); return ms <= 0 ? '已到期' : ms >= 864e5 ? `还剩 ${Math.ceil(ms / 864e5)} 天` : `还剩 ${Math.max(1, Math.ceil(ms / 36e5))} 小时`; }
+  function endDay(t) { const d = new Date(t); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日`; }
   const deviceId = () => { try { let d = localStorage.getItem('suisui-device'); if (!d) { d = (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, ''); localStorage.setItem('suisui-device', d); } return d; } catch { return 'nostore'; } };
   /* Test builds have no server: the same checkout runs against this stand-in, so it can be tried without paying.
      Only test builds: a build with no server refuses every purchase and code (see CLOSED). */

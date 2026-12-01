@@ -77,7 +77,7 @@
   const owns = () => STORE ? storeOwns() : !!info().owned && (TESTING || (LIVE && licenceForThisDevice(info().licence)));
   const isPro = () => FREE || owns() || (!STORE && (info().trialEnds || 0) > Date.now());
   const trialLeft = () => Math.max(0, Math.ceil(((info().trialEnds || 0) - Date.now()) / 864e5));
-  const status = () => owns() ? '已开通' : FREE ? '' : isPro() ? `试用中 · 剩 ${trialLeft()} 天` : '';
+  const status = () => owns() ? (proEnds() ? `已开通 · ${leftText(proEnds()).replace('还剩 ', '剩 ')}` : '已开通') : FREE ? '' : isPro() ? `试用中 · 剩 ${trialLeft()} 天` : '';
   let tryOn = '';
   const savedTheme = () => ['dusk', 'tape'].includes(S().proTheme) ? 'night' : S().proTheme;
   const activeTheme = () => tryOn || (!isPro() ? '' : savedTheme() === 'auto' ? byTime() : THEMES[savedTheme()] ? savedTheme() : '');
@@ -117,11 +117,21 @@
        爱发电   — the buyer pays on afdian and pastes the order number; the server checks it with afdian.
        兑换码   — any code you made; one code works on up to N devices (set in the admin page). */
   /** Cheap check, no crypto: the licence names this device. The signature itself is checked by readLicence(). */
-  function licenceForThisDevice(lic) {
-    // (its own base64url decode: this runs at start-up, before the helpers further down exist)
-    try { const body = String(lic || '').split('.')[0]; if (!body) return false; const bin = atob(body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '='));
-      const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); return !!p.dev && p.dev === localStorage.getItem('suisui-device'); } catch { return false; }
+  // (its own base64url decode: this runs at start-up, before the helpers further down exist)
+  function licenceBody(lic) {
+    try { const body = String(lic || '').split('.')[0]; if (!body) return null; const bin = atob(body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '='));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); } catch { return null; }
   }
+  /* 1.23: a licence from a timed code carries exp (its end, signed by the server, so it can't be pushed back on the phone) */
+  function licenceForThisDevice(lic) {
+    const p = licenceBody(lic);
+    return !!p && !!p.dev && p.dev === localStorage.getItem('suisui-device') && !(p.exp && p.exp <= Date.now());
+  }
+  /** When this phone's Pro ends (ms since 1970), or 0 when it is for good. */
+  function proEnds() { return LIVE && info().owned ? Number(licenceBody(info().licence)?.exp) || 0 : 0; }
+  /** 「还剩 12 天」 / 「还剩 5 小时」, and the end day 「12月31日」 (with the year when it isn't this year). */
+  function leftText(t) { const ms = t - Date.now(); return ms <= 0 ? '已到期' : ms >= 864e5 ? `还剩 ${Math.ceil(ms / 864e5)} 天` : `还剩 ${Math.max(1, Math.ceil(ms / 36e5))} 小时`; }
+  function endDay(t) { const d = new Date(t); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日`; }
   const deviceId = () => { try { let d = localStorage.getItem('suisui-device'); if (!d) { d = (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, ''); localStorage.setItem('suisui-device', d); } return d; } catch { return 'nostore'; } };
   /* Test builds have no server: the same checkout runs against this stand-in, so it can be tried without paying.
      Only test builds: a build with no server refuses every purchase and code (see CLOSED). */
@@ -316,7 +326,7 @@
     let body = '';
     if (st === 'done') {
       const i = info();
-      body = `<div class="pro-pay-done"><p><span class="pro-pay-badge">${icon('badge-check')}</span>感谢支持。Pro 的全部功能已在这台设备上开通。</p>
+      body = `<div class="pro-pay-done"><p><span class="pro-pay-badge">${icon('badge-check')}</span>${proEnds() ? `Pro 已开通 ${Math.round((proEnds() - Date.now()) / 864e5)} 天，到 ${endDay(proEnds())}。到期前可以随时买永久版。` : '感谢支持。Pro 的全部功能已在这台设备上开通。'}</p>
         ${i.code ? `<div class="pro-pay-code-box"><small>你的兑换码 · 可在其他设备上开通（共 ${cfg?.maxDevices || 3} 台）</small><b>${esc(i.code)}</b><button type="button" class="pro-pay-link" id="pro-pay-copy-code">复制</button></div>` : ''}
         <p class="pro-pay-fine">挑一套主题开始用：</p>
         <div class="pro-pay-themes">${ORDER.map(id => `<button type="button" data-pay-theme="${id}" aria-label="使用「${THEMES[id].full}」">${themeMock(id)}<small>${THEMES[id].full}</small></button>`).join('')}</div>
@@ -1083,6 +1093,8 @@
   function closeSheet() { const s = $('pro-sheet'); if (s.hidden) return; s.hidden = true; document.body.classList.remove('pro-open'); stopHero(); }
   function renderSheet() {
     const s = $('pro-sheet'), pro = isPro(), owned = owns(), cur = activeTheme(), curE = S().proEffect || 'auto';
+    // 1.23: Pro for good shows 「已开通」; Pro from a timed code or the trial shows how long is left, and can still be bought for good
+    const ends = owned ? proEnds() : 0, trialing = pro && !owned && !FREE ? info().trialEnds || 0 : 0, forGood = owned && !ends;
     s.innerHTML = `
       <header class="pro-hero">
         <button type="button" class="pro-close" id="pro-close" aria-label="关闭">${icon('x')}</button>
@@ -1138,10 +1150,11 @@
       </section>` : ''}
 
       <footer class="pro-buy" data-pay="${payPlatform()}">
-        ${owned ? `<p class="pro-owned">${icon('badge-check')}Pro 已开通，感谢支持。${info().code ? `<small>兑换码 ${esc(info().code)} · 可在其他设备上开通</small>` : info().via === 'appstore' ? '<small>通过 App Store 购买</small>' : info().via ? '<small>兑换码开通</small>' : ''}</p>`
+        ${ends || trialing ? `<p class="pro-left" id="pro-left">${icon('timer')}<b>${ends ? 'Pro' : '试用'}${leftText(ends || trialing)}</b><span>${endDay(ends || trialing)} 到期${ends ? (info().code ? ` · 兑换码 ${esc(info().code)}` : ' · 兑换码开通') : ''}</span></p>` : ''}
+        ${forGood ? `<p class="pro-owned">${icon('badge-check')}Pro 已开通，感谢支持。${info().code ? `<small>兑换码 ${esc(info().code)} · 可在其他设备上开通</small>` : info().via === 'appstore' ? '<small>通过 App Store 购买</small>' : info().via ? '<small>兑换码开通</small>' : ''}</p>`
           : `<div class="pro-price"><b>${priceText()}</b>${listText() ? `<s>${listText()}</s>` : ''}<span>${LIVE && shop ? esc(shop.priceNote || '') + (shop.priceNote ? ' · ' : '') : PRICE_NOTE + ' · '}一次购买 · 永久使用 · 无订阅</span></div>
-             <div class="pro-actions">${info().trialUsed || FREE || STORE ? '' : `<button type="button" class="pro-trial" id="pro-trial">免费试用 ${TRIAL_DAYS} 天</button>`}<button type="button" class="pro-cta" id="pro-buy">${payPlatform() === 'ios' && (TESTING || STORE) ? `购买 · ${PRICE}` : `开通 Pro · ${priceText()}`}</button></div>`}
-        <p class="pro-legal">${owned ? '<span></span>' : payPlatform() === 'ios' && TESTING ? '<button type="button" id="pro-restore">恢复购买</button>' : '<button type="button" id="pro-have-code">已有兑换码</button>'}<a href="terms.html" target="_blank" rel="noopener">购买须知</a><a href="privacy.html" target="_blank" rel="noopener">隐私政策</a></p>
+             <div class="pro-actions">${info().trialUsed || FREE || STORE || owned ? '' : `<button type="button" class="pro-trial" id="pro-trial">免费试用 ${TRIAL_DAYS} 天</button>`}<button type="button" class="pro-cta" id="pro-buy">${payPlatform() === 'ios' && (TESTING || STORE) ? `购买 · ${PRICE}` : `${ends ? '买永久版' : '开通 Pro'} · ${priceText()}`}</button></div>`}
+        <p class="pro-legal">${forGood ? '<span></span>' : payPlatform() === 'ios' && TESTING ? '<button type="button" id="pro-restore">恢复购买</button>' : '<button type="button" id="pro-have-code">已有兑换码</button>'}<a href="terms.html" target="_blank" rel="noopener">购买须知</a><a href="privacy.html" target="_blank" rel="noopener">隐私政策</a></p>
       </footer>`;
     API.icons(s);
     $('pro-close').addEventListener('click', closeSheet);
@@ -1696,7 +1709,7 @@
   function refreshAll() {
     if (API.lockMode) { renderCountdowns(); return; } // the lock view has no settings, banner or Pro sheet to fill
     renderLookInline(); renderCountdowns(); drawMiniJar(false);
-    const st = $('pro-banner-state'); if (st) st.textContent = isPro() ? (owns() || FREE ? '已开通' : `试用 ${trialLeft()} 天`) : PRICE;
+    const st = $('pro-banner-state'); if (st) st.textContent = isPro() ? (owns() || FREE ? (proEnds() ? leftText(proEnds()).replace('还剩 ', '剩 ') : '已开通') : `试用 ${trialLeft()} 天`) : PRICE;
     const sub = document.querySelector('#pro-banner .pro-banner-text small'); if (sub) sub.textContent = isPro() && themeLabel() ? `正在用「${themeLabel()}」` : isPro() ? '主题、碎片罐、动效都已打开' : '主题、碎片罐、完成动效';
     const bj = $('pro-banner-jar'); if (bj) { const ctx = canvasFor(bj, 24, 30); drawJarWith(BRAND, ctx, 2, 1, 20, 28, demoEntries(startOfDay(), 6), 0); }
     if (!$('pro-sheet').hidden) { const top = $('pro-sheet').scrollTop; renderSheet(); $('pro-sheet').scrollTop = top; startHero(); }
