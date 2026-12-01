@@ -39,8 +39,8 @@ object TaskTimer {
         ctx, 3, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    private fun alarmIntent(ctx: Context, title: String = "") = PendingIntent.getBroadcast(
-        ctx, 4, Intent(ctx, TimerReceiver::class.java).putExtra("title", title), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    private fun alarmIntent(ctx: Context, title: String = "", ring: Boolean = false) = PendingIntent.getBroadcast(
+        ctx, 4, Intent(ctx, TimerReceiver::class.java).putExtra("title", title).putExtra("ring", ring), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     @SuppressLint("MissingPermission")
@@ -65,7 +65,7 @@ object TaskTimer {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         if (running) {
             b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(endsAt).setShowWhen(true).setContentText(Lang.t(ctx, "到时间会提醒你", "You'll be told when time is up"))
-            val pi = alarmIntent(ctx, title)
+            val pi = alarmIntent(ctx, title, t.optBoolean("ring", false)) // 1.23: 响铃提醒 picked for this task's 时长
             runCatching {
                 if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, pi)
                 else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, pi)
@@ -78,12 +78,12 @@ object TaskTimer {
     }
 
     @SuppressLint("MissingPermission")
-    fun done(ctx: Context, title: String) {
+    fun done(ctx: Context, title: String, ring: Boolean = false) {
         val nm = NotificationManagerCompat.from(ctx)
         nm.cancel(RUNNING_ID)
         if (!LockCard.notificationsAllowed(ctx)) return
         channels(ctx)
-        nm.notify(DONE_ID, Reminders.finish(NotificationCompat.Builder(ctx, Reminders.alertChannel(ctx, false))
+        nm.notify(DONE_ID, Reminders.finish(NotificationCompat.Builder(ctx, Reminders.alertChannel(ctx, ring))
             .setSmallIcon(R.drawable.ic_stat_check)
             .setContentTitle(Lang.t(ctx, "时间到", "Time's up"))
             .setContentText(if (title.isBlank()) Lang.t(ctx, "计时结束了", "The timer finished") else Lang.t(ctx, "「$title」的时间到了，点开标记完成", "Time's up for “$title” — tap to mark it done"))
@@ -91,7 +91,7 @@ object TaskTimer {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC), false))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC), ring))
     }
 
     /** Pictures/碎碎清单 via MediaStore (no permission needed on Android 10+); app pictures folder before that. */
@@ -116,6 +116,6 @@ object TaskTimer {
 /** The countdown reached zero. */
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        TaskTimer.done(context, intent.getStringExtra("title") ?: "")
+        TaskTimer.done(context, intent.getStringExtra("title") ?: "", intent.getBooleanExtra("ring", false))
     }
 }

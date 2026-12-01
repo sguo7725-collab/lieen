@@ -15,6 +15,8 @@
       time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : '',
       // 1.18: a time is only shown on the task unless the user picked 响铃 for it.
       ring: !!t.ring && typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time),
+      // 1.23: when the 时长 countdown ends — a quiet pop-up (default) or the phone's ringtone (durRing)
+      durRing: !!t.durRing && Number(t.duration) > 0,
       note: typeof t.note === 'string' ? t.note.slice(0, 2000) : '',
       subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).filter(s => s && typeof s.title === 'string' && s.title.trim()).slice(0, 30)
         .map((s, i) => ({ id: typeof s.id === 'string' && s.id ? s.id.slice(0, 40) : `s${i}`, title: s.title.trim().slice(0, 120), done: !!s.done })),

@@ -136,6 +136,8 @@
       time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : '',
       // 1.18: a time is only shown on the task unless the user picked 响铃 for it.
       ring: !!t.ring && typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time),
+      // 1.23: when the 时长 countdown ends — a quiet pop-up (default) or the phone's ringtone (durRing)
+      durRing: !!t.durRing && Number(t.duration) > 0,
       note: typeof t.note === 'string' ? t.note.slice(0, 2000) : '',
       subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).filter(s => s && typeof s.title === 'string' && s.title.trim()).slice(0, 30)
         .map((s, i) => ({ id: typeof s.id === 'string' && s.id ? s.id.slice(0, 40) : `s${i}`, title: s.title.trim().slice(0, 120), done: !!s.done })),
@@ -496,7 +498,7 @@
     put('when', repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date), !!date && date !== today);
     put('time', time ? `${time}${form.elements.ring.value === '1' ? ' · 响铃' : ''}` : '不设', !!time);
     put('repeat', repeatText(repeat, day) || '不重复', repeat !== 'none');
-    put('duration', durLabel(minutes) || '不计时', minutes > 0);
+    put('duration', minutes > 0 ? `${durLabel(minutes)}${form.elements.durRing?.value === '1' ? ' · 响铃' : ''}` : '不计时', minutes > 0);
     $('fv-group').innerHTML = `<span class="dot" style="background:${g.color}"></span>${esc(g.name)}`;
     document.querySelectorAll('[data-edit-panel]').forEach(b => { const on = b.dataset.editPanel === editPanel; b.closest('.edit-field').classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); });
   }
@@ -511,11 +513,15 @@
     });
     input.hidden = !custom;
     if (custom && minutes && document.activeElement !== input) input.value = String(minutes);
+    // 1.23: once there is a 时长, choose what happens when it runs out (like 到点 for a time)
+    const ringRow = which === 'edit' ? $('edit-durring-chips') : $('add-durring-row'), ringInput = which === 'edit' ? $('edit-durring') : $('task-durring');
+    if (ringRow) { ringRow.hidden = !minutes; const r = ringInput.value === '1';
+      document.querySelectorAll(`[data-${which}-durring]`).forEach(b => { const on = (b.dataset[`${which}Durring`] === '1') === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }); }
     if (which === 'edit') renderEditSummary(); else markAddDefaults();
   }
   // In the add sheet the untouched choices stay light; only what you changed turns dark, so a glance shows what you set.
   function markAddDefaults() {
-    const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0' };
+    const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0', addDurring: '0' };
     document.querySelectorAll('#add-form .chip').forEach(b => {
       const key = Object.keys(defaults).find(k => k in b.dataset);
       b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key]);
@@ -622,7 +628,7 @@
     $('edit-ring').value = task.ring ? '1' : '0';
     $('edit-note').value = task.note || '';
     renderSubtasks(task);
-    customDuration.edit = false; $('edit-duration-custom').value = '';
+    customDuration.edit = false; $('edit-duration-custom').value = ''; $('edit-durring').value = task.durRing ? '1' : '0';
     durationChips('edit', task.duration || 0, $('edit-duration-custom'));
     editChips(task, groupOf(task.group).id, task.repeat);
     if (!$('edit-sheet').open) $('edit-sheet').showModal();
@@ -1823,7 +1829,7 @@
   function syncNativeTimer() {
     if (!NATIVE?.setTimer) return;
     const t = state.timer, task = t && state.tasks.find(x => x.id === t.id);
-    try { NATIVE.setTimer(t && task ? JSON.stringify({ id: task.id, title: task.title, endsAt: t.endsAt, left: t.left, total: t.total }) : ''); } catch { /* optional */ }
+    try { NATIVE.setTimer(t && task ? JSON.stringify({ id: task.id, title: task.title, endsAt: t.endsAt, left: t.left, total: t.total, ring: !!task.durRing }) : ''); } catch { /* optional */ }
   }
   /** Stop the current timer and credit the time spent to its task (all of it when it ran out). */
   function settleTimer(finished) {
@@ -1858,11 +1864,28 @@
     settleTimer(true); save(); render();
     if (!task) return;
     haptic('done');
-    try { navigator.vibrate?.([120, 80, 120]); } catch { /* optional */ }
+    try { navigator.vibrate?.(task.durRing ? [400, 200, 400, 200, 400] : [120, 80, 120]); } catch { /* optional */ }
+    // 响铃提醒 in the browser (the apps ring with the phone's ringtone through their own notification)
+    if (task.durRing && !NATIVE?.setTimer) ringChime();
     showToast(`时间到：${task.title}`, () => {
       const button = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"] .check-task`) || document.querySelector(`.lock-task[data-id="${CSS.escape(task.id)}"]`);
       if (button) complete(task.id, button); else if (!task.done) { markDone(task); save(); render(); }
     }, '标记完成', 15000);
+  }
+  /** A few seconds of soft chimes from the page itself (web only); tapping anywhere stops it. */
+  let chimeStop = null;
+  function ringChime() {
+    try {
+      chimeStop?.(); const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      const ac = new Ctx(), t0 = ac.currentTime;
+      for (let i = 0; i < 6; i++) for (const [f, d] of [[880, 0], [1320, .16]]) {
+        const o = ac.createOscillator(), g = ac.createGain(), at = t0 + i * 1.1 + d;
+        o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.22, at + .02); g.gain.exponentialRampToValueAtTime(.001, at + .5); o.start(at); o.stop(at + .55);
+      }
+      const stop = () => { try { ac.close(); } catch { /* closed */ } chimeStop = null; removeEventListener('pointerdown', stop, true); };
+      chimeStop = stop; addEventListener('pointerdown', stop, true); setTimeout(stop, 7000);
+    } catch { /* no sound */ }
   }
   // Live update of every countdown on screen, once a second while a timer runs.
   function tickTimer() {
@@ -2087,6 +2110,8 @@
     if (b.dataset.editTime !== undefined) { $('edit-time').value = ''; syncPickers(); }
     if (b.dataset.addRing !== undefined) { $('task-ring').value = b.dataset.addRing; renderAddChips(); }
     if (b.dataset.editRing !== undefined) { $('edit-ring').value = b.dataset.editRing; syncPickers(); }
+    if (b.dataset.addDurring !== undefined) { $('task-durring').value = b.dataset.addDurring; durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom')); }
+    if (b.dataset.editDurring !== undefined) { $('edit-durring').value = b.dataset.editDurring; durationChips('edit', Number($('edit-form').elements.duration.value) || 0, $('edit-duration-custom')); }
     if (b.dataset.addDuration) {
       customDuration.add = b.dataset.addDuration === 'custom';
       $('task-duration').value = customDuration.add ? String(readCustom($('task-duration-custom')) || 0) : b.dataset.addDuration;
@@ -2170,7 +2195,7 @@
     const date = chosenDate();
     if (date === null) { $('form-error').textContent = '请选择一个日期。'; return; }
     const repeat = repeats[$('task-repeat').value] ? $('task-repeat').value : 'none';
-    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
+    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
     state.tasks.push(task);
     if (filter !== 'all' && filter !== task.group) filter = 'all';
     $('task-input').value = ''; $('form-error').textContent = '';
@@ -2178,7 +2203,7 @@
     $('task-when').value = 'today'; $('task-repeat').value = 'none'; $('task-date').value = '';
     $('task-duration').value = '0'; $('task-duration-custom').value = ''; customDuration.add = false;
     Object.assign(addManual, { when: 'today', date: '', repeat: 'none', duration: 0, custom: false, time: '', customTime: false }); quickRepeatDay = null; quickOff = false;
-    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0';
+    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0';
     $('parse-hint').hidden = true; addPanel = '';
     save(); render(); $('task-input').focus();
     const added = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"]`);
@@ -2200,6 +2225,7 @@
     task.note = String(data.get('note') || '').slice(0, 2000);
     const duration = Math.round(Number(data.get('duration')) || 0);
     task.duration = duration > 0 && duration <= 600 ? duration : 0;
+    task.durRing = !!task.duration && data.get('durRing') === '1';
     if (state.timer?.id === task.id && !task.duration) { settleTimer(false); }
     task.group = groupOf(data.get('group')).id;
     if (repeat === 'weekly' && task.repeat !== 'weekly') task.repeatDay = weekday(date || dayKey());

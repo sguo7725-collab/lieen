@@ -31,6 +31,8 @@
     if (b.dataset.editTime !== undefined) { $('edit-time').value = ''; syncPickers(); }
     if (b.dataset.addRing !== undefined) { $('task-ring').value = b.dataset.addRing; renderAddChips(); }
     if (b.dataset.editRing !== undefined) { $('edit-ring').value = b.dataset.editRing; syncPickers(); }
+    if (b.dataset.addDurring !== undefined) { $('task-durring').value = b.dataset.addDurring; durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom')); }
+    if (b.dataset.editDurring !== undefined) { $('edit-durring').value = b.dataset.editDurring; durationChips('edit', Number($('edit-form').elements.duration.value) || 0, $('edit-duration-custom')); }
     if (b.dataset.addDuration) {
       customDuration.add = b.dataset.addDuration === 'custom';
       $('task-duration').value = customDuration.add ? String(readCustom($('task-duration-custom')) || 0) : b.dataset.addDuration;
@@ -114,7 +116,7 @@
     const date = chosenDate();
     if (date === null) { $('form-error').textContent = '请选择一个日期。'; return; }
     const repeat = repeats[$('task-repeat').value] ? $('task-repeat').value : 'none';
-    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
+    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
     state.tasks.push(task);
     if (filter !== 'all' && filter !== task.group) filter = 'all';
     $('task-input').value = ''; $('form-error').textContent = '';
@@ -122,7 +124,7 @@
     $('task-when').value = 'today'; $('task-repeat').value = 'none'; $('task-date').value = '';
     $('task-duration').value = '0'; $('task-duration-custom').value = ''; customDuration.add = false;
     Object.assign(addManual, { when: 'today', date: '', repeat: 'none', duration: 0, custom: false, time: '', customTime: false }); quickRepeatDay = null; quickOff = false;
-    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0';
+    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0';
     $('parse-hint').hidden = true; addPanel = '';
     save(); render(); $('task-input').focus();
     const added = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"]`);
@@ -144,6 +146,7 @@
     task.note = String(data.get('note') || '').slice(0, 2000);
     const duration = Math.round(Number(data.get('duration')) || 0);
     task.duration = duration > 0 && duration <= 600 ? duration : 0;
+    task.durRing = !!task.duration && data.get('durRing') === '1';
     if (state.timer?.id === task.id && !task.duration) { settleTimer(false); }
     task.group = groupOf(data.get('group')).id;
     if (repeat === 'weekly' && task.repeat !== 'weekly') task.repeatDay = weekday(date || dayKey());

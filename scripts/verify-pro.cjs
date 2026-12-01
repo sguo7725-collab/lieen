@@ -35,7 +35,7 @@ let browser;
     assert.ok(await page.locator('.shard').count() > 0, 'Free completion keeps the shatter');
     await page.waitForTimeout(900);
     await page.locator('.nav-button[data-view=settings]').click();
-    assert.equal(await page.locator('#pro-banner-state').textContent(), '¥28');
+    assert.equal(await page.locator('#pro-banner-state').textContent(), '¥29.9');
     await page.locator('[data-settings-page=look]').click();
     assert.equal(await page.locator('[data-pro-theme-pick]').count(), 8, '外观 shows 跟随时间 and the seven Pro themes');
     assert.equal(await page.locator('[data-pro-theme-pick=day] .pro-lock-badge').count(), 1, '… locked');
@@ -69,11 +69,11 @@ let browser;
     assert.equal(p1.trialUsed, true); assert.ok(p1.trialEnds > Date.now() + 2.9 * 864e5, '3-day trial');
     assert.equal(await page.locator('#pro-trial').count(), 0, 'Trial is offered once');
     // Android and the web: the same checkout as release builds (扫码 / 爱发电 / 兑换码), against a stand-in server here
-    assert.equal(await page.locator('#pro-buy').textContent(), '开通 Pro · ¥28', 'The web build sells Pro at the launch price');
+    assert.equal(await page.locator('#pro-buy').textContent(), '开通 Pro · ¥29.9', 'The web build sells Pro at the launch price');
     await page.locator('#pro-buy').click();
     assert.equal(await page.locator('#pro-pay').isVisible(), true, 'Checkout opens');
     await page.locator('#pro-start-qr').waitFor();
-    assert.match(await page.locator('.pro-pay-amt').textContent(), /¥28/);
+    assert.match(await page.locator('.pro-plans').textContent(), /¥29\.9/);
     await page.locator('#pro-pay-code').fill('suisui aaaa');
     assert.equal(await page.locator('#pro-pay-code').inputValue(), 'SUISUI-AAAA', 'The code formats itself as you type');
     await page.locator('#pro-pay-redeem button[type=submit]').click();
@@ -204,12 +204,12 @@ let browser;
   {
     const { context, page } = await open({}, '?pay=ios');
     await page.evaluate(() => window.SuiSuiPro.open());
-    assert.equal(await page.locator('#pro-buy').textContent(), '购买 · ¥28');
+    assert.equal(await page.locator('#pro-buy').textContent(), '购买 · ¥29.9');
     assert.equal(await page.locator('#pro-restore').count(), 1, 'Restore purchases on iPhone');
     await page.locator('#pro-buy').click();
     { const h = await page.locator('.pro-pay-card').evaluate(c => c.getBoundingClientRect().height - (c.querySelector('.pro-pay-sim')?.offsetHeight || 0)); assert.ok(h < 844 * .4, `Checkout stays small (${Math.round(h)}px) so the app is still usable behind it`); }
     assert.equal(await page.locator('.pro-pay-redeem').count(), 0, 'No redeem code on iPhone');
-    assert.match(await page.locator('#pro-pay-go').textContent(), /用 App Store 购买 ¥28/);
+    assert.match(await page.locator('#pro-pay-go').textContent(), /用 App Store 购买 ¥29\.9/);
     for (const [outcome, says] of [['cancel', /没有扣款/], ['fail', /再试一次/], ['ask', /家长同意/]]) {
       await page.evaluate(o => window.SuiSuiPro.simOutcome(o), outcome); await page.locator('#pro-pay-go').click();
       assert.equal(await page.locator('.pro-pay-working').isVisible(), true, 'Waiting for the App Store');
@@ -308,6 +308,6 @@ let browser;
   }
 
   assert.deepEqual(errors, []);
-  console.log('PASS: Pro visible and locked for free users (shatter kept), effects and themes can be tried, try-on saves nothing, 3-day trial once, purchase, Pro themes on their base styles, free style takes them off, countdowns, Pro effects replace the shatter, all-done celebration once a day, jar page, 1080×1350 weekly art, ended trial falls back, four distinct theme headers and weekly pictures, redeem code on Android/web (wrong code refused), App Store purchase on iPhone (cancel / fail / parental approval / restore explained), ¥28 launch price, six themes, completion flies into the theme picture and only that task animates, bundled fonts, themed Android lock screen with its own strip (and a switch to keep it plain).');
+  console.log('PASS: Pro visible and locked for free users (shatter kept), effects and themes can be tried, try-on saves nothing, 3-day trial once, purchase, Pro themes on their base styles, free style takes them off, countdowns, Pro effects replace the shatter, all-done celebration once a day, jar page, 1080×1350 weekly art, ended trial falls back, four distinct theme headers and weekly pictures, redeem code on Android/web (wrong code refused), App Store purchase on iPhone (cancel / fail / parental approval / restore explained), ¥29.9 launch price, six themes, completion flies into the theme picture and only that task animates, bundled fonts, themed Android lock screen with its own strip (and a switch to keep it plain).');
   await browser.close();
 })().catch(async error => { console.error(error); if (browser) await browser.close(); process.exit(1); });

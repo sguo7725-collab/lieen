@@ -18,7 +18,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
   const browser = await chromium.launch(launchOptions);
   try {
     await admin('/admin/api/setup', 'POST', { token, password: 'pay test password' });
-    await admin('/admin/api/settings', 'PUT', { payMode: 'qr', price: 2800, listPrice: 3990, contact: '测试联系人', maxDevices: 2 });
+    await admin('/admin/api/settings', 'PUT', { payMode: 'qr', price: 2990, listPrice: 3990, contact: '测试联系人', maxDevices: 2 });
     const png = fs.readFileSync(path.join(__dirname, '..', 'app', 'icons', 'icon-192.png'));
     await fetch(SERVER + '/admin/api/qr', { method: 'POST', headers: { 'x-suisui-admin': '1', 'content-type': 'image/png', cookie }, body: png });
     const { publicKey } = await admin('/admin/api/app-config');
@@ -38,7 +38,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     assert.equal(await isPro(A.page), false, 'release build starts without Pro');
     await A.page.evaluate(() => window.SuiSuiPro.openPay());
     await A.page.locator('#pro-start-qr').waitFor();
-    assert.match(await A.page.locator('.pro-pay-amt').textContent(), /¥28/, 'price comes from the server');
+    assert.match(await A.page.locator('.pro-plans').textContent(), /¥29\.9/, 'price comes from the server');
     assert.match(await A.page.locator('#pro-pay').textContent(), /测试联系人/, 'contact from the server is shown');
     await A.page.locator('#pro-start-qr').click();
     await A.page.locator('#pro-qr-img').waitFor();
@@ -137,6 +137,36 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     assert.equal(await A.page.locator('#pro-left').count(), 0, 'Pro for good shows no time left');
     await A.page.evaluate(() => window.SuiSuiPro.closePay?.());
 
+    // ---- 1.23: 月度 plan (¥6.9 / 30 days), no payment note; a second month adds on to the first
+    const M = await device();
+    await M.page.evaluate(() => window.SuiSuiPro.openPay());
+    await M.page.locator('[data-plan=month]').waitFor();
+    assert.match(await M.page.locator('.pro-plans').textContent(), /永久[\s\S]*¥29\.9[\s\S]*月度[\s\S]*¥6\.9/, 'both plans with their prices');
+    await M.page.locator('[data-plan=month]').click();
+    assert.match(await M.page.locator('#pro-start-qr').textContent(), /¥6\.9/, 'the pay button follows the plan');
+    await M.page.screenshot({ path: require('path').resolve(__dirname, '../test-results/pay-plans.png') });
+    await M.page.locator('#pro-start-qr').click();
+    await M.page.locator('#pro-paid').waitFor();
+    assert.doesNotMatch(await M.page.locator('.pro-pay-howto').textContent(), /备注中填写/, 'no payment note needed');
+    await M.page.locator('.pro-pay-card').evaluate(c => c.scrollTop = c.scrollHeight); await M.page.waitForTimeout(300); await M.page.screenshot({ path: require('path').resolve(__dirname, '../test-results/pay-qr-nonote.png') });
+    const mId = (await M.page.locator('.pro-order-id b').textContent()).trim();
+    await M.page.locator('#pro-paid').click(); await M.page.waitForTimeout(500);
+    let mo = (await admin('/admin/api/orders?status=pending')).find(o => o.id === mId);
+    assert.equal(mo.plan, 'month'); assert.equal(mo.amount, 690, 'a ¥6.9 monthly order'); assert.ok(mo.claimed_at, 'the time they said they paid is recorded');
+    await admin(`/admin/api/orders/${mId}/confirm`, 'POST');
+    await M.page.locator('.pro-pay-done').waitFor({ timeout: 9000 });
+    assert.equal(await isPro(M.page), true);
+    const end1 = await M.page.evaluate(() => JSON.parse(atob(JSON.parse(localStorage.getItem('suisui-locktodo-v1')).settings.pro.licence.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp);
+    assert.ok(Math.abs(end1 - Date.now() - 30 * 864e5) < 60e3, 'a month = 30 days from now');
+    // buy another month before it ends: the new 30 days start where the first ends
+    await M.page.evaluate(() => { window.SuiSuiPro.closePay(); window.SuiSuiPro.openPay(); });
+    await M.page.locator('[data-plan=month]').click(); await M.page.locator('#pro-start-qr').click();
+    await M.page.locator('#pro-paid').waitFor(); const m2 = (await M.page.locator('.pro-order-id b').textContent()).trim();
+    await M.page.locator('#pro-paid').click(); await admin(`/admin/api/orders/${m2}/confirm`, 'POST');
+    await M.page.locator('.pro-pay-done').waitFor({ timeout: 9000 });
+    const end2 = await M.page.evaluate(() => JSON.parse(atob(JSON.parse(localStorage.getItem('suisui-locktodo-v1')).settings.pro.licence.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp);
+    assert.ok(Math.abs(end2 - end1 - 30 * 864e5) < 60e3, 'the second month adds on to the first');
+
     // ---- refund: B's next check turns Pro off
     await admin(`/admin/api/orders/${orderId}/refund`, 'POST');
     await B.page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('suisui-locktodo-v1')); raw.settings.pro.checkedAt = 0; localStorage.setItem('suisui-locktodo-v1', JSON.stringify(raw)); });
@@ -149,7 +179,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     // A was refunded too, but has not checked in yet (checked recently), so it keeps working until it can ask
     assert.equal(await isPro(A.page), true, 'Pro works offline from the signed licence');
     await A.page.evaluate(() => window.SuiSuiPro.openPay()); await A.page.waitForTimeout(300);
-    for (const d of [A, B, C, D]) assert.deepEqual(d.errors, []);
+    for (const d of [A, B, C, D, M]) assert.deepEqual(d.errors, []);
     console.log('PASS: checkout — QR order confirmed in admin unlocks the phone, licence survives restart and works offline, forged/owned-only refused, code restores, second device, device limit, wrong code, refund withdraws');
   } catch (e) { console.error(log.slice(-2000)); throw e; } finally { await browser.close(); proc.kill(); fs.rmSync(data, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -24,7 +24,7 @@
     $('edit-ring').value = task.ring ? '1' : '0';
     $('edit-note').value = task.note || '';
     renderSubtasks(task);
-    customDuration.edit = false; $('edit-duration-custom').value = '';
+    customDuration.edit = false; $('edit-duration-custom').value = ''; $('edit-durring').value = task.durRing ? '1' : '0';
     durationChips('edit', task.duration || 0, $('edit-duration-custom'));
     editChips(task, groupOf(task.group).id, task.repeat);
     if (!$('edit-sheet').open) $('edit-sheet').showModal();

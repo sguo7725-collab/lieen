@@ -85,7 +85,7 @@
     put('when', repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date), !!date && date !== today);
     put('time', time ? `${time}${form.elements.ring.value === '1' ? ' · 响铃' : ''}` : '不设', !!time);
     put('repeat', repeatText(repeat, day) || '不重复', repeat !== 'none');
-    put('duration', durLabel(minutes) || '不计时', minutes > 0);
+    put('duration', minutes > 0 ? `${durLabel(minutes)}${form.elements.durRing?.value === '1' ? ' · 响铃' : ''}` : '不计时', minutes > 0);
     $('fv-group').innerHTML = `<span class="dot" style="background:${g.color}"></span>${esc(g.name)}`;
     document.querySelectorAll('[data-edit-panel]').forEach(b => { const on = b.dataset.editPanel === editPanel; b.closest('.edit-field').classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); });
   }
@@ -100,11 +100,15 @@
     });
     input.hidden = !custom;
     if (custom && minutes && document.activeElement !== input) input.value = String(minutes);
+    // 1.23: once there is a 时长, choose what happens when it runs out (like 到点 for a time)
+    const ringRow = which === 'edit' ? $('edit-durring-chips') : $('add-durring-row'), ringInput = which === 'edit' ? $('edit-durring') : $('task-durring');
+    if (ringRow) { ringRow.hidden = !minutes; const r = ringInput.value === '1';
+      document.querySelectorAll(`[data-${which}-durring]`).forEach(b => { const on = (b.dataset[`${which}Durring`] === '1') === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); }); }
     if (which === 'edit') renderEditSummary(); else markAddDefaults();
   }
   // In the add sheet the untouched choices stay light; only what you changed turns dark, so a glance shows what you set.
   function markAddDefaults() {
-    const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0' };
+    const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0', addDurring: '0' };
     document.querySelectorAll('#add-form .chip').forEach(b => {
       const key = Object.keys(defaults).find(k => k in b.dataset);
       b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key]);

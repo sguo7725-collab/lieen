@@ -5,6 +5,7 @@
      Android and the web: ① 打开付款页 ② the payment page shows a code ③ paste it here → 验证 → 已解锁, or a clear reason.
      In this preview nothing is charged; the 「模拟结果」 row picks what the store or the code server answers. */
   let payStep = 'start', payNote = '', payOutcome = 'ok';
+  let payPlan = 'life'; // 1.23: 'life' = 永久 (one price), 'month' = 月度 (30 days per purchase, when the shop sells it)
   const OUTCOMES = { ios: [['ok', '成功'], ['cancel', '取消'], ['fail', '失败'], ['ask', '家长同意']], code: [['ok', '成功'], ['used', '已被用过'], ['offline', '没网']] };
   const INCLUDES = [['palette', '7 套主题', '每套一种看今天的方式，所有界面都换'], ['lock-keyhole', '锁屏也换', '安卓锁屏卡片跟着主题'], ['sparkles', '完成动效', '碎片飞进画面，每套各有一种'], ['archive', '碎片罐与每周画', '一周做完的事，存成一幅画'], ['calendar-clock', '倒数日', '考试、生日，写在头部']];
   function openPay(step = 'start') {
@@ -54,14 +55,14 @@
       body = `<div class="pro-pay-working" role="status"><span class="pro-spin" aria-hidden="true"></span><p>${ios() ? (payNote === 'restore' ? '正在查找这个 Apple 账户的购买记录…' : '正在连接 App Store…') : '正在验证兑换码…'}</p></div>`;
     } else {
       const price = `<div class="pro-pay-sum"><span class="pro-pay-amt"><b>${shownPrice()}</b>${STORE ? '' : `<s>${LIST_PRICE}</s>`}</span><span class="pro-pay-what">一次买断，永久使用<small>${PRICE_NOTE}</small></span></div>`;
-      const note = payNote ? `<p class="pro-pay-note${/^(fail|used|offline|bad|none)/.test(payNote) ? ' is-error' : ''}" role="alert">${{ cancel: '已取消，没有扣款。', fail: '没能完成付款：连不上 App Store。检查网络后再试一次。', ask: '已经发给家长了。家长同意后，Pro 会自动解锁。', none: '这个 Apple 账户没有买过 Pro。换手机前用的是别的 Apple 账户吗？', used: '这个兑换码已经在 3 台设备上用过了。需要帮助，就在“关于”里给我们留言。', offline: '验证兑换码要联网。连上网再试一次。', bad: '兑换码不对：应该是 SUISUI 开头，后面 12 位字母和数字。', sent: '本地预览没有真的付款页。付完款，付款页会显示一串兑换码，像这样：' }[payNote] || ''}${payNote === 'sent' ? ` <button type="button" class="pro-pay-code" id="pro-pay-fill">${demoCode}</button>` : ''}</p>` : '';
+      const note = payNote ? `<p class="pro-pay-note${/^(fail|used|offline|bad|none)/.test(payNote) ? ' is-error' : ''}" role="alert">${{ cancel: '已取消，没有扣款。', fail: '没能完成付款：连不上 App Store。检查网络后再试一次。', ask: '已经发给家长了。家长同意后，Pro 会自动解锁。', none: '这个 Apple 账户没有买过 Pro。换手机前用的是别的 Apple 账户吗？', used: '这个兑换码已经在别的设备上用过了。换了手机的话，在“关于”里给我们留言，我们帮你转过来。', offline: '验证兑换码要联网。连上网再试一次。', bad: '兑换码不对：应该是 SUISUI 开头，后面 12 位字母和数字。', sent: '本地预览没有真的付款页。付完款，付款页会显示一串兑换码，像这样：' }[payNote] || ''}${payNote === 'sent' ? ` <button type="button" class="pro-pay-code" id="pro-pay-fill">${demoCode}</button>` : ''}</p>` : '';
       body = ios()
         ? `${price}${note}<button type="button" class="pro-pay-main" id="pro-pay-go">用 App Store 购买 ${shownPrice()}</button>
            <p class="pro-pay-fine">付款由 Apple 处理 · <button type="button" class="pro-pay-link" id="pro-pay-restore">恢复购买</button>${STORE ? ' · <button type="button" class="pro-pay-link" id="pro-pay-offer">兑换优惠码</button>' : ''}</p>`
         : `${price}<ol class="pro-pay-steps"><li>付款</li><li>拿到兑换码</li><li>粘贴兑换</li></ol>
            <button type="button" class="pro-pay-main" id="pro-pay-go">打开付款页 · ${PRICE}</button>
            <form class="pro-pay-redeem" id="pro-pay-redeem"><input id="pro-pay-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="已有兑换码？SUISUI-…" aria-label="兑换码"><button type="button" class="pro-pay-paste" id="pro-pay-paste">粘贴</button><button type="submit">兑换</button></form>${note}
-           <p class="pro-pay-fine">支付宝、微信都能付 · 一个码最多用在 3 台设备上</p>`;
+           <p class="pro-pay-fine">支付宝、微信都能付 · 一个码开通一台设备</p>`;
     }
     const sim = '';
     el.innerHTML = `<div class="pro-pay-card" tabindex="-1">${head}${body}${sim}</div>`;
@@ -120,7 +121,7 @@
     if (st === 'done') {
       const i = info();
       body = `<div class="pro-pay-done"><p><span class="pro-pay-badge">${icon('badge-check')}</span>${proEnds() ? `Pro 已开通 ${Math.round((proEnds() - Date.now()) / 864e5)} 天，到 ${endDay(proEnds())}。到期前可以随时买永久版。` : '感谢支持。Pro 的全部功能已在这台设备上开通。'}</p>
-        ${i.code ? `<div class="pro-pay-code-box"><small>你的兑换码 · 可在其他设备上开通（共 ${cfg?.maxDevices || 3} 台）</small><b>${esc(i.code)}</b><button type="button" class="pro-pay-link" id="pro-pay-copy-code">复制</button></div>` : ''}
+        ${i.code ? `<div class="pro-pay-code-box"><small>${(cfg?.maxDevices || 1) > 1 ? `你的兑换码 · 可在其他设备上开通（共 ${cfg.maxDevices} 台）` : '你的兑换码 · 请截图保存，换手机时联系我们转移'}</small><b>${esc(i.code)}</b><button type="button" class="pro-pay-link" id="pro-pay-copy-code">复制</button></div>` : ''}
         <p class="pro-pay-fine">挑一套主题开始用：</p>
         <div class="pro-pay-themes">${ORDER.map(id => `<button type="button" data-pay-theme="${id}" aria-label="使用「${THEMES[id].full}」">${themeMock(id)}<small>${THEMES[id].full}</small></button>`).join('')}</div>
         <button type="button" class="pro-pay-link" id="pro-pay-finish">稍后再选</button></div>`;
@@ -133,9 +134,10 @@
         ${cfg.pay.hasQr ? '<button type="button" class="pro-pay-second" id="pro-qr-save">保存二维码到相册</button>' : ''}
         <ol class="pro-pay-howto">
           <li><span>${esc(/支付宝/.test(cfg.pay.qrLabel || '') && !/微信/.test(cfg.pay.qrLabel || '') ? '打开支付宝「扫一扫」，从相册选取这张二维码。' : /微信/.test(cfg.pay.qrLabel || '') && !/支付宝/.test(cfg.pay.qrLabel || '') ? '打开微信「扫一扫」，从相册选取这张二维码。' : '打开微信或支付宝「扫一扫」，从相册选取这张二维码。')}</span></li>
-          <li><span>付款 <b>${yuan(o.amount || cfg.price)}</b>，并在付款备注中填写订单号：<span class="pro-order-id"><b>${esc(o.id)}</b><button type="button" id="pro-order-copy">复制</button></span></span></li>
-          <li><span>付款完成后，点击下方「我已付款」。</span></li>
+          <li><span>付款 <b>${yuan(o.amount || cfg.price)}</b>，不用填备注。</span></li>
+          <li><span>付款完成后，马上点下方「我已付款」，我们按付款时间核对。</span></li>
         </ol>${note}
+        <p class="pro-pay-fine pro-order-id">订单号 <b>${esc(o.id)}</b><button type="button" id="pro-order-copy">复制</button> · 遇到问题时提供给我们</p>
         <button type="button" class="pro-pay-main" id="pro-paid">我已付款</button>
         <p class="pro-pay-fine">${esc(cfg.pay.instructions || '我们核对到账后为你开通，通常需要几分钟。')}</p>${contact}`;
     } else if (st === 'waiting' && o) {
@@ -150,11 +152,16 @@
         <form class="pro-pay-redeem is-trade" id="pro-afdian-form"><input id="pro-afdian-no" inputmode="numeric" autocomplete="off" placeholder="爱发电订单号" aria-label="爱发电订单号"><button type="button" class="pro-pay-paste" id="pro-afdian-paste">粘贴</button><button type="submit">验证</button></form>${note}
         ${cfg.pay.afdianUrl ? `<a class="pro-pay-link" href="${esc(cfg.pay.afdianUrl)}" target="_blank" rel="noopener">还没付款？前往爱发电</a>` : ''}${contact}`;
     } else {
-      const mode = cfg.pay.mode, price = `<div class="pro-pay-sum"><span class="pro-pay-amt"><b>${yuan(cfg.price)}</b>${cfg.listPrice > cfg.price ? `<s>${yuan(cfg.listPrice)}</s>` : ''}</span><span class="pro-pay-what">一次购买，永久使用<small>${esc(cfg.priceNote || '')}</small></span></div>`;
-      const main = mode === 'qr' ? `<button type="button" class="pro-pay-main" id="pro-start-qr">扫码付款 · ${yuan(cfg.price)}</button>`
+      const mode = cfg.pay.mode, monthly = mode === 'qr' && cfg.monthPrice > 0, plan = monthly ? payPlan : 'life', amount = plan === 'month' ? cfg.monthPrice : cfg.price;
+      const plans = monthly ? `<div class="pro-plans" role="radiogroup" aria-label="选择开通方式">
+          <button type="button" role="radio" class="pro-plan${plan === 'life' ? ' on' : ''}" data-plan="life" aria-checked="${plan === 'life'}"><b>永久</b><span>${yuan(cfg.price)}${cfg.listPrice > cfg.price ? `<s>${yuan(cfg.listPrice)}</s>` : ''}</span><small>一次购买，永久使用</small></button>
+          <button type="button" role="radio" class="pro-plan${plan === 'month' ? ' on' : ''}" data-plan="month" aria-checked="${plan === 'month'}"><b>月度</b><span>${yuan(cfg.monthPrice)}<em>/月</em></span><small>开通 ${cfg.monthDays || 30} 天，到期可再续</small></button>
+        </div>` : '';
+      const price = monthly ? plans : `<div class="pro-pay-sum"><span class="pro-pay-amt"><b>${yuan(cfg.price)}</b>${cfg.listPrice > cfg.price ? `<s>${yuan(cfg.listPrice)}</s>` : ''}</span><span class="pro-pay-what">一次购买，永久使用<small>${esc(cfg.priceNote || '')}</small></span></div>`;
+      const main = mode === 'qr' ? `<button type="button" class="pro-pay-main" id="pro-start-qr">扫码付款 · ${yuan(amount)}${plan === 'month' ? ' / 30 天' : ''}</button>`
         : mode === 'afdian' && cfg.pay.afdianUrl ? `<a class="pro-pay-main" id="pro-go-afdian" href="${esc(cfg.pay.afdianUrl)}" target="_blank" rel="noopener">前往爱发电付款 · ${yuan(cfg.price)}</a><button type="button" class="pro-pay-link" id="pro-afdian-have">已在爱发电付款？填写订单号</button>` : '';
       body = `${price}${main}${redeemForm}${note}
-        <p class="pro-pay-fine">${mode === 'qr' ? '扫码付款经人工核对后开通，通常需要几分钟' : mode === 'afdian' ? '爱发电付款后填写订单号，立即开通' : '兑换码由官方渠道发放'} · 每个兑换码可用于 ${cfg.maxDevices} 台设备</p>${contact}`;
+        <p class="pro-pay-fine">${mode === 'qr' ? '扫码付款经人工核对后开通，通常需要几分钟' : mode === 'afdian' ? '爱发电付款后填写订单号，立即开通' : '兑换码由官方渠道发放'} · ${cfg.maxDevices > 1 ? `每个兑换码可用于 ${cfg.maxDevices} 台设备` : '每个兑换码开通一台设备'}</p>${contact}`;
     }
     const sim = ''; // the checkout looks the same in every build: no preview controls
     el.innerHTML = `<div class="pro-pay-card" tabindex="-1">${head}${body}${sim}</div>`;
@@ -165,9 +172,10 @@
     $('pro-pay-retry')?.addEventListener('click', () => { payNote = ''; shop = null; renderLive(el); loadShop().then(() => renderLive(el), e => bad(e, 'start')); });
     $('pro-start-qr')?.addEventListener('click', async () => {
       payStep = 'working'; payWorking = '正在生成订单…'; payNote = ''; renderLive(el);
-      try { const r = await shopCall('/api/orders', {}); info().order = { id: r.id, amount: r.amount, at: Date.now() }; persist(); payStep = 'qr'; renderLive(el); } catch (e) { bad(e, 'start'); }
+      try { const r = await shopCall('/api/orders', { plan: payPlan }); info().order = { id: r.id, amount: r.amount, plan: r.plan || 'life', at: Date.now() }; persist(); payStep = 'qr'; renderLive(el); } catch (e) { bad(e, 'start'); }
     });
-    $('pro-order-copy')?.addEventListener('click', () => copyText(o.id, '订单号已复制，付款时粘贴到备注里'));
+    el.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { payPlan = b.dataset.plan; renderLive(el); }));
+    $('pro-order-copy')?.addEventListener('click', () => copyText(o.id, '订单号已复制'));
     $('pro-qr-save')?.addEventListener('click', () => {
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); API.saveImage(c, '碎碎清单-付款码.png'); };
@@ -183,7 +191,11 @@
       renderLive(el);
     };
     $('pro-use-code')?.addEventListener('click', () => { payStep = 'start'; payNote = ''; renderLive(el); $('pro-pay-code')?.focus(); });
-    $('pro-paid')?.addEventListener('click', () => { if (!LIVE) simPaidAt = Date.now(); payStep = 'waiting'; payNote = ''; renderLive(el); });
+    $('pro-paid')?.addEventListener('click', () => {
+      if (!LIVE) simPaidAt = Date.now();
+      else if (info().order) shopCall(`/api/orders/${info().order.id}/status`, { claim: true }).catch(() => {}); // the time they paid, for matching without a note
+      payStep = 'waiting'; payNote = ''; renderLive(el);
+    });
     $('pro-refresh')?.addEventListener('click', () => check(true));
     $('pro-show-qr')?.addEventListener('click', () => { payStep = 'qr'; payNote = ''; renderLive(el); });
     $('pro-afdian-have')?.addEventListener('click', () => { payStep = 'afdian'; payNote = ''; renderLive(el); });

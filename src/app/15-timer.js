@@ -8,7 +8,7 @@
   function syncNativeTimer() {
     if (!NATIVE?.setTimer) return;
     const t = state.timer, task = t && state.tasks.find(x => x.id === t.id);
-    try { NATIVE.setTimer(t && task ? JSON.stringify({ id: task.id, title: task.title, endsAt: t.endsAt, left: t.left, total: t.total }) : ''); } catch { /* optional */ }
+    try { NATIVE.setTimer(t && task ? JSON.stringify({ id: task.id, title: task.title, endsAt: t.endsAt, left: t.left, total: t.total, ring: !!task.durRing }) : ''); } catch { /* optional */ }
   }
   /** Stop the current timer and credit the time spent to its task (all of it when it ran out). */
   function settleTimer(finished) {
@@ -43,11 +43,28 @@
     settleTimer(true); save(); render();
     if (!task) return;
     haptic('done');
-    try { navigator.vibrate?.([120, 80, 120]); } catch { /* optional */ }
+    try { navigator.vibrate?.(task.durRing ? [400, 200, 400, 200, 400] : [120, 80, 120]); } catch { /* optional */ }
+    // 响铃提醒 in the browser (the apps ring with the phone's ringtone through their own notification)
+    if (task.durRing && !NATIVE?.setTimer) ringChime();
     showToast(`时间到：${task.title}`, () => {
       const button = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"] .check-task`) || document.querySelector(`.lock-task[data-id="${CSS.escape(task.id)}"]`);
       if (button) complete(task.id, button); else if (!task.done) { markDone(task); save(); render(); }
     }, '标记完成', 15000);
+  }
+  /** A few seconds of soft chimes from the page itself (web only); tapping anywhere stops it. */
+  let chimeStop = null;
+  function ringChime() {
+    try {
+      chimeStop?.(); const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      const ac = new Ctx(), t0 = ac.currentTime;
+      for (let i = 0; i < 6; i++) for (const [f, d] of [[880, 0], [1320, .16]]) {
+        const o = ac.createOscillator(), g = ac.createGain(), at = t0 + i * 1.1 + d;
+        o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.22, at + .02); g.gain.exponentialRampToValueAtTime(.001, at + .5); o.start(at); o.stop(at + .55);
+      }
+      const stop = () => { try { ac.close(); } catch { /* closed */ } chimeStop = null; removeEventListener('pointerdown', stop, true); };
+      chimeStop = stop; addEventListener('pointerdown', stop, true); setTimeout(stop, 7000);
+    } catch { /* no sound */ }
   }
   // Live update of every countdown on screen, once a second while a timer runs.
   function tickTimer() {

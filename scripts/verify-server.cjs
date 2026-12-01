@@ -71,7 +71,8 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.equal((await call(`/admin/api/orders/${o.id}/confirm`, { method: 'POST' })).status, 200);
     const paid = (await pub(`/api/orders/${o.id}/status`, { device: 'phone-1', platform: 'android' })).body;
     assert.equal(paid.status, 'paid'); assert.match(paid.code, /^SUISUI-/); const ol = await verify(paid.licence); assert.equal(ol.src, 'order'); assert.equal(ol.ref, o.id);
-    assert.equal((await pub('/api/redeem', { code: paid.code, device: 'tablet-1', platform: 'web' })).status, 200, "the order's code unlocks the buyer's other devices");
+    assert.equal((await pub('/api/redeem', { code: paid.code, device: 'tablet-1', platform: 'web' })).body.error, 'full', 'one code, one device by default');
+    assert.equal((await pub('/api/redeem', { code: paid.code, device: 'phone-1', platform: 'android' })).status, 200, 'the same device can redeem its own code again');
     // refund withdraws everything the order unlocked
     assert.equal((await call(`/admin/api/orders/${o.id}/refund`, { method: 'POST' })).status, 200);
     assert.equal((await pub('/api/check', { lid: ol.lid, device: 'phone-1' })).body.ok, false, 'refund revokes');

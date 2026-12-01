@@ -60,7 +60,7 @@
         <header class="page-head"><h1>订单</h1>
           <div class="tools"><div class="seg" id="order-filter" role="group" aria-label="订单状态"><button data-status="pending">待确认</button><button data-status="paid">已付款</button><button data-status="" aria-pressed="true">全部</button><button data-status="refunded">已退款</button></div>
           <input class="search" id="order-q" type="search" placeholder="订单号、备注、兑换码"></div></header>
-        <p class="hint" id="order-hint">扫码付款的订单：在微信或支付宝的收款记录里找到备注里的订单号，金额对得上就点「确认收款」，买家的手机会自动解锁。</p>
+        <p class="hint" id="order-hint">扫码付款的订单：买家不用填备注。在微信或支付宝的收款记录里，按「说已付款」的时间和金额找到这笔钱，对得上就点「确认收款」，买家的手机会自动解锁。</p>
         <div class="card flush"><div class="table" id="orders"></div></div>
       </section>
 
@@ -73,7 +73,7 @@
           <div class="card-head"><h2>生成兑换码</h2><span class="muted">用来送人、做活动，或在别的平台卖</span></div>
           <div class="make-row">
             <label>数量<input name="count" type="number" min="1" max="500" value="10" required></label>
-            <label>每个码可用设备<input name="maxDevices" type="number" min="1" max="10" value="3" required></label>
+            <label>每个码可用设备<input name="maxDevices" type="number" min="1" max="10" value="1" required></label>
             <label>Pro 时长<select name="proDays"><option value="0">永久</option><option value="15">15 天</option><option value="30">30 天</option><option value="60">60 天</option></select></label>
             <label class="grow">批次名<input name="batch" maxlength="30" placeholder="比如：小红书活动 11 月"></label>
             <label class="grow">备注<input name="note" maxlength="80" placeholder="可不填"></label>
@@ -101,11 +101,12 @@
             <label>划线原价（元）<input name="listPrice" type="number" step="0.01" min="0"></label>
             <label>价格旁的说明<input name="priceNote" maxlength="20" placeholder="首发价"></label>
           </div>
-          <label>每个码可用设备数<input name="maxDevices" type="number" min="1" max="10" required><small>买家换手机、有平板时用得上。默认 3。</small></label>
+          <label>月度会员（元 / 30 天）<input name="monthPrice" type="number" step="0.01" min="0"><small>买一次开通 30 天，还没到期就再买会接着往后加。填 0 就不卖月度。</small></label>
+          <label>每个码可用设备数<input name="maxDevices" type="number" min="1" max="10" required><small>默认 1：一个码只开一台设备。买家换手机时，在「兑换码」里点「重置」放出名额。</small></label>
 
           <div class="card-head sub"><h2>付款方式</h2></div>
           <div class="pay-modes" role="radiogroup">
-            <label class="mode"><input type="radio" name="payMode" value="qr"><span><b>扫码付款</b><small>用你自己的微信 / 支付宝收款码。买家付款时备注订单号，你在「订单」里确认后自动解锁。</small></span></label>
+            <label class="mode"><input type="radio" name="payMode" value="qr"><span><b>扫码付款</b><small>用你自己的微信 / 支付宝收款码（建议设成固定金额）。买家扫码直接付款、不用备注，你在「订单」里按时间和金额核对后确认，自动解锁。</small></span></label>
             <label class="mode"><input type="radio" name="payMode" value="afdian"><span><b>爱发电</b><small>买家在爱发电付款，回 App 粘贴订单号，系统向爱发电核对后立即解锁，不用你手动确认。</small></span></label>
             <label class="mode"><input type="radio" name="payMode" value="off"><span><b>只用兑换码</b><small>App 里只显示兑换码入口，码由你在别处卖或送。</small></span></label>
           </div>

@@ -52,7 +52,7 @@ db.exec(`
 `);
 /* 1.23: a code can unlock Pro for a number of days (15 / 30 / 60) instead of for good (0). The days start when a device
    redeems it; that device's end time is stored on its activation and signed into its licence (exp). */
-for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER']]) {
+for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"]]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 const q = sql => db.prepare(sql);
@@ -64,12 +64,15 @@ const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('CO
 
 /** Shop settings with their defaults. Money is in fen (¥28 = 2800). */
 const DEFAULTS = {
-  price: 2800, listPrice: 3990, priceNote: '首发价', maxDevices: 3,
+  price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1,
+  monthPrice: 690, // 1.23: 月度会员 = 30 days of Pro per purchase (0 = not sold)
   payMode: 'qr', // qr = your own 收款码, you confirm each payment; afdian = 爱发电, checked automatically; off = codes only
-  qrLabel: '微信或支付宝扫码', instructions: '付款时在备注里填订单号，我们核对后为你开通。',
+  qrLabel: '微信或支付宝扫码', instructions: '付款后点「我已付款」，我们核对到账后为你开通。',
   afdianUrl: '', afdianUserId: '', afdianToken: '', afdianPlanId: '',
   contact: '', publicUrl: '',
 };
+// 1.23: no payment note any more — the old default text that asked for one is replaced by the new default
+if (getSetting('shop.instructions', null) === '付款时在备注里填订单号，我们核对后为你开通。') q("DELETE FROM settings WHERE key = 'shop.instructions'").run();
 const shop = () => Object.fromEntries(Object.entries(DEFAULTS).map(([k, d]) => { const v = getSetting('shop.' + k, null); return [k, v == null ? d : typeof d === 'number' ? Number(v) : v]; }));
 
 /* ---------------- licence keys ---------------- */
@@ -111,17 +114,22 @@ function activate({ code, orderId = null, device, platform, version }) {
     const used = q('SELECT COUNT(*) n FROM activations WHERE code = ? AND revoked_at IS NULL').get(code).n;
     if (used >= row.max_devices) return { error: 'full', max: row.max_devices };
     const t = now(), days = Number(row.pro_days) || 0;
-    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? t + days * 864e5 : null };
+    // buying another month (or redeeming another timed code) before the current one ends adds on to its end
+    const still = days ? q('SELECT MAX(exp) e FROM activations WHERE device = ? AND revoked_at IS NULL AND exp > ?').get(device, t)?.e : 0;
+    const start = still && still > t ? still : t;
+    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? start + days * 864e5 : null };
     q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp);
     return { act, code: row };
   });
 }
 /** A paid order gets its own code (so the buyer can unlock their other phones too) — made once. */
+const MONTH_DAYS = 30;
 function codeForOrder(order) {
   if (order.code) return order.code;
   const code = newCode(), s = shop();
-  q('INSERT INTO codes(code, batch, note, max_devices, created_at, order_id) VALUES(?, ?, ?, ?, ?, ?)').run(code, 'order', `订单 ${order.id}`, s.maxDevices, now(), order.id);
+  const month = order.plan === 'month';
+  q('INSERT INTO codes(code, batch, note, max_devices, created_at, order_id, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(code, 'order', `订单 ${order.id}${month ? ' · 月度' : ''}`, s.maxDevices, now(), order.id, month ? MONTH_DAYS : 0);
   q('UPDATE orders SET code = ? WHERE id = ?').run(code, order.id);
   return code;
 }
@@ -271,7 +279,7 @@ async function publicApi(req, res, url) {
   if (p === '/api/health') return out(200, { ok: true, version: VERSION });
   if (p === '/api/config' && req.method === 'GET') {
     const s = shop();
-    return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact,
+    return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact, monthPrice: s.monthPrice, monthDays: MONTH_DAYS,
       pay: { mode: s.payMode, qrLabel: s.qrLabel, instructions: s.instructions, hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), afdianUrl: s.afdianUrl } });
   }
   if (p === '/api/qr' && req.method === 'GET') {
@@ -301,19 +309,24 @@ async function publicApi(req, res, url) {
   if (p === '/api/orders') { // 扫码付款: an order number to write in the payment note; you confirm it in the admin page
     const s = shop(); if (s.payMode !== 'qr') return err('closed');
     if (limited('order:' + device, 6, 60 * 60e3) || limited('order-ip:' + ip, 60, 60 * 60e3)) return err('rate');
+    const plan = b.plan === 'month' && s.monthPrice > 0 ? 'month' : 'life', amount = plan === 'month' ? s.monthPrice : s.price;
     let order = q("SELECT * FROM orders WHERE device = ? AND status = 'pending' AND channel = 'qr' ORDER BY created_at DESC").get(device);
+    // switching plan before saying 「我已付款」 just changes the waiting order
+    if (order && (order.plan || 'life') !== plan && !order.claimed_at) { q('UPDATE orders SET plan = ?, amount = ? WHERE id = ?').run(plan, amount, order.id); order = { ...order, plan, amount }; }
     if (!order) {
-      order = { id: newOrderId(), channel: 'qr', amount: s.price, status: 'pending', device, platform, created_at: now() };
-      q('INSERT INTO orders(id, channel, amount, status, device, platform, created_at, payer_note) VALUES(?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, 'qr', order.amount, 'pending', device, platform, order.created_at, cleanText(b.note, 60));
+      order = { id: newOrderId(), channel: 'qr', amount, plan, status: 'pending', device, platform, created_at: now() };
+      q('INSERT INTO orders(id, channel, amount, status, device, platform, created_at, payer_note, plan) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, 'qr', order.amount, 'pending', device, platform, order.created_at, cleanText(b.note, 60), plan);
       audit('order.new', { order: order.id, platform });
     } else if (b.note) q('UPDATE orders SET payer_note = ? WHERE id = ?').run(cleanText(b.note, 60), order.id);
-    return out(200, { id: order.id, amount: order.amount, status: order.status });
+    return out(200, { id: order.id, amount: order.amount, status: order.status, plan: order.plan || 'life' });
   }
   const m = /^\/api\/orders\/(S[0-9A-Z]{6})\/status$/.exec(p);
   if (m) {
     if (limited('poll:' + device, 1200, 60 * 60e3)) return err('rate');
     const order = q('SELECT * FROM orders WHERE id = ?').get(m[1]);
     if (!order || order.device !== device) return err('not-found');
+    // 「我已付款」: the time the buyer says they paid, so the admin can match it with the 收款记录 (no payment note needed)
+    if (b.claim && order.status === 'pending' && !order.claimed_at) { q('UPDATE orders SET claimed_at = ? WHERE id = ?').run(now(), order.id); audit('order.claim', { order: order.id }); }
     if (order.status !== 'paid') return out(200, { id: order.id, status: order.status });
     const r = unlockForOrder(order, device, platform, version);
     return r.error ? err(r.error) : out(200, { id: order.id, status: 'paid', ...r });

@@ -87,6 +87,18 @@ let browser;
     t = (await tasksNow()).find(x => x.title === '吃药');
     assert.equal(t.ring, true, '响铃提醒 is saved on that task');
     assert.equal(await page.locator('#add-ring-row').isHidden(), true, 'The next new task starts without a time or ring');
+    // 1.23: a 时长 can ring when it ends (到点 · 响铃提醒), shown only once a 时长 is picked
+    if (await page.locator('#fab-add').isVisible()) await page.locator('#fab-add').click();
+    assert.equal(await page.locator('#add-durring-row').isHidden(), true, 'No 到点 choice for the timer until a 时长 is picked');
+    await page.locator('#task-input').fill('跑步');
+    await page.locator('[data-add-duration="25"]').click();
+    assert.equal(await page.locator('#add-durring-row').isVisible(), true, 'Picking a 时长 shows 只弹通知 / 响铃提醒');
+    assert.equal(await page.locator('[data-add-durring="0"]').getAttribute('aria-pressed'), 'true', 'Default: pop-up only');
+    await page.locator('[data-add-durring="1"]').click();
+    await page.locator('#add-form').evaluate(f => f.requestSubmit());
+    t = (await tasksNow()).find(x => x.title === '跑步');
+    assert.equal(t.duration, 25); assert.equal(t.durRing, true, '响铃提醒 for the 时长 is saved');
+    assert.equal(await page.locator('#add-durring-row').isHidden(), true, 'The next new task starts without a 时长 ring');
     await page.evaluate(() => window.suisuiBack());
     assert.equal(await page.locator('.task-row', { hasText: '吃药' }).locator('.meta-time.is-ring').count(), 1, 'Ringing tasks show a bell');
 

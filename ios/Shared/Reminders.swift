@@ -88,7 +88,7 @@ enum Reminders {
         let english = TodoRepository.read().settings.english
         content.title = L.t(english, "时间到：", "Time's up: ") + ((t["title"] as? String) ?? L.t(english, "专注", "Focus"))
         content.body = L.t(english, "这一段专注结束了。做完了就点“完成”。", "This focus session is over. Tap “Done” if you finished.")
-        content.sound = sound(ring: false) // the end of a timer pops up quietly
+        content.sound = sound(ring: (t["ring"] as? Bool) ?? false) // quiet pop-up, or the alert sound when 响铃提醒 was picked for this 时长
         content.categoryIdentifier = timerCategory
         content.userInfo = ["id": (t["id"] as? String) ?? ""]
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: (endsAt - Date.nowMillis) / 1000, repeats: false)

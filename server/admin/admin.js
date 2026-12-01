@@ -120,12 +120,12 @@
   let qT; $('order-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(loadOrders, 250); });
   async function loadOrders() {
     const st = pressed($('order-filter'), 'status'), list = await api(`/orders?status=${encodeURIComponent(st)}&q=${encodeURIComponent($('order-q').value)}`);
-    $('orders').innerHTML = list.length ? `<table><thead><tr><th>订单号</th><th>方式</th><th>金额</th><th>状态</th><th>付款备注</th><th>兑换码</th><th>下单</th><th></th></tr></thead><tbody>${list.map(o => `<tr>
+    $('orders').innerHTML = list.length ? `<table><thead><tr><th>订单号</th><th>方式</th><th>金额</th><th>状态</th><th>说已付款</th><th>兑换码</th><th>下单</th><th></th></tr></thead><tbody>${list.map(o => `<tr>
       <td class="mono" data-label="订单号"><span><span class="copy" data-copy="${esc(o.id)}">${esc(o.id)}</span>${o.ext_no ? `<br><small class="muted">${esc(o.ext_no)}</small>` : ''}</span></td>
       <td data-label="方式">${CH[o.channel] || esc(o.channel)}${o.platform ? ` · ${o.platform === 'android' ? '安卓' : o.platform === 'web' ? '网页' : esc(o.platform)}` : ''}</td>
-      <td class="num" data-label="金额">${yuan(o.amount)}</td>
+      <td class="num" data-label="金额"><span>${yuan(o.amount)}${o.plan === 'month' ? '<br><small class="muted">月度 30 天</small>' : ''}</span></td>
       <td data-label="状态"><span class="pill ${ST[o.status]?.[1] || ''}">${ST[o.status]?.[0] || esc(o.status)}</span></td>
-      <td class="note" data-label="付款备注">${esc(o.payer_note) || '—'}</td>
+      <td data-label="说已付款">${o.claimed_at ? `<b>${when(o.claimed_at)}</b>` : o.status === 'pending' ? '<small class="muted">还没点「我已付款」</small>' : '—'}${o.payer_note ? `<br><small class="muted">${esc(o.payer_note)}</small>` : ''}</td>
       <td class="mono" data-label="兑换码">${o.code ? `<span class="copy" data-copy="${esc(o.code)}">${esc(o.code)}</span>` : '—'}</td>
       <td data-label="下单">${when(o.created_at)}</td>
       <td class="actions">${o.status === 'pending' ? `<button class="btn small ok" data-act="confirm" data-id="${esc(o.id)}">确认收款</button><button class="btn small ghost" data-act="reject" data-id="${esc(o.id)}">驳回</button>` : o.status === 'paid' ? `<button class="btn small ghost" data-act="refund" data-id="${esc(o.id)}">退款</button>` : ''}</td></tr>`).join('')}</tbody></table>`
@@ -205,7 +205,7 @@
     const f = $('shop-form');
     for (const [k, v] of Object.entries(s)) { const el = f.elements[k]; if (!el) continue;
       if (el instanceof RadioNodeList) { [...el].forEach(r => { r.checked = r.value === v; }); continue; }
-      el.value = ['price', 'listPrice'].includes(k) ? (v / 100).toFixed(2).replace(/\.00$/, '') : v; }
+      el.value = ['price', 'listPrice', 'monthPrice'].includes(k) ? (v / 100).toFixed(2).replace(/\.00$/, '') : v; }
     $('qr-img').src = s.hasQr ? `../api/qr?t=${Date.now()}` : ''; $('qr-empty').hidden = !!s.hasQr; $('qr-remove').hidden = !s.hasQr;
     $('webhook-url').textContent = cfg.webhook;
     $('app-config').textContent = `/* 碎碎清单 Pro：正式版设置（由管理后台生成） */\nwindow.SUISUI_PRO_CONFIG = window.SUISUI_PRO_CONFIG || {\n  freeForTesters: false,\n  server: ${JSON.stringify(cfg.server)},\n  publicKey: ${JSON.stringify(cfg.publicKey)}\n};\n`;
@@ -213,7 +213,7 @@
   }
   $('shop-form').addEventListener('submit', async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-    const body = { ...f, price: Math.round(Number(f.price) * 100), listPrice: Math.round(Number(f.listPrice || 0) * 100), maxDevices: Number(f.maxDevices) };
+    const body = { ...f, price: Math.round(Number(f.price) * 100), listPrice: Math.round(Number(f.listPrice || 0) * 100), monthPrice: Math.round(Number(f.monthPrice || 0) * 100), maxDevices: Number(f.maxDevices) };
     try { await api('/settings', { method: 'PUT', body: JSON.stringify(body) }); $('shop-saved').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); toast('设置已保存'); } catch (err) { toast(err.message); }
   });
   $('qr-file').addEventListener('change', async e => {
