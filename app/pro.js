@@ -212,10 +212,11 @@
      Android and the web: ① 打开付款页 ② the payment page shows a code ③ paste it here → 验证 → 已解锁, or a clear reason.
      In this preview nothing is charged; the 「模拟结果」 row picks what the store or the code server answers. */
   let payStep = 'start', payNote = '', payOutcome = 'ok';
-  let payPlan = 'life'; // 1.23: 'life' = 永久 (one price), 'month' = 月度 (30 days per purchase, when the shop sells it)
+  let payPlan = 'month'; // 1.23: 'life' = 永久 (one price), 'month' = 月度 (30 days per purchase, when the shop sells it)
   const OUTCOMES = { ios: [['ok', '成功'], ['cancel', '取消'], ['fail', '失败'], ['ask', '家长同意']], code: [['ok', '成功'], ['used', '已被用过'], ['offline', '没网']] };
   const INCLUDES = [['palette', '7 套主题', '每套一种看今天的方式，所有界面都换'], ['lock-keyhole', '锁屏也换', '安卓锁屏卡片跟着主题'], ['sparkles', '完成动效', '碎片飞进画面，每套各有一种'], ['archive', '碎片罐与每周画', '一周做完的事，存成一幅画'], ['calendar-clock', '倒数日', '考试、生日，写在头部']];
-  function openPay(step = 'start') {
+  function openPay(step = 'start', plan) {
+    if (plan) payPlan = plan;
     let el = $('pro-pay');
     if (!el) { el = document.createElement('div'); el.id = 'pro-pay'; el.className = 'pro-pay'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'pro-pay-title'); document.body.append(el);
       el.addEventListener('click', e => { if (e.target === el && payStep !== 'working') closePay(); });
@@ -361,8 +362,8 @@
     } else {
       const mode = cfg.pay.mode, monthly = mode === 'qr' && cfg.monthPrice > 0, plan = monthly ? payPlan : 'life', amount = plan === 'month' ? cfg.monthPrice : cfg.price;
       const plans = monthly ? `<div class="pro-plans" role="radiogroup" aria-label="选择开通方式">
+          <button type="button" role="radio" class="pro-plan${plan === 'month' ? ' on' : ''}" data-plan="month" aria-checked="${plan === 'month'}"><b>月付</b><span>${yuan(cfg.monthPrice)}<em>/月</em></span><small>开通 ${cfg.monthDays || 30} 天，到期可再续</small></button>
           <button type="button" role="radio" class="pro-plan${plan === 'life' ? ' on' : ''}" data-plan="life" aria-checked="${plan === 'life'}"><b>永久</b><span>${yuan(cfg.price)}${cfg.listPrice > cfg.price ? `<s>${yuan(cfg.listPrice)}</s>` : ''}</span><small>一次购买，永久使用</small></button>
-          <button type="button" role="radio" class="pro-plan${plan === 'month' ? ' on' : ''}" data-plan="month" aria-checked="${plan === 'month'}"><b>月度</b><span>${yuan(cfg.monthPrice)}<em>/月</em></span><small>开通 ${cfg.monthDays || 30} 天，到期可再续</small></button>
         </div>` : '';
       const price = monthly ? plans : `<div class="pro-pay-sum"><span class="pro-pay-amt"><b>${yuan(cfg.price)}</b>${cfg.listPrice > cfg.price ? `<s>${yuan(cfg.listPrice)}</s>` : ''}</span><span class="pro-pay-what">一次购买，永久使用<small>${esc(cfg.priceNote || '')}</small></span></div>`;
       const main = mode === 'qr' ? `<button type="button" class="pro-pay-main" id="pro-start-qr">扫码付款 · ${yuan(amount)}${plan === 'month' ? ' / 30 天' : ''}</button>`
@@ -1164,8 +1165,8 @@
       <footer class="pro-buy" data-pay="${payPlatform()}">
         ${ends || trialing ? `<p class="pro-left" id="pro-left">${icon('timer')}<b>${ends ? 'Pro' : '试用'}${leftText(ends || trialing)}</b><span>${endDay(ends || trialing)} 到期${ends ? (info().code ? ` · 兑换码 ${esc(info().code)}` : ' · 兑换码开通') : ''}</span></p>` : ''}
         ${forGood ? `<p class="pro-owned">${icon('badge-check')}Pro 已开通，感谢支持。${info().code ? `<small>兑换码 ${esc(info().code)} · 可在其他设备上开通</small>` : info().via === 'appstore' ? '<small>通过 App Store 购买</small>' : info().via ? '<small>兑换码开通</small>' : ''}</p>`
-          : `<div class="pro-price"><b>${priceText()}</b>${listText() ? `<s>${listText()}</s>` : ''}<span>${LIVE && shop ? esc(shop.priceNote || '') + (shop.priceNote ? ' · ' : '') : PRICE_NOTE + ' · '}一次购买 · 永久使用 · 无订阅</span>${LIVE && shop?.monthPrice > 0 && shop?.pay?.mode === 'qr' ? `<span class="pro-month">也可按月开通：${yuan(shop.monthPrice)} / 30 天</span>` : ''}</div>
-             <div class="pro-actions">${info().trialUsed || FREE || STORE || owned ? '' : `<button type="button" class="pro-trial" id="pro-trial">免费试用 ${TRIAL_DAYS} 天</button>`}<button type="button" class="pro-cta" id="pro-buy">${payPlatform() === 'ios' && (TESTING || STORE) ? `购买 · ${PRICE}` : `${ends ? '买永久版' : '开通 Pro'} · ${priceText()}`}</button></div>`}
+          : `<div class="pro-price"><b>${priceText()}</b>${listText() ? `<s>${listText()}</s>` : ''}<span>${LIVE && shop ? esc(shop.priceNote || '') + (shop.priceNote ? ' · ' : '') : PRICE_NOTE + ' · '}一次购买 · 永久使用 · 无订阅</span></div>
+             <div class="pro-actions">${info().trialUsed || FREE || STORE || owned ? '' : `<button type="button" class="pro-trial" id="pro-trial">免费试用 ${TRIAL_DAYS} 天</button>`}<button type="button" class="pro-cta" id="pro-buy">${payPlatform() === 'ios' && (TESTING || STORE) ? `购买 · ${PRICE}` : ends ? `买永久版 · ${priceText()}` : LIVE && shop?.monthPrice > 0 && shop?.pay?.mode === 'qr' ? `开通 Pro · ${yuan(shop.monthPrice)}` : `开通 Pro · ${priceText()}`}</button></div>`}
         <p class="pro-legal">${forGood ? '<span></span>' : payPlatform() === 'ios' && TESTING ? '<button type="button" id="pro-restore">恢复购买</button>' : '<button type="button" id="pro-have-code">已有兑换码</button>'}<a href="terms.html" target="_blank" rel="noopener">购买须知</a><a href="privacy.html" target="_blank" rel="noopener">隐私政策</a></p>
       </footer>`;
     API.icons(s);
@@ -1180,7 +1181,7 @@
     s.querySelectorAll('[data-pro-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.proTheme)));
     s.querySelectorAll('[data-pro-stage]').forEach(b => b.addEventListener('click', () => openStage(b.dataset.proStage)));
     drawFinaleThumbs(s);
-    $('pro-buy')?.addEventListener('click', () => openPay());
+    $('pro-buy')?.addEventListener('click', () => openPay('start', ends ? 'life' : 'month'));
     $('pro-have-code')?.addEventListener('click', () => { openPay('code'); $('pro-pay-code')?.focus(); });
     s.querySelectorAll('[data-pay-preview]').forEach(b => b.addEventListener('click', () => { payPreview = b.dataset.payPreview; renderSheet(); s.querySelector('.pro-buy')?.scrollIntoView({ block: 'end' }); }));
     $('pro-trial')?.addEventListener('click', startTrial);

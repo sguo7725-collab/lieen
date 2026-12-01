@@ -69,7 +69,8 @@ let browser;
     assert.equal(p1.trialUsed, true); assert.ok(p1.trialEnds > Date.now() + 2.9 * 864e5, '3-day trial');
     assert.equal(await page.locator('#pro-trial').count(), 0, 'Trial is offered once');
     // Android and the web: the same checkout as release builds (扫码 / 爱发电 / 兑换码), against a stand-in server here
-    assert.equal(await page.locator('#pro-buy').textContent(), '开通 Pro · ¥29.9', 'The web build sells Pro at the launch price');
+    assert.equal(await page.locator('#pro-buy').textContent(), '开通 Pro · ¥29.9', 'Without scan-to-pay there is no monthly plan: the button shows the one price');
+    assert.equal(await page.locator('.pro-month').count(), 0, 'no extra monthly line under the price');
     await page.locator('#pro-buy').click();
     assert.equal(await page.locator('#pro-pay').isVisible(), true, 'Checkout opens');
     await page.locator('#pro-start-qr').waitFor();
