@@ -194,9 +194,9 @@
     if (act === 'none') { picked.clear(); return bulkBar(); }
     if (act === 'copy') return copy(codes.map(disp).join('\n'), `已复制 ${codes.length} 个兑换码`);
     if (act === 'export') return download(csvUrl(`codes=${codes.join(',')}`), fileName(`已选${codes.length}个`));
-    const words = { disable: [`停用这 ${codes.length} 个兑换码？已经用它们解锁的设备仍保留 Pro。`, '停用'], enable: [`启用这 ${codes.length} 个兑换码？`, '启用'], reset: [`清空这 ${codes.length} 个码绑定的设备？原来的设备下次联网时会退回免费版。`, '清空'], delete: [`删除这 ${codes.length} 个兑换码？删除后不能恢复，用这些码开通的设备下次联网时会退回免费版。已付款订单自带的码会保留（要删请先给订单退款）。`, '删除'] }[act];
+    const words = { disable: [`停用这 ${codes.length} 个兑换码？已经用它们解锁的设备仍保留 Pro。`, '停用'], enable: [`启用这 ${codes.length} 个兑换码？`, '启用'], reset: [`清空这 ${codes.length} 个码绑定的设备？原来的设备下次联网时会退回免费版。`, '清空'], delete: [`删除这 ${codes.length} 个兑换码？删除后不能恢复。有设备正在用的码不会删（要删请先「清空设备」），已付款订单自带的码也不会删（要删请先给订单退款）。`, '删除'] }[act];
     if (!(await confirmBox(words[0], words[1], act !== 'enable'))) return;
-    try { const r = await post('/codes/bulk', { act, codes }); if (act === 'delete') { codes.forEach(c => picked.delete(c)); toast(`已删除 ${r.count} 个${r.kept ? `，${r.kept} 个属于已付款订单，已保留` : ''}`); } else toast(`已更新 ${r.count} 个`); loadCodes(); } catch (err) { toast(err.message); }
+    try { const r = await post('/codes/bulk', { act, codes }); if (act === 'delete') { codes.forEach(c => picked.delete(c)); toast([`已删除 ${r.count} 个`, r.inUse ? `${r.inUse} 个有设备在用，未删除（先清空设备）` : '', r.kept ? `${r.kept} 个属于已付款订单，未删除` : ''].filter(Boolean).join('；')); } else toast(`已更新 ${r.count} 个`); loadCodes(); } catch (err) { toast(err.message); }
   });
   async function loadCodes() {
     const st = pressed($('code-filter'), 'state'), batch = $('batch-pick').value;

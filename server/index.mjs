@@ -493,12 +493,12 @@ async function adminApi(req, res, url) {
   if (p === '/codes/bulk' && req.method === 'POST') { // 批量: the ticked codes, all at once
     const b = await json(req), act = b.act; if (!['disable', 'enable', 'reset', 'delete'].includes(act)) return fail(res, 400, 'value');
     const codes = (Array.isArray(b.codes) ? b.codes : []).slice(0, 1000).map(normCode).filter(Boolean);
-    let kept = 0;
+    let kept = 0, inUse = 0;
     const n = tx(() => codes.reduce((k, code) => {
       if (!q('SELECT 1 FROM codes WHERE code = ?').get(code)) return k;
-      if (act === 'delete') { // 删除: gone for good; its devices lose Pro. A paid order's own code stays (refund the order first).
+      if (act === 'delete') { // 删除: gone for good. Skipped: a paid order's own code (refund the order first) and a code a device is using (清空设备 first).
         if (q("SELECT 1 FROM orders WHERE code = ? AND status = 'paid'").get(code)) { kept++; return k; }
-        q('UPDATE activations SET revoked_at = ? WHERE code = ? AND revoked_at IS NULL').run(now(), code);
+        if (q('SELECT 1 FROM activations WHERE code = ? AND revoked_at IS NULL').get(code)) { inUse++; return k; } // a device is using it: 清空设备 first
         q("UPDATE orders SET code = NULL WHERE code = ?").run(code);
         q('DELETE FROM codes WHERE code = ?').run(code);
         return k + 1;
@@ -507,7 +507,7 @@ async function adminApi(req, res, url) {
       else q('UPDATE codes SET disabled = ? WHERE code = ?').run(act === 'disable' ? 1 : 0, code);
       return k + 1;
     }, 0));
-    audit('codes.bulk.' + act, { count: n, kept }); return ok(res, { ok: true, count: n, kept });
+    audit('codes.bulk.' + act, { count: n, kept, inUse }); return ok(res, { ok: true, count: n, kept, inUse });
   }
   m = /^\/codes\/([0-9A-Z-]+)\/(disable|enable|reset)$/.exec(p);
   if (m && req.method === 'POST') {
