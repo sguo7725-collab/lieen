@@ -57,6 +57,12 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.equal((await pub('/api/redeem', { code: made.codes[1], device: 'dev-a' })).body.error, 'disabled');
     const list = (await call('/admin/api/codes?batch=' + encodeURIComponent('测试批次'))).body; assert.equal(list.list.length, 3);
     const csv = await call('/admin/api/codes.csv'); assert.match(csv.body, /兑换码,批次/); assert.match(csv.body, new RegExp(code));
+    // 1.23 phone model: kept with the unlock and the order (after-sales help), shown in the admin
+    const mc = (await call('/admin/api/codes', { method: 'POST', body: { count: 1, batch: '型号' } })).body.codes[0];
+    assert.equal((await pub('/api/redeem', { code: mc, device: 'dev-model-1', platform: 'android', model: 'Xiaomi 14' })).status, 200);
+    const acts = (await call('/admin/api/activations')).body; const row = (acts.list || acts).find(a => a.device === 'dev-model-1');
+    assert.equal(row.model, 'Xiaomi 14', 'the phone model is saved with the unlock');
+    await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'delete', codes: [mc] } }); // (and gone again, so the counts below stay as they were)
     // 分组: 12 codes, 5 per group → 3 groups; export one group, several groups, or ticked codes; bulk disable/enable
     const g = (await call('/admin/api/codes', { method: 'POST', body: { count: 12, groupSize: 5, batch: '活动' } })).body;
     assert.deepEqual(g.groups.map(x => [x.batch, x.codes.length]), [['活动 第 1 组', 5], ['活动 第 2 组', 5], ['活动 第 3 组', 2]], 'split into groups of 5');
@@ -88,6 +94,10 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.equal((await call(`/admin/api/orders/${o.id}/confirm`, { method: 'POST' })).status, 200);
     const paid = (await pub(`/api/orders/${o.id}/status`, { device: 'phone-1', platform: 'android' })).body;
     assert.equal(paid.status, 'paid'); assert.match(paid.code, /^SUISUI-/); const ol = await verify(paid.licence); assert.equal(ol.src, 'order'); assert.equal(ol.ref, o.id);
+    // 删除: codes gone for good, their devices revoked; a paid order's own code is kept
+    const del = await call('/admin/api/codes/bulk', { method: 'POST', body: { act: 'delete', codes: [...g.groups[0].codes, paid.code] } });
+    assert.equal(del.body.count, 5, 'five group codes deleted'); assert.equal(del.body.kept, 1, "the paid order's code is kept");
+    assert.equal((await pub('/api/redeem', { code: g.groups[0].codes[0], device: 'dev-del' })).body.error, 'bad', 'a deleted code no longer exists');
     assert.equal((await pub('/api/redeem', { code: paid.code, device: 'tablet-1', platform: 'web' })).body.error, 'full', 'one code, one device by default');
     assert.equal((await pub('/api/redeem', { code: paid.code, device: 'phone-1', platform: 'android' })).status, 200, 'the same device can redeem its own code again');
     // refund withdraws everything the order unlocked
@@ -109,7 +119,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     // ---- stats and settings
     const st = (await call('/admin/api/stats?days=7')).body;
     assert.equal(st.orders.paid, 0, 'refunded order no longer counts as paid'); assert.equal(st.orders.refunded, 1); assert.equal(st.daily.length, 7);
-    assert.equal(st.unlocks, 1, 'only dev-c still holds an unlock'); assert.equal(st.codes.total, 15);
+    assert.equal(st.unlocks, 1, 'only dev-c still holds an unlock'); assert.equal(st.codes.total, 10, '15 made, 5 deleted');
     const set = (await call('/admin/api/settings')).body; assert.equal(set.contact, '小红书 @碎碎清单'); assert.equal(set.hasQr, true);
     assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { maxDevices: 99 } })).status, 400);
 

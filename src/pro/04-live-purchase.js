@@ -37,11 +37,13 @@
     if (path === '/api/check') return Promise.resolve({ ok: true });
     return no('http', '服务器暂时不可用，请稍后再试。');
   }
+  /** The phone model (Android marketing name / iPhone identifier), sent with orders and unlocks for after-sales help. */
+  const deviceModel = () => { try { return String(window.SuiSuiAndroid?.deviceModel?.() || window.SuiSuiIOS?.status?.model || '').slice(0, 40); } catch { return ''; } };
   async function shopCall(path, body) {
     if (TESTING) return simCall(path, body);
     if (!LIVE) throw Object.assign(new Error('Pro 还没开放购买，敬请期待。'), { code: 'closed' });
     let r;
-    try { r = await fetch(SERVER + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: deviceId(), platform: API.platform, version: document.querySelector('meta[name=app-version]')?.content || '', ...body }) } : {}); }
+    try { r = await fetch(SERVER + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: deviceId(), platform: API.platform, model: deviceModel(), version: document.querySelector('meta[name=app-version]')?.content || '', ...body }) } : {}); }
     catch { throw Object.assign(new Error('连不上服务器。检查网络后再试一次。'), { code: 'offline' }); }
     let j = {}; try { j = await r.json(); } catch {}
     if (!r.ok) throw Object.assign(new Error(j.message || '服务器暂时不可用，请稍后再试。'), { code: j.error || 'http' });

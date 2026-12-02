@@ -212,6 +212,11 @@ final class WebShell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         installBridge()
     }
 
+    static func modelIdentifier() -> String {
+        var info = utsname(); uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+
     private func refreshStatus(proChanged: Bool = false) async {
         status = [
             // App Store builds: Pro as StoreKit sees it on this Apple ID (the page's own data cannot turn it on)
@@ -222,7 +227,9 @@ final class WebShell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
             "liveWanted": liveWanted,
             "notifications": await Reminders.status(),
             // iPad has no Live Activities on the Lock Screen; the page points to the widgets instead
-            "pad": UIDevice.current.userInterfaceIdiom == .pad
+            "pad": UIDevice.current.userInterfaceIdiom == .pad,
+            // model identifier (e.g. iPhone15,2) for Pro orders and unlocks: after-sales help only
+            "model": Self.modelIdentifier()
         ]
         _ = try? await webView?.evaluateJavaScript("window.SuiSuiIOS&&SuiSuiIOS._status(\(Self.jsonText(status)));window.suisuiIOSStatus&&suisuiIOSStatus();" + (proChanged ? "window.suisuiProChanged&&suisuiProChanged();" : ""))
     }

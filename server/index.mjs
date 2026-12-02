@@ -52,7 +52,7 @@ db.exec(`
 `);
 /* 1.23: a code can unlock Pro for a number of days (15 / 30 / 60) instead of for good (0). The days start when a device
    redeems it; that device's end time is stored on its activation and signed into its licence (exp). */
-for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"], ['orders', 'months', 'INTEGER NOT NULL DEFAULT 1']]) {
+for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"], ['orders', 'months', 'INTEGER NOT NULL DEFAULT 1'], ['activations', 'model', "TEXT NOT NULL DEFAULT ''"], ['orders', 'model', "TEXT NOT NULL DEFAULT ''"]]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 const q = sql => db.prepare(sql);
@@ -104,14 +104,14 @@ const cleanDevice = v => String(v || '').replace(/[^\w-]/g, '').slice(0, 64);
 const cleanText = (v, n = 80) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
 /** Unlock `device` with a code (or reuse its earlier unlock of the same code). Returns { act } or { error }. */
-function activate({ code, orderId = null, device, platform, version }) {
+function activate({ code, orderId = null, device, platform, version, model = '' }) {
   return tx(() => {
     const row = q('SELECT * FROM codes WHERE code = ?').get(code);
     if (!row) return { error: 'bad' };
     if (row.disabled) return { error: 'disabled' };
     if (row.expires_at && row.expires_at < now()) return { error: 'expired' };
     const mine = q('SELECT * FROM activations WHERE code = ? AND device = ? AND revoked_at IS NULL').get(code, device);
-    if (mine) { q('UPDATE activations SET last_seen = ? WHERE id = ?').run(now(), mine.id); return { act: mine, code: row }; }
+    if (mine) { q("UPDATE activations SET last_seen = ?, model = CASE WHEN ? != '' THEN ? ELSE model END WHERE id = ?").run(now(), model, model, mine.id); return { act: mine, code: row }; }
     const used = q('SELECT COUNT(*) n FROM activations WHERE code = ? AND revoked_at IS NULL').get(code).n;
     if (used >= row.max_devices) return { error: 'full', max: row.max_devices };
     const t = now(), days = Number(row.pro_days) || 0;
@@ -119,8 +119,8 @@ function activate({ code, orderId = null, device, platform, version }) {
     const still = days ? q('SELECT MAX(exp) e FROM activations WHERE device = ? AND revoked_at IS NULL AND exp > ?').get(device, t)?.e : 0;
     const start = still && still > t ? still : t;
     const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? start + days * 864e5 : null };
-    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp);
+    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp, model) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp, model);
     return { act, code: row };
   });
 }
@@ -134,9 +134,9 @@ function codeForOrder(order) {
   q('UPDATE orders SET code = ? WHERE id = ?').run(code, order.id);
   return code;
 }
-function unlockForOrder(order, device, platform, version) {
+function unlockForOrder(order, device, platform, version, model = '') {
   const code = codeForOrder(order);
-  const r = activate({ code, orderId: order.id, device, platform, version });
+  const r = activate({ code, orderId: order.id, device, platform, version, model });
   return r.error ? r : { licence: licence(r.act), code: showCode(code) };
 }
 
@@ -331,7 +331,7 @@ async function publicApi(req, res, url) {
     return send(res, 200, fs.readFileSync(f), getSetting('qr.type', 'image/png'), { ...PUBLIC_CORS, 'Cache-Control': 'public, max-age=300' });
   }
   if (req.method !== 'POST') return out(404, { error: 'not-found' });
-  const b = await json(req), device = cleanDevice(b.device), platform = cleanText(b.platform, 12), version = cleanText(b.version, 24);
+  const b = await json(req), device = cleanDevice(b.device), platform = cleanText(b.platform, 12), version = cleanText(b.version, 24), model = cleanText(b.model, 40);
   if (p === '/api/afdian/webhook') {
     const o = b?.data?.order; if (!o?.out_trade_no) return out(200, { ec: 200, em: '' });
     // the webhook is not signed: only trust what afdian's own API confirms (when the token is set)
@@ -345,7 +345,7 @@ async function publicApi(req, res, url) {
     // only wrong codes count toward the limit: many phones in China share one public IP
     if (over('redeem-fail:' + ip, 10, 10 * 60e3) || over('redeem-fail:' + device, 6, 10 * 60e3)) return err('rate');
     const code = normCode(b.code); if (code.length !== 12) { limited('redeem-fail:' + ip, 1e9, 10 * 60e3); limited('redeem-fail:' + device, 1e9, 10 * 60e3); return err('bad'); }
-    const r = activate({ code, device, platform, version });
+    const r = activate({ code, device, platform, version, model });
     if (r.error) { if (r.error === 'bad') { limited('redeem-fail:' + ip, 1e9, 10 * 60e3); limited('redeem-fail:' + device, 1e9, 10 * 60e3); } audit('redeem.fail', { code: code.slice(0, 4) + '…', error: r.error }); return err(r.error, r.max ? { max: r.max } : {}); }
     audit('redeem', { code: showCode(code), device: device.slice(0, 8), platform });
     return out(200, { licence: licence(r.act), code: showCode(code) });
@@ -357,7 +357,7 @@ async function publicApi(req, res, url) {
     let order = q("SELECT * FROM orders WHERE device = ? AND status = 'waiting' AND channel = 'afdian' AND plan = ? AND created_at > ? ORDER BY created_at DESC").get(device, plan, now() - 864e5);
     if (!order) {
       order = { id: newOrderId(), plan, amount };
-      q("INSERT INTO orders(id, channel, amount, status, device, platform, created_at, plan) VALUES(?, 'afdian', ?, 'waiting', ?, ?, ?, ?)").run(order.id, amount, device, platform, now(), plan);
+      q("INSERT INTO orders(id, channel, amount, status, device, platform, created_at, plan, model) VALUES(?, 'afdian', ?, 'waiting', ?, ?, ?, ?, ?)").run(order.id, amount, device, platform, now(), plan, model);
       audit('order.new', { order: order.id, platform, channel: 'afdian' });
     }
     const payUrl = await afdianPayUrl(plan === 'month' ? s.afdianMonthUrl : (s.afdianUrl || s.afdianPlanId), order.id);
@@ -372,7 +372,7 @@ async function publicApi(req, res, url) {
     if (order && (order.plan || 'life') !== plan && !order.claimed_at) { q('UPDATE orders SET plan = ?, amount = ? WHERE id = ?').run(plan, amount, order.id); order = { ...order, plan, amount }; }
     if (!order) {
       order = { id: newOrderId(), channel: 'qr', amount, plan, status: 'pending', device, platform, created_at: now() };
-      q('INSERT INTO orders(id, channel, amount, status, device, platform, created_at, payer_note, plan) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, 'qr', order.amount, 'pending', device, platform, order.created_at, cleanText(b.note, 60), plan);
+      q('INSERT INTO orders(id, channel, amount, status, device, platform, created_at, payer_note, plan, model) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, 'qr', order.amount, 'pending', device, platform, order.created_at, cleanText(b.note, 60), plan, model);
       audit('order.new', { order: order.id, platform });
     } else if (b.note) q('UPDATE orders SET payer_note = ? WHERE id = ?').run(cleanText(b.note, 60), order.id);
     return out(200, { id: order.id, amount: order.amount, status: order.status, plan: order.plan || 'life' });
@@ -386,7 +386,7 @@ async function publicApi(req, res, url) {
     // 「我已付款」: the time the buyer says they paid, so the admin can match it with the 收款记录 (no payment note needed)
     if (b.claim && order.status === 'pending' && !order.claimed_at) { q('UPDATE orders SET claimed_at = ? WHERE id = ?').run(now(), order.id); audit('order.claim', { order: order.id }); }
     if (order.status !== 'paid') return out(200, { id: order.id, status: order.status });
-    const r = unlockForOrder(order, device, platform, version);
+    const r = unlockForOrder(order, device, platform, version, model);
     return r.error ? err(r.error) : out(200, { id: order.id, status: 'paid', ...r });
   }
   if (p === '/api/afdian/claim') { // the buyer pastes the afdian order number; it is checked with afdian itself
@@ -396,8 +396,8 @@ async function publicApi(req, res, url) {
     let order = q('SELECT * FROM orders WHERE ext_no = ?').get(trade);
     if (!order) { const a = await afdianOrder(trade); if (a.error) return a.error === 'not-found' ? miss(a.error) : err(a.error); const u = upsertAfdian(a.order); if (u.error) return err(u.error); order = u.order; }
     if (order.status !== 'paid') return err(order.status === 'refunded' ? 'disabled' : 'unpaid');
-    if (!order.device) q('UPDATE orders SET device = ?, platform = ? WHERE id = ?').run(device, platform, order.id);
-    const r = unlockForOrder(q('SELECT * FROM orders WHERE id = ?').get(order.id), device, platform, version);
+    if (!order.device) q('UPDATE orders SET device = ?, platform = ?, model = ? WHERE id = ?').run(device, platform, model, order.id);
+    const r = unlockForOrder(q('SELECT * FROM orders WHERE id = ?').get(order.id), device, platform, version, model);
     if (r.error) return err(r.error);
     audit('afdian.claim', { order: order.id, device: device.slice(0, 8) });
     return out(200, { status: 'paid', ...r });
@@ -491,15 +491,23 @@ async function adminApi(req, res, url) {
     audit('codes.create', { batch, count: n, groups: groups.length, proDays }); return ok(res, { batch, codes: groups.flatMap(g => g.codes), groups, proDays });
   }
   if (p === '/codes/bulk' && req.method === 'POST') { // 批量: the ticked codes, all at once
-    const b = await json(req), act = b.act; if (!['disable', 'enable', 'reset'].includes(act)) return fail(res, 400, 'value');
+    const b = await json(req), act = b.act; if (!['disable', 'enable', 'reset', 'delete'].includes(act)) return fail(res, 400, 'value');
     const codes = (Array.isArray(b.codes) ? b.codes : []).slice(0, 1000).map(normCode).filter(Boolean);
+    let kept = 0;
     const n = tx(() => codes.reduce((k, code) => {
       if (!q('SELECT 1 FROM codes WHERE code = ?').get(code)) return k;
+      if (act === 'delete') { // 删除: gone for good; its devices lose Pro. A paid order's own code stays (refund the order first).
+        if (q("SELECT 1 FROM orders WHERE code = ? AND status = 'paid'").get(code)) { kept++; return k; }
+        q('UPDATE activations SET revoked_at = ? WHERE code = ? AND revoked_at IS NULL').run(now(), code);
+        q("UPDATE orders SET code = NULL WHERE code = ?").run(code);
+        q('DELETE FROM codes WHERE code = ?').run(code);
+        return k + 1;
+      }
       if (act === 'reset') q('UPDATE activations SET revoked_at = ? WHERE code = ? AND revoked_at IS NULL').run(now(), code);
       else q('UPDATE codes SET disabled = ? WHERE code = ?').run(act === 'disable' ? 1 : 0, code);
       return k + 1;
     }, 0));
-    audit('codes.bulk.' + act, { count: n }); return ok(res, { ok: true, count: n });
+    audit('codes.bulk.' + act, { count: n, kept }); return ok(res, { ok: true, count: n, kept });
   }
   m = /^\/codes\/([0-9A-Z-]+)\/(disable|enable|reset)$/.exec(p);
   if (m && req.method === 'POST') {

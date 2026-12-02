@@ -191,3 +191,4 @@ tr.on td{background:var(--tint)}
 .made-groups{display:grid;gap:8px;margin-top:10px}
 .made-group{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--card)}
 @media (max-width:760px){td.pick{order:-1}td.pick::before{content:none}}
+.bulk .btn.danger{background:var(--bad);color:#fff}

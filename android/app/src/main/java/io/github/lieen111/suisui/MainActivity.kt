@@ -217,6 +217,18 @@ open class WebHostActivity : ComponentActivity() {
         @JavascriptInterface
         fun isLockMode(): Boolean = lockMode
 
+        /** The phone's model for Pro orders and unlocks (after-sales help only): the marketing name where the
+            maker publishes one (小米 / 红米 / OPPO / 一加 / vivo / 荣耀 / 华为), else maker + model code. */
+        @JavascriptInterface
+        fun deviceModel(): String {
+            val prop = { k: String -> runCatching { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, k) as String }.getOrDefault("") }
+            val market = listOf("ro.product.marketname", "ro.vendor.oplus.market.name", "ro.oppo.market.name", "ro.vivo.market.name", "ro.config.marketing_name", "ro.product.vendor.marketname")
+                .map(prop).firstOrNull { it.isNotBlank() }
+            val maker = (Build.MANUFACTURER ?: "").replaceFirstChar { it.uppercase() }
+            val name = market ?: "$maker ${Build.MODEL ?: ""}".trim()
+            return name.take(40)
+        }
+
         @JavascriptInterface
         fun notificationsAllowed(): Boolean = LockCard.notificationsAllowed(ctx)
 

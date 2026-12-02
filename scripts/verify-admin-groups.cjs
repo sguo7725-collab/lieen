@@ -47,6 +47,10 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-admin-'));
     await page.click('[data-bulk=disable]'); await page.click('#confirm-yes');
     await page.waitForFunction(() => document.querySelectorAll('#codes .pill.bad').length === 4);
     await page.screenshot({ path: path.resolve(__dirname, '../test-results/admin-bulk.png') });
+    // 删除 the 4 disabled codes of 第 3 组
+    await page.click('[data-bulk=delete]'); await page.click('#confirm-yes');
+    await page.waitForFunction(() => document.querySelectorAll('#codes tr[data-row]').length === 1);
+    assert.equal(await page.locator('#code-bulk').isHidden(), true, 'deleted codes leave the selection');
     assert.deepEqual(errors, []);
     console.log('PASS: admin 兑换码 — 每组几个 splits a batch into groups, 按组导出 (one group or ticked groups in one CSV), tick codes → 复制 / 导出 / 停用 in bulk');
   } finally { await browser.close(); proc.kill(); }

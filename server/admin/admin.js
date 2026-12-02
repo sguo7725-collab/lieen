@@ -122,7 +122,7 @@
     const st = pressed($('order-filter'), 'status'), list = await api(`/orders?status=${encodeURIComponent(st)}&q=${encodeURIComponent($('order-q').value)}`);
     $('orders').innerHTML = list.length ? `<table><thead><tr><th>订单号</th><th>方式</th><th>金额</th><th>状态</th><th>说已付款</th><th>兑换码</th><th>下单</th><th></th></tr></thead><tbody>${list.map(o => `<tr>
       <td class="mono" data-label="订单号"><span><span class="copy" data-copy="${esc(o.id)}">${esc(o.id)}</span>${o.ext_no ? `<br><small class="muted">${esc(o.ext_no)}</small>` : ''}</span></td>
-      <td data-label="方式">${CH[o.channel] || esc(o.channel)}${o.platform ? ` · ${o.platform === 'android' ? '安卓' : o.platform === 'web' ? '网页' : esc(o.platform)}` : ''}</td>
+      <td data-label="方式">${CH[o.channel] || esc(o.channel)}${o.platform ? ` · ${o.platform === 'android' ? '安卓' : o.platform === 'web' ? '网页' : o.platform === 'ios' ? 'iPhone' : esc(o.platform)}` : ''}${o.model ? `<br><small class="muted">${esc(o.model)}</small>` : ''}</td>
       <td class="num" data-label="金额"><span>${yuan(o.amount)}${o.plan === 'month' ? '<br><small class="muted">月度 30 天</small>' : ''}</span></td>
       <td data-label="状态"><span class="pill ${ST[o.status]?.[1] || ''}">${ST[o.status]?.[0] || esc(o.status)}</span></td>
       <td data-label="说已付款">${o.claimed_at ? `<b>${when(o.claimed_at)}</b>` : o.status === 'pending' ? '<small class="muted">还没点「我已付款」</small>' : '—'}${o.payer_note ? `<br><small class="muted">${esc(o.payer_note)}</small>` : ''}</td>
@@ -194,9 +194,9 @@
     if (act === 'none') { picked.clear(); return bulkBar(); }
     if (act === 'copy') return copy(codes.map(disp).join('\n'), `已复制 ${codes.length} 个兑换码`);
     if (act === 'export') return download(csvUrl(`codes=${codes.join(',')}`), fileName(`已选${codes.length}个`));
-    const words = { disable: [`停用这 ${codes.length} 个兑换码？已经用它们解锁的设备仍保留 Pro。`, '停用'], enable: [`启用这 ${codes.length} 个兑换码？`, '启用'], reset: [`清空这 ${codes.length} 个码绑定的设备？原来的设备下次联网时会退回免费版。`, '清空'] }[act];
+    const words = { disable: [`停用这 ${codes.length} 个兑换码？已经用它们解锁的设备仍保留 Pro。`, '停用'], enable: [`启用这 ${codes.length} 个兑换码？`, '启用'], reset: [`清空这 ${codes.length} 个码绑定的设备？原来的设备下次联网时会退回免费版。`, '清空'], delete: [`删除这 ${codes.length} 个兑换码？删除后不能恢复，用这些码开通的设备下次联网时会退回免费版。已付款订单自带的码会保留（要删请先给订单退款）。`, '删除'] }[act];
     if (!(await confirmBox(words[0], words[1], act !== 'enable'))) return;
-    try { const r = await post('/codes/bulk', { act, codes }); toast(`已更新 ${r.count} 个`); loadCodes(); } catch (err) { toast(err.message); }
+    try { const r = await post('/codes/bulk', { act, codes }); if (act === 'delete') { codes.forEach(c => picked.delete(c)); toast(`已删除 ${r.count} 个${r.kept ? `，${r.kept} 个属于已付款订单，已保留` : ''}`); } else toast(`已更新 ${r.count} 个`); loadCodes(); } catch (err) { toast(err.message); }
   });
   async function loadCodes() {
     const st = pressed($('code-filter'), 'state'), batch = $('batch-pick').value;
@@ -244,7 +244,7 @@
     const list = await api(`/activations?q=${encodeURIComponent($('dev-q').value)}`);
     $('devices').innerHTML = list.length ? `<table><thead><tr><th>设备</th><th>平台</th><th>来源</th><th>解锁时间</th><th>最近联网</th><th>状态</th><th></th></tr></thead><tbody>${list.map(a => `<tr>
       <td class="mono" data-label="设备">${esc(a.device.slice(0, 10))}…</td>
-      <td data-label="平台"><span>${a.platform === 'android' ? '安卓' : a.platform === 'web' ? '网页' : esc(a.platform || '—')}${a.app_version ? ` <small class="muted">${esc(a.app_version)}</small>` : ''}</span></td>
+      <td data-label="平台"><span>${a.platform === 'android' ? '安卓' : a.platform === 'web' ? '网页' : a.platform === 'ios' ? 'iPhone' : esc(a.platform || '—')}${a.app_version ? ` <small class="muted">${esc(a.app_version)}</small>` : ''}${a.model ? `<br><small class="muted">${esc(a.model)}</small>` : ''}</span></td>
       <td class="mono" data-label="来源">${a.order_id ? `订单 ${esc(a.order_id)}` : esc(a.code)}</td>
       <td data-label="解锁时间">${when(a.created_at)}</td>
       <td data-label="最近联网">${a.last_seen ? ago(a.last_seen) : '—'}</td>
