@@ -30,6 +30,7 @@ const SUITES = [
   ['entitlement', 'verify-entitlement.cjs'],  // shipped build (no server): no free Pro, no fake codes
   ['server', 'verify-server.cjs'],            // order / licence server
   ['admin', 'verify-admin-groups.cjs'],      // admin: 兑换码 groups, group export, bulk select
+  ['afdian', 'verify-afdian.cjs'],           // 爱发电 automatic unlock (stand-in afdian API)
   ['ios-bridge', 'verify-ios-bridge.cjs'],    // the iPhone shell's bridge script
   ['android-bridge', 'verify-android-bridge.cjs'],
   ['pwa', 'verify-pwa.cjs'],                  // offline, update lifecycle (own server)

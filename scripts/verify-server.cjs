@@ -104,7 +104,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     const hook = await call('/api/afdian/webhook', { method: 'POST', body: { ec: 200, data: { type: 'order', order: { out_trade_no: '202611171234567890', status: 2, total_amount: '28.00' } } }, admin: false });
     assert.deepEqual(hook.body, { ec: 200, em: '' }, 'webhook answers afdian in its format');
     assert.equal((await pub('/api/afdian/claim', { tradeNo: '202611171234567890', device: 'x1' })).body.error, 'afdian-off', 'an unsigned webhook alone does not create a paid order');
-    assert.equal((await pub('/api/orders', { device: 'phone-3' })).body.error, 'closed', 'QR orders stop when the mode changes');
+    assert.equal((await pub('/api/orders', { device: 'phone-3' })).body.error, 'afdian-off', 'no QR orders in 爱发电 mode, and no 爱发电 orders until it is set up');
 
     // ---- stats and settings
     const st = (await call('/admin/api/stats?days=7')).body;

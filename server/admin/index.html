@@ -109,7 +109,7 @@
           <div class="card-head sub"><h2>付款方式</h2></div>
           <div class="pay-modes" role="radiogroup">
             <label class="mode"><input type="radio" name="payMode" value="qr"><span><b>扫码付款</b><small>用你自己的微信 / 支付宝收款码（建议设成固定金额）。买家扫码直接付款、不用备注，你在「订单」里按时间和金额核对后确认，自动解锁。</small></span></label>
-            <label class="mode"><input type="radio" name="payMode" value="afdian"><span><b>爱发电</b><small>买家在爱发电付款，回 App 粘贴订单号，系统向爱发电核对后立即解锁，不用你手动确认。</small></span></label>
+            <label class="mode"><input type="radio" name="payMode" value="afdian"><span><b>爱发电（自动开通）</b><small>买家在 App 里点付款，跳到爱发电付完款，回到 App 就自动开通。不用你确认，买家也不用填订单号。爱发电每单收 6%。</small></span></label>
             <label class="mode"><input type="radio" name="payMode" value="off"><span><b>只用兑换码</b><small>App 里只显示兑换码入口，码由你在别处卖或送。</small></span></label>
           </div>
           <div class="mode-qr">
@@ -122,10 +122,9 @@
             </div>
           </div>
           <div class="mode-afdian">
-            <label>爱发电商品页链接<input name="afdianUrl" type="url" placeholder="https://afdian.com/item/…"></label>
+            <div class="row2"><label>永久版方案（链接或 plan_id）<input name="afdianUrl" autocomplete="off" placeholder="https://afdian.com/order/create?plan_id=…"><small>价格设成和上面的「价格」一样。</small></label><label>月付方案（链接或 plan_id，可不填）<input name="afdianMonthUrl" autocomplete="off" placeholder="https://afdian.com/order/create?plan_id=…"><small>价格设成「月度会员」的价格。不填就只卖永久版。</small></label></div>
             <div class="row2"><label>user_id<input name="afdianUserId" autocomplete="off"></label><label>API Token<input name="afdianToken" type="password" autocomplete="off" placeholder="不改就留着"></label></div>
-            <label>只认这个方案（plan_id，可不填）<input name="afdianPlanId" autocomplete="off"></label>
-            <p class="hint small">在爱发电「开发者」页面把 Webhook 地址填成：<code id="webhook-url"></code></p>
+            <p class="hint small">user_id 和 API Token 在爱发电「开发者」页面（afdian.com/dashboard/dev）。同一页把 Webhook 地址填成：<code id="webhook-url"></code></p>
             <button class="btn" type="button" id="afdian-test">测试连接</button> <span class="muted" id="afdian-result"></span>
           </div>
 

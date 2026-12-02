@@ -115,7 +115,7 @@
   let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (!document.querySelector('[data-page=overview]').hidden) loadOverview(); }, 200); });
 
   /* ---------- 订单 ---------- */
-  const CH = { qr: '扫码', afdian: '爱发电' }, ST = { pending: ['待确认', 'warn'], paid: ['已付款', 'ok'], rejected: ['已驳回', ''], refunded: ['已退款', 'bad'] };
+  const CH = { qr: '扫码', afdian: '爱发电' }, ST = { waiting: ['未付款', ''], pending: ['待确认', 'warn'], paid: ['已付款', 'ok'], rejected: ['已驳回', ''], refunded: ['已退款', 'bad'] };
   seg($('order-filter'), 'status', () => loadOrders());
   let qT; $('order-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(loadOrders, 250); });
   async function loadOrders() {

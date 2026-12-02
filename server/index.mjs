@@ -52,7 +52,7 @@ db.exec(`
 `);
 /* 1.23: a code can unlock Pro for a number of days (15 / 30 / 60) instead of for good (0). The days start when a device
    redeems it; that device's end time is stored on its activation and signed into its licence (exp). */
-for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"]]) {
+for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"], ['orders', 'months', 'INTEGER NOT NULL DEFAULT 1']]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 const q = sql => db.prepare(sql);
@@ -68,7 +68,8 @@ const DEFAULTS = {
   monthPrice: 690, // 1.23: 月度会员 = 30 days of Pro per purchase (0 = not sold)
   payMode: 'qr', // qr = your own 收款码, you confirm each payment; afdian = 爱发电, checked automatically; off = codes only
   qrLabel: '微信或支付宝扫码', instructions: '付款后点「我已付款」，我们核对到账后为你开通。',
-  afdianUrl: '', afdianUserId: '', afdianToken: '', afdianPlanId: '',
+  // 爱发电: afdianUrl = the 永久版 plan (link or plan_id), afdianMonthUrl = the 月付 plan; afdianPlanId is the pre-1.23 single plan
+  afdianUrl: '', afdianMonthUrl: '', afdianUserId: '', afdianToken: '', afdianPlanId: '',
   contact: '', publicUrl: '',
 };
 // 1.23: no payment note any more — the old default text that asked for one is replaced by the new default
@@ -128,8 +129,8 @@ const MONTH_DAYS = 30;
 function codeForOrder(order) {
   if (order.code) return order.code;
   const code = newCode(), s = shop();
-  const month = order.plan === 'month';
-  q('INSERT INTO codes(code, batch, note, max_devices, created_at, order_id, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(code, 'order', `订单 ${order.id}${month ? ' · 月度' : ''}`, s.maxDevices, now(), order.id, month ? MONTH_DAYS : 0);
+  const month = order.plan === 'month', months = Math.max(1, Number(order.months) || 1);
+  q('INSERT INTO codes(code, batch, note, max_devices, created_at, order_id, pro_days) VALUES(?, ?, ?, ?, ?, ?, ?)').run(code, 'order', `订单 ${order.id}${month ? ` · 月度${months > 1 ? ` × ${months}` : ''}` : ''}`, s.maxDevices, now(), order.id, month ? MONTH_DAYS * months : 0);
   q('UPDATE orders SET code = ? WHERE id = ?').run(code, order.id);
   return code;
 }
@@ -139,38 +140,80 @@ function unlockForOrder(order, device, platform, version) {
   return r.error ? r : { licence: licence(r.act), code: showCode(code) };
 }
 
-/* ---------------- 爱发电 ---------------- */
-async function afdianOrder(tradeNo) {
+/* ---------------- 爱发电 ----------------
+   1.23 automatic: the app makes an order (S…), opens afdian's pay page with custom_order_id = that order, afdian sends
+   the webhook when paid (checked against afdian's own API, since the webhook is not signed) and the app's polling
+   picks up the licence. If the webhook is late, each poll of a waiting order also looks at afdian's newest orders. */
+const AFDIAN = (process.env.AFDIAN_API || 'https://afdian.com').replace(/\/$/, '');
+const planIdOf = link => { const v = String(link || ''); return (/[?&]plan_id=([0-9a-f]{32})/i.exec(v) || /\/item\/([0-9a-f]{32})/i.exec(v) || /^\s*([0-9a-f]{32})\s*$/i.exec(v))?.[1]?.toLowerCase() || ''; };
+const lifePlanId = s => planIdOf(s.afdianUrl) || planIdOf(s.afdianPlanId);
+const monthPlanId = s => planIdOf(s.afdianMonthUrl);
+const skuCache = new Map();
+/** The afdian pay page for one of our orders. A 方案 link pays directly; a 商品 (/item/) needs its sku, read once from afdian. */
+async function afdianPayUrl(link, orderId) {
+  const v = String(link || '').trim(), id = planIdOf(v); if (!id) return '';
+  if (/\/order\/create/.test(v)) { const u = new URL(v); u.searchParams.set('custom_order_id', orderId); return u.toString(); }
+  if (/\/item\//.test(v)) {
+    let sku = skuCache.get(id);
+    if (!sku) { try { const j = await (await fetch(`${AFDIAN}/api/creator/get-plan-skus?plan_id=${id}&is_ext=`, { signal: AbortSignal.timeout(6000) })).json(); sku = j?.data?.list?.[0]?.id || j?.data?.list?.[0]?.sku_id || ''; if (sku) skuCache.set(id, sku); } catch {} }
+    if (sku) return `${AFDIAN}/order/create?product_type=1&plan_id=${id}&sku=${encodeURIComponent(JSON.stringify([{ sku_id: sku, count: 1 }]))}&custom_order_id=${orderId}`;
+  }
+  return `${AFDIAN}/order/create?plan_id=${id}&product_type=0&custom_order_id=${orderId}`;
+}
+async function afdianQuery(paramsObj) {
   const s = shop(); if (!s.afdianUserId || !s.afdianToken) return { error: 'afdian-off' };
-  const params = JSON.stringify({ out_trade_no: tradeNo }), ts = Math.floor(now() / 1000);
+  const params = JSON.stringify(paramsObj), ts = Math.floor(now() / 1000);
   const sign = crypto.createHash('md5').update(`${s.afdianToken}params${params}ts${ts}user_id${s.afdianUserId}`).digest('hex');
   try {
-    const r = await fetch('https://afdian.com/api/open/query-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user_id: s.afdianUserId, params, ts, sign }), signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`${AFDIAN}/api/open/query-order`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user_id: s.afdianUserId, params, ts, sign }), signal: AbortSignal.timeout(8000) });
     const j = await r.json();
-    if (j.ec !== 200) return { error: 'afdian-error', detail: j.em };
-    const o = (j.data?.list || []).find(x => x.out_trade_no === tradeNo);
-    return o ? { order: o } : { error: 'not-found' };
+    return j.ec !== 200 ? { error: 'afdian-error', detail: j.em } : { list: j.data?.list || [] };
   } catch (e) { return { error: 'afdian-unreachable', detail: e.message }; }
+}
+async function afdianOrder(tradeNo) {
+  const r = await afdianQuery({ out_trade_no: tradeNo }); if (r.error) return r;
+  const o = r.list.find(x => x.out_trade_no === tradeNo);
+  return o ? { order: o } : { error: 'not-found' };
+}
+const afdianLooked = new Map();
+/** A waiting afdian order: is it among afdian's newest paid orders? (at most every 6 s per order) */
+async function afdianSeek(order) {
+  if (now() - (afdianLooked.get(order.id) || 0) < 6000) return; afdianLooked.set(order.id, now());
+  const r = await afdianQuery({ page: 1 }); if (r.error) return;
+  const o = r.list.find(x => x.custom_order_id === order.id); if (o) upsertAfdian(o);
 }
 async function afdianPing() {
   const s = shop(); if (!s.afdianUserId || !s.afdianToken) return { ok: false, detail: '还没填 user_id 和 token' };
   const params = JSON.stringify({ unix: Math.floor(now() / 1000) }), ts = Math.floor(now() / 1000);
   const sign = crypto.createHash('md5').update(`${s.afdianToken}params${params}ts${ts}user_id${s.afdianUserId}`).digest('hex');
-  try { const r = await fetch('https://afdian.com/api/open/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user_id: s.afdianUserId, params, ts, sign }), signal: AbortSignal.timeout(8000) }); const j = await r.json(); return { ok: j.ec === 200, detail: j.em || '' }; }
+  try { const r = await fetch(`${AFDIAN}/api/open/ping`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user_id: s.afdianUserId, params, ts, sign }), signal: AbortSignal.timeout(8000) }); const j = await r.json(); return { ok: j.ec === 200, detail: j.em || '' }; }
   catch (e) { return { ok: false, detail: e.message }; }
 }
-/** Record a paid afdian order (from the webhook or a claim). Amount must reach the price; a plan can be required. */
+/** Record a paid afdian order (webhook, poll or claim). It must be one of our plans and reach that plan's price;
+    月付 bought for several months gives 30 days × months. With custom_order_id it completes the app's own order. */
 function upsertAfdian(o) {
   const s = shop(), amount = Math.round(Number(o.total_amount || 0) * 100);
   if (Number(o.status) !== 2) return { error: 'unpaid' };
-  if (s.afdianPlanId && o.plan_id && o.plan_id !== s.afdianPlanId) return { error: 'other-plan' };
-  if (amount < s.price) return { error: 'amount' };
+  const life = lifePlanId(s), mon = monthPlanId(s), known = [life, mon].filter(Boolean);
+  if (known.length && o.plan_id && !known.includes(String(o.plan_id).toLowerCase())) return { error: 'other-plan' };
   const hit = q('SELECT * FROM orders WHERE ext_no = ?').get(o.out_trade_no);
   if (hit) return { order: hit };
+  const mine = /^S[0-9A-Z]{6}$/.test(o.custom_order_id || '') ? q("SELECT * FROM orders WHERE id = ? AND channel = 'afdian'").get(o.custom_order_id) : null;
+  let plan = o.plan_id && mon && String(o.plan_id).toLowerCase() === mon ? 'month' : o.plan_id && life && String(o.plan_id).toLowerCase() === life ? 'life' : mine?.plan || (amount >= s.price ? 'life' : 'month');
+  if (plan === 'month' && !(s.monthPrice > 0)) plan = 'life';
+  let months = plan === 'month' ? Math.max(1, Math.floor(Number(o.month) || 1)) : 1;
+  if (plan === 'month' && amount < s.monthPrice * months) months = Math.floor(amount / s.monthPrice);
+  if (plan === 'month' ? months < 1 : amount < s.price) return { error: 'amount' };
+  if (mine && mine.status !== 'paid') {
+    q("UPDATE orders SET status = 'paid', ext_no = ?, paid_at = ?, amount = ?, plan = ?, months = ?, payer_note = ?, raw = ? WHERE id = ?")
+      .run(o.out_trade_no, now(), amount, plan, months, cleanText(o.remark, 120), JSON.stringify(o).slice(0, 4000), mine.id);
+    audit('afdian.paid', { order: mine.id, trade: o.out_trade_no, amount, plan, months });
+    return { order: q('SELECT * FROM orders WHERE id = ?').get(mine.id) };
+  }
   const order = { id: newOrderId(), channel: 'afdian', amount, status: 'paid', ext_no: o.out_trade_no, created_at: now(), paid_at: now() };
-  q('INSERT INTO orders(id, channel, amount, status, ext_no, created_at, paid_at, payer_note, raw) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(order.id, order.channel, order.amount, order.status, order.ext_no, order.created_at, order.paid_at, cleanText(o.remark, 120), JSON.stringify(o).slice(0, 4000));
-  audit('afdian.paid', { order: order.id, trade: o.out_trade_no, amount });
+  q('INSERT INTO orders(id, channel, amount, status, ext_no, created_at, paid_at, payer_note, raw, plan, months) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(order.id, order.channel, order.amount, order.status, order.ext_no, order.created_at, order.paid_at, cleanText(o.remark, 120), JSON.stringify(o).slice(0, 4000), plan, months);
+  audit('afdian.paid', { order: order.id, trade: o.out_trade_no, amount, plan, months });
   return { order: q('SELECT * FROM orders WHERE id = ?').get(order.id) };
 }
 
@@ -280,7 +323,8 @@ async function publicApi(req, res, url) {
   if (p === '/api/config' && req.method === 'GET') {
     const s = shop();
     return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact, monthPrice: s.monthPrice, monthDays: MONTH_DAYS,
-      pay: { mode: s.payMode, qrLabel: s.qrLabel, instructions: s.instructions, hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), afdianUrl: s.afdianUrl } });
+      pay: { mode: s.payMode, qrLabel: s.qrLabel, instructions: s.instructions, hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), afdianUrl: s.afdianUrl,
+        afdianAuto: !!(s.afdianUserId && s.afdianToken && lifePlanId(s)), afdianMonth: !!monthPlanId(s) } });
   }
   if (p === '/api/qr' && req.method === 'GET') {
     const f = path.join(DATA, 'pay-qr'); if (!fs.existsSync(f)) return out(404, { error: 'none' });
@@ -292,7 +336,7 @@ async function publicApi(req, res, url) {
     const o = b?.data?.order; if (!o?.out_trade_no) return out(200, { ec: 200, em: '' });
     // the webhook is not signed: only trust what afdian's own API confirms (when the token is set)
     const a = await afdianOrder(o.out_trade_no);
-    if (!a.error) upsertAfdian(a.order); else audit('afdian.webhook', { trade: o.out_trade_no, check: a.error });
+    if (!a.error) upsertAfdian({ ...a.order, custom_order_id: a.order.custom_order_id || o.custom_order_id }); else audit('afdian.webhook', { trade: o.out_trade_no, check: a.error });
     return out(200, { ec: 200, em: '' });
   }
   if (!device) return err('device');
@@ -305,6 +349,19 @@ async function publicApi(req, res, url) {
     if (r.error) { if (r.error === 'bad') { limited('redeem-fail:' + ip, 1e9, 10 * 60e3); limited('redeem-fail:' + device, 1e9, 10 * 60e3); } audit('redeem.fail', { code: code.slice(0, 4) + '…', error: r.error }); return err(r.error, r.max ? { max: r.max } : {}); }
     audit('redeem', { code: showCode(code), device: device.slice(0, 8), platform });
     return out(200, { licence: licence(r.act), code: showCode(code) });
+  }
+  if (p === '/api/orders' && shop().payMode === 'afdian') { // 爱发电: an order of ours, paid on afdian's page, unlocked by itself
+    const s = shop(); if (!(s.afdianUserId && s.afdianToken && lifePlanId(s))) return err('afdian-off');
+    if (limited('order:' + device, 12, 60 * 60e3) || limited('order-ip:' + ip, 120, 60 * 60e3)) return err('rate');
+    const plan = b.plan === 'month' && s.monthPrice > 0 && monthPlanId(s) ? 'month' : 'life', amount = plan === 'month' ? s.monthPrice : s.price;
+    let order = q("SELECT * FROM orders WHERE device = ? AND status = 'waiting' AND channel = 'afdian' AND plan = ? AND created_at > ? ORDER BY created_at DESC").get(device, plan, now() - 864e5);
+    if (!order) {
+      order = { id: newOrderId(), plan, amount };
+      q("INSERT INTO orders(id, channel, amount, status, device, platform, created_at, plan) VALUES(?, 'afdian', ?, 'waiting', ?, ?, ?, ?)").run(order.id, amount, device, platform, now(), plan);
+      audit('order.new', { order: order.id, platform, channel: 'afdian' });
+    }
+    const payUrl = await afdianPayUrl(plan === 'month' ? s.afdianMonthUrl : (s.afdianUrl || s.afdianPlanId), order.id);
+    return out(200, { id: order.id, amount: order.amount, status: 'waiting', plan, channel: 'afdian', payUrl });
   }
   if (p === '/api/orders') { // 扫码付款: an order number to write in the payment note; you confirm it in the admin page
     const s = shop(); if (s.payMode !== 'qr') return err('closed');
@@ -323,8 +380,9 @@ async function publicApi(req, res, url) {
   const m = /^\/api\/orders\/(S[0-9A-Z]{6})\/status$/.exec(p);
   if (m) {
     if (limited('poll:' + device, 1200, 60 * 60e3)) return err('rate');
-    const order = q('SELECT * FROM orders WHERE id = ?').get(m[1]);
+    let order = q('SELECT * FROM orders WHERE id = ?').get(m[1]);
     if (!order || order.device !== device) return err('not-found');
+    if (order.status === 'waiting' && order.channel === 'afdian') { await afdianSeek(order); order = q('SELECT * FROM orders WHERE id = ?').get(order.id); }
     // 「我已付款」: the time the buyer says they paid, so the admin can match it with the 收款记录 (no payment note needed)
     if (b.claim && order.status === 'pending' && !order.claimed_at) { q('UPDATE orders SET claimed_at = ? WHERE id = ?').run(now(), order.id); audit('order.claim', { order: order.id }); }
     if (order.status !== 'paid') return out(200, { id: order.id, status: order.status });
