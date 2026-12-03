@@ -304,12 +304,26 @@ footer a:hover{text-decoration:underline}
     a.addEventListener('click', function (e) { if (wechat) { e.preventDefault(); wx.classList.add('on'); } });
   });
   wx.addEventListener('click', function () { wx.classList.remove('on'); });
-  var vids = document.querySelectorAll('video');
+  var vids = [].slice.call(document.querySelectorAll('video')), seen = new Set();
+  function go(v) {
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    if (v.dataset.src && !v.getAttribute('src')) { v.setAttribute('src', v.dataset.src); v.load(); }
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  vids.forEach(function (v) {
+    v.muted = true; v.setAttribute('webkit-playsinline', ''); v.setAttribute('x5-playsinline', '');
+    v.addEventListener('click', function () { go(v); });
+  });
+  function kick() { seen.forEach(function (v) { if (v.paused) go(v); }); }
+  ['touchstart', 'touchend', 'pointerdown', 'scroll'].forEach(function (t) { window.addEventListener(t, kick, { passive: true }); });
+  document.querySelectorAll('.shelf').forEach(function (s) { s.addEventListener('scroll', kick, { passive: true }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target;
-      if (e.isIntersecting) { if (v.dataset.src && !v.src) v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { rootMargin: '200px' });
+      if (e.isIntersecting) { seen.add(v); go(v); } else { seen.delete(v); v.pause(); } }); }, { rootMargin: '200px 300px' });
     vids.forEach(function (v) { io.observe(v); });
-  } else vids.forEach(function (v) { if (v.dataset.src) v.src = v.dataset.src; v.autoplay = true; });
+  } else vids.forEach(function (v) { seen.add(v); go(v); });
+  setInterval(kick, 1500);
 })();
 </script>
 </body>
