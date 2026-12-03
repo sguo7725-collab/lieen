@@ -200,7 +200,7 @@ footer a:hover{text-decoration:underline}
       <div class="only-phone dl-box" style="flex-direction:column;align-items:flex-start">
         <a class="btn dl" href="suisui.apk" download="碎碎清单.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>下载安卓版</a>
         <p class="dl-note">免费下载，不用注册，装好就能用</p>
-        <p class="ios-note" hidden data-ios>iPhone 版正在准备上架 App Store。现在可以先用<a href="https://suisuiqingdan.com">网页版</a>，添加到主屏幕就能像 App 一样打开。</p>
+        <p class="ios-note" hidden data-ios>iPhone 版正在准备上架 App Store，敬请期待。</p>
       </div>
     </div>
     <div class="phone hero-phone"><video src="fx/fx-lock.mp4" poster="fx/fx-lock.jpg" autoplay muted loop playsinline aria-label="在锁屏上点一下，回复客户邮件这一行碎掉、划掉"></video></div>
@@ -312,7 +312,6 @@ footer a:hover{text-decoration:underline}
 <footer>
   <div class="wrap">
     <span>© 2026 碎碎清单</span>
-    <a href="https://suisuiqingdan.com">网页版</a>
     <a href="https://suisuiqingdan.com/privacy.html">隐私政策</a>
     <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">蜀ICP备2026075835号-1</a>
   </div>
@@ -331,7 +330,7 @@ footer a:hover{text-decoration:underline}
   var wx = document.getElementById('wx');
   if (ios) document.querySelectorAll('[data-ios]').forEach(function (el) { el.hidden = false; });
   document.querySelectorAll('a.dl').forEach(function (a) {
-    if (ios) { a.textContent = '用网页版'; a.href = 'https://suisuiqingdan.com'; a.removeAttribute('download'); return; }
+    if (ios) { a.textContent = 'iPhone 版即将上架'; a.removeAttribute('href'); a.removeAttribute('download'); a.setAttribute('aria-disabled', 'true'); a.style.opacity = '.7'; a.style.cursor = 'default'; return; }
     a.addEventListener('click', function (e) { if (wechat) { e.preventDefault(); wx.classList.add('on'); } });
   });
   wx.addEventListener('click', function () { wx.classList.remove('on'); });
