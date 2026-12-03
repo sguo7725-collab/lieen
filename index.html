@@ -160,6 +160,23 @@ footer a:hover{text-decoration:underline}
   .trust-grid,.price{grid-template-columns:1fr}
   .end .glass{flex-direction:column;text-align:center;padding:20px}
 }
+
+/* ---------- 划掉的烦恼：和 App 里完成一件事的样子一样 ---------- */
+.swap{padding:clamp(72px,10vw,140px) 0;background:#fff}
+.swap .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(32px,6vw,96px);align-items:start}
+.swap h2{margin:0;position:sticky;top:96px}
+.swap-list{list-style:none;margin:0;padding:0}
+.swap-list li{padding:26px 0 28px;border-top:1px solid var(--line)}
+.swap-list li:last-child{border-bottom:1px solid var(--line)}
+.swap-list s{position:relative;display:inline;text-decoration:none;color:var(--muted);font-size:16px;
+  background:linear-gradient(var(--moss),var(--moss)) 0 54%/0% 1.5px no-repeat;transition:background-size .9s cubic-bezier(.6,0,.2,1),color .9s}
+.swap-list p{margin:10px 0 0;font:400 clamp(21px,2.2vw,28px)/1.45 var(--serif);color:var(--ink);opacity:.25;transform:translateY(6px);transition:opacity .8s .5s,transform .8s .5s}
+.swap-list li.done s{background-size:100% 1.5px;color:rgba(90,105,103,.75)}
+.swap-list li.done p{opacity:1;transform:none}
+.dl-note{margin:14px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
+.end-lede{max-width:26em;margin:0 auto 34px;color:rgba(255,255,255,.85);font-size:clamp(16px,1.4vw,18px)}
+@media (max-width:820px){.swap .wrap{grid-template-columns:1fr}.swap h2{position:static}}
+@media (prefers-reduced-motion:reduce){.swap-list s,.swap-list p{transition:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -174,14 +191,15 @@ footer a:hover{text-decoration:underline}
   <div class="hero-main">
     <div>
       <h1><span>待办，</span><span>就放在锁屏上。</span></h1>
-      <p class="lede">点亮屏幕就能看到今天要做的事，点一下就完成。不用注册账号，你写下的每一件事都只存在自己的手机里。</p>
+      <p class="lede">你一天要拿起手机很多次。装上碎碎清单，每一次亮屏都先看到今天要做的事；做完点一下，看着它碎掉、划掉。</p>
 
       <div class="glass only-desk">
         <img class="qr" src="img/qr.svg" alt="下载碎碎清单安卓版的二维码" width="132" height="132">
-        <div><b>用手机扫码，下载安卓版</b><p>免费下载，安卓 8.0 及以上可用。<br>扫码后点「下载安卓版」即可安装。</p></div>
+        <div><b>用手机扫码，下载安卓版</b><p>免费下载，不用注册，装好就能用。<br>安卓 8.0 及以上可用。</p></div>
       </div>
       <div class="only-phone dl-box" style="flex-direction:column;align-items:flex-start">
         <a class="btn dl" href="suisui.apk" download="碎碎清单.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>下载安卓版</a>
+        <p class="dl-note">免费下载，不用注册，装好就能用</p>
         <p class="ios-note" hidden data-ios>iPhone 版正在准备上架 App Store。现在可以先用<a href="https://suisuiqingdan.com">网页版</a>，添加到主屏幕就能像 App 一样打开。</p>
       </div>
     </div>
@@ -205,6 +223,18 @@ footer a:hover{text-decoration:underline}
       <figure><div class="phone"><video data-src="fx/fx-day.mp4" poster="fx/fx-day.jpg" muted loop playsinline preload="none" aria-label="素笺主题：完成一件事的动效"></video></div><figcaption><b>素笺</b><span>稿纸上盖一枚红印</span></figcaption></figure>
       <figure><div class="phone"><video data-src="fx/fx-fluff.mp4" poster="fx/fx-fluff.jpg" muted loop playsinline preload="none" aria-label="绒绒主题：完成一件事的动效"></video></div><figcaption><b>绒绒</b><span>多长一层绒毛</span></figcaption></figure>
       <figure><div class="phone"><video data-src="fx/fx-riso.mp4" poster="fx/fx-riso.jpg" muted loop playsinline preload="none" aria-label="套色主题：完成一件事的动效"></video></div><figcaption><b>套色</b><span>印上一幅双色小画</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="swap" aria-labelledby="swap-h">
+    <div class="wrap">
+      <h2 id="swap-h">这些事，<br>可以划掉了。</h2>
+      <ol class="swap-list">
+        <li><s>记进 App 的事，要打开才想得起来</s><p>放在锁屏上，拿起手机就看见</p></li>
+        <li><s>清单越列越长，看一眼就发愁</s><p>分好组，只看今天这几件</p></li>
+        <li><s>做完一件事，什么感觉也没有</s><p>每做完一件，都碎得清脆，像拆开小礼物</p></li>
+        <li><s>一周过去，不记得自己做了什么</s><p>做过的事攒进罐子，周末连成星图</p></li>
+      </ol>
     </div>
   </section>
   <section id="lock">
@@ -268,10 +298,11 @@ footer a:hover{text-decoration:underline}
   <section class="end">
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="wrap">
-      <h2>今天的事，<br>从锁屏开始。</h2>
+      <h2>下一次亮屏，<br>就从这里开始。</h2>
+      <p class="end-lede">写下今天要做的三件事。做完第一件，你就懂了。</p>
       <div class="glass only-desk">
         <img class="qr" src="img/qr.svg" alt="下载碎碎清单安卓版的二维码" width="132" height="132">
-        <div style="text-align:left"><b>扫码下载安卓版</b><p>免费下载，安卓 8.0 及以上可用。</p></div>
+        <div style="text-align:left"><b>扫码下载安卓版</b><p>免费下载，不用注册，装好就能用。</p></div>
       </div>
       <div class="only-phone" style="justify-content:center"><a class="btn dl" href="suisui.apk" download="碎碎清单.apk">下载安卓版</a></div>
     </div>
@@ -304,6 +335,11 @@ footer a:hover{text-decoration:underline}
     a.addEventListener('click', function (e) { if (wechat) { e.preventDefault(); wx.classList.add('on'); } });
   });
   wx.addEventListener('click', function () { wx.classList.remove('on'); });
+  var rows = document.querySelectorAll('.swap-list li');
+  if ('IntersectionObserver' in window) {
+    var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('done'); io2.unobserve(e.target); } }); }, { rootMargin: '0px 0px -30% 0px' });
+    rows.forEach(function (r) { io2.observe(r); });
+  } else rows.forEach(function (r) { r.classList.add('done'); });
   var vids = [].slice.call(document.querySelectorAll('video')), seen = new Set();
   function go(v) {
     v.muted = true; v.defaultMuted = true; v.playsInline = true;
