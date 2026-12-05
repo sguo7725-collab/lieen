@@ -42,6 +42,10 @@
 
   function themeMock(id) { return window.SuiSuiSkins.mock(id); }
   function loadThumbFonts() { /* the themes use system and bundled fonts only; nothing to wait for */ }
+  // 1.24 平板：画廊里是每个主题的平板画面（横屏），手机上还是手机画面
+  const PAD_MQ = (() => { try { return matchMedia('(min-width:761px)'); } catch { return null; } })();
+  const GALLERY_SHOT = () => (document.documentElement.classList.contains('tablet-ui') && PAD_MQ?.matches ? '-pad' : '') + SHOT();
+  PAD_MQ?.addEventListener?.('change', () => renderLookInline());
   function renderLookInline() {
     // a Pro theme replaces the free style, so the free style cards show nothing selected while one is on
     if (activeTheme()) document.querySelectorAll('[data-ui-style]').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
@@ -51,14 +55,14 @@
     rail.querySelectorAll('[data-pro-theme-pick]').forEach(b => b.remove());
     rail.insertAdjacentHTML('beforeend', ['auto', ...ORDER].map(id => {
       const on = cur === id, name = id === 'auto' ? '随光' : THEMES[id].full;
-      return `<button type="button" class="theme-card pro-theme-chip${on ? ' active' : ''}" data-pro-theme-pick="${id}" aria-pressed="${on}"><span class="theme-shot"><img src="assets/themes/${id}${SHOT()}.jpg" alt="" decoding="async"></span><strong>${name}</strong><small>${on ? '使用中' : 'Pro'}</small>${pro ? '' : `<span class="pro-lock-badge">${icon('lock')}</span>`}</button>`;
+      return `<button type="button" class="theme-card pro-theme-chip${on ? ' active' : ''}" data-pro-theme-pick="${id}" aria-pressed="${on}"><span class="theme-shot"><img src="assets/themes/${id}${GALLERY_SHOT()}.jpg" alt="" decoding="async"></span><strong>${name}</strong><small>${on ? '使用中' : 'Pro'}</small>${pro ? '' : `<span class="pro-lock-badge">${icon('lock')}</span>`}</button>`;
     }).join(''));
     rail.querySelectorAll('[data-pro-theme-pick]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.proThemePick;
       if (isPro() && S().proTheme === id) return; // the gallery picks; it never switches a theme off
       setTheme(id);
     }));
-    rail.querySelectorAll('[data-ui-style] img').forEach(i => { const want = `assets/themes/ui-${i.closest('[data-ui-style]').dataset.uiStyle}${SHOT()}.jpg`; if (!i.src.endsWith(want)) i.src = want; });
+    rail.querySelectorAll('[data-ui-style] img').forEach(i => { const want = `assets/themes/ui-${i.closest('[data-ui-style]').dataset.uiStyle}${GALLERY_SHOT()}.jpg`; if (!i.src.endsWith(want)) i.src = want; });
     rail.querySelectorAll('[data-ui-style]').forEach(b => { b.querySelector('small').textContent = !cur && b.classList.contains('active') ? '使用中' : '免费'; });
     const ABOUT = { glass: '手机壁纸铺在底下，半透明的玻璃质感', paper: '米白纸面，大号日期，像一本手账', night: '纯黑底，荧光色点缀，夜里看不刺眼' };
     const about = $('theme-about');

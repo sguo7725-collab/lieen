@@ -232,10 +232,12 @@ const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleW
     assert.equal(await page.locator('#mini-wallpaper').evaluate(el => el.classList.contains('monochrome')), true);
     for (const width of [320, 430]) { await page.setViewportSize({ width, height: 700 }); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Settings preview fits ${width}`); }
     await page.setViewportSize({ width: 1280, height: 820 });
-    assert.equal(await mini.isVisible(), false, 'Wide screens use the side preview instead');
+    // 1.24: tablets (touch) have no side phone; the mini preview stays at the top instead
+    assert.equal(await page.locator('#preview-panel').isVisible(), false, 'Tablets: no side phone preview');
+    assert.equal(await mini.isVisible(), true, 'Tablets keep the mini preview');
     await page.locator('#reset-settings').scrollIntoViewIfNeeded();
-    const lock = await page.locator('#lockscreen').boundingBox();
-    assert(lock && lock.y >= 0 && lock.y + lock.height <= 820, 'Side preview stays fully in view while scrolling settings');
+    const top = await mini.boundingBox();
+    assert(top && top.y >= 0 && top.y < 40, 'Tablet mini preview stays at the top while scrolling settings');
     await page.screenshot({ path: path.join(review, 'beta-settings-desktop-scrolled.png') });
     await context.close();
   }

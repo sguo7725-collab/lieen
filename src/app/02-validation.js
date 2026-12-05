@@ -107,6 +107,9 @@
     document.documentElement.classList.add('native-shell');
     const icp = document.getElementById('about-icp'); if (icp) icp.textContent = '蜀ICP备2026075835号-2A';
   }
+  /* 1.24 平板：App 里或触屏设备上，大屏不放旁边的锁屏手机预览（settings.css 的 html.tablet-ui 规则）。
+     电脑网页（鼠标）保留预览。 */
+  try { if (ANDROID || IOS_APP || matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('tablet-ui'); } catch {}
   const NATIVE = ANDROID || IOS_APP;
   let lastNativeRaw = '';
   function readNative() { try { return NATIVE ? NATIVE.load() || '' : ''; } catch { return ''; } }
