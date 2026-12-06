@@ -269,7 +269,7 @@ footer a:hover{color:var(--text)}
   .hero h1{font-size:clamp(40px,11.5vw,60px)!important;margin-bottom:18px}
   .hero h1 .line{display:block}
   .hero .lead{font-size:15.5px;margin-bottom:26px;padding:0 8px}
-  .stage{height:118vw;margin-top:34px}
+  .stage{height:104vw;margin-top:30px}
   .tilt{width:52vw;margin-left:-26vw}
   .fan.o1,.fan.o2{display:none}
   .fan.l{transform:translate(-50%,10%) rotateY(24deg) rotate(-6deg) scale(.84)}
@@ -277,6 +277,37 @@ footer a:hover{color:var(--text)}
   .hero::after{height:120px}
   .shards i{width:calc(var(--s) * .55);height:calc(var(--s) * .55);opacity:.45}
   .shards i:nth-child(n+7){display:none}
+}
+/* ===== 进群抢兑换码：首屏第二张卡片、紧跟首屏的一整段、右下角常驻卡片 ===== */
+.cta-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.dl-card.hot{position:relative;text-decoration:none;background:linear-gradient(120deg,rgba(86,225,242,.16),rgba(139,92,246,.2) 60%,rgba(224,114,214,.18));border-color:transparent}
+.dl-card.hot::before,.gb-card::before,.group::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ang,0deg),var(--cyan),var(--blue),var(--violet),var(--rose),var(--cyan));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:ring 4s linear infinite}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes ring{to{--ang:360deg}}
+.dl-card.hot::after{content:"";position:absolute;inset:-14px;border-radius:30px;background:radial-gradient(closest-side,rgba(139,92,246,.35),transparent);filter:blur(16px);z-index:-1;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.4;transform:scale(.96)}}
+.hot-qrs{display:flex;gap:6px}
+.hot-qrs img{width:62px;height:62px;border-radius:9px;background:#fff;padding:4px}
+.dl-card.hot b{font-size:18px;background:var(--aurora);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hot-btn{margin-top:14px;min-height:50px;font-size:16px;background:var(--aurora);color:#0a0c19}
+.group-band{position:relative;padding:clamp(60px,8vw,110px) 0 clamp(40px,6vw,80px);isolation:isolate}
+.gb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,5vw,80px);align-items:center;padding:clamp(28px,4vw,56px);border-radius:36px;
+  background:linear-gradient(135deg,rgba(86,225,242,.10),rgba(91,124,255,.12) 40%,rgba(139,92,246,.16) 70%,rgba(224,114,214,.12));border:1px solid var(--line);box-shadow:0 40px 120px -40px rgba(91,124,255,.45)}
+.gb h2{font-size:clamp(36px,4.6vw,68px);margin-bottom:16px;white-space:nowrap}
+.glow-t{background:var(--aurora);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gb .lead{color:#c6cae2}
+.gb-cards{display:flex;gap:18px}
+.gb-card{position:relative;margin:0;width:200px;padding:14px 14px 16px;border-radius:24px;background:rgba(10,12,25,.55);text-align:center}
+.gb-card img{width:100%;border-radius:14px;background:#fff;padding:6px}
+.gb-card b{display:block;margin-top:12px;font-size:16px}
+.gb-card span{font-size:13px;color:var(--soft)}
+.gb-btns{gap:12px;margin-top:24px;flex-wrap:wrap}
+.group{width:200px!important}
+.group b{font-size:15px!important;background:var(--aurora);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:860px){
+  .gb{grid-template-columns:1fr;text-align:left;border-radius:26px}
+  .gb-cards{display:none}
+  .group-band{padding-top:10px}
 }
 /* 右边留出进群卡片的位置，不压住内容 */
 @media (min-width:1280px){:root{--wrap:min(1120px,calc(100vw - 470px))}.group{width:180px}}
@@ -327,13 +358,20 @@ footer a:hover{color:var(--text)}
     <div class="hero-copy">
       <h1 id="title"><span class="line">待办，</span><span class="line glow">就放在锁屏上。</span></h1>
       <p class="lead">每一次亮屏，先看到今天要做的事。做完点一下，看着它碎掉、划掉。</p>
-      <div class="dl-card only-desk">
-        <img class="qr" src="img/qr.svg" alt="下载碎碎清单安卓版的二维码" width="96" height="96">
-        <div><b>用手机扫码，下载安卓版</b><p>免费下载，不用注册，装好就能用</p></div>
+      <div class="cta-row only-desk">
+        <div class="dl-card">
+          <img class="qr" src="img/qr.svg" alt="下载碎碎清单安卓版的二维码" width="96" height="96">
+          <div><b>扫码下载安卓版</b><p>免费下载，不用注册</p></div>
+        </div>
+        <a class="dl-card hot" href="#group-band">
+          <span class="hot-qrs"><img src="img/group-qr-code.png" alt="" width="62" height="62"><img src="img/wx-group-qr.png" alt="" width="62" height="62"></span>
+          <div><b>进群抢兑换码</b><p>QQ 群、微信群都可以</p></div>
+        </a>
       </div>
       <div class="only-phone" style="flex-direction:column;align-items:center">
         <a class="btn dl" href="suisui.apk" download="碎碎清单.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span>下载安卓版</span></a>
         <p class="note">免费下载，不用注册，装好就能用</p>
+        <button type="button" class="btn hot-btn" data-open-group>进群抢兑换码</button>
         <p class="note" hidden data-ios>iPhone 版正在准备上架 App Store，敬请期待。</p>
       </div>
     </div>
@@ -353,6 +391,20 @@ footer a:hover{color:var(--text)}
 </header>
 
 <main>
+  <section class="group-band" id="group-band" aria-labelledby="gb-h">
+    <div class="wrap gb">
+      <div class="gb-copy">
+        <h2 id="gb-h">进群，<br><span class="glow-t">抢兑换码。</span></h2>
+        <p class="lead">群里会放出碎碎清单的兑换码，抢到就能解锁全部 Pro 主题和锁屏动效。QQ 群和微信群任选一个。</p>
+        <div class="only-phone gb-btns"><a class="btn" href="https://qm.qq.com/q/cF6Mh16BPi">打开 QQ 加群</a><button type="button" class="ghost" data-open-group data-want="wx">看微信群二维码</button></div>
+      </div>
+      <div class="gb-cards">
+        <figure class="gb-card"><img src="img/group-qr-code.png" alt="碎碎清单 QQ 群二维码"><figcaption><b>QQ 群</b><span>群号 2164082346</span></figcaption></figure>
+        <figure class="gb-card"><img src="img/wx-group-qr.png" alt="碎碎清单微信群二维码"><figcaption><b>微信群</b><span>用微信扫一扫</span></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
   <section class="fx" id="fx">
     <div class="aurora" aria-hidden="true" style="opacity:.5"><i></i><i></i><i></i></div>
     <div class="wrap fx-head reveal">
@@ -589,7 +641,7 @@ footer a:hover{color:var(--text)}
   document.getElementById('group-x').addEventListener('click', function () { group.classList.add('away'); });
   document.getElementById('group-tab').addEventListener('click', function () { group.classList.remove('away'); });
   var sheet = document.getElementById('sheet');
-  document.querySelectorAll('[data-open-group]').forEach(function (b) { b.addEventListener('click', function () { sheet.classList.add('on'); }); });
+  document.querySelectorAll('[data-open-group]').forEach(function (b) { b.addEventListener('click', function () { sheet.classList.add('on'); var t = sheet.querySelector('[data-g="' + (b.dataset.want || 'qq') + '"]'); if (t) t.click(); }); });
   document.getElementById('sheet-x').addEventListener('click', function () { sheet.classList.remove('on'); });
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('on'); });
   var copy = document.getElementById('copy-group');
