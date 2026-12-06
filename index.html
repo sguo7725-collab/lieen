@@ -396,6 +396,37 @@ footer a:hover{color:var(--text)}
   .mh-grp{border:1px solid rgba(255,255,255,.28);background:rgba(30,32,52,.85);color:#fff;font-size:min(14px,3.7vw)}
   .mh-note{margin:12px 0 0;font-size:12.5px;color:rgba(255,255,255,.55)}
 }
+
+/* ===== 全站统一成首屏风格：粗黑体标题、关键词渐变、无句末标点、居中光晕 ===== */
+:root{--display:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;--kw:linear-gradient(90deg,#56e1f2,#8b8cff 55%,#c58cf5)}
+h2{font-family:var(--display)!important;font-weight:900!important;letter-spacing:.02em!important;line-height:1.14!important}
+.hero h1{font-family:var(--display)!important;font-weight:900!important;letter-spacing:.02em!important}
+.glow-t{background:var(--kw);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.wall figcaption b{font-family:var(--display);font-weight:800}
+.swap-list p{font-family:var(--display);font-weight:700}
+.trust-grid h3{font-family:var(--display);font-weight:800;font-size:22px}
+.lead,.feature .copy p,.trust-grid p{color:rgba(255,255,255,.66)}
+.btn,.ghost{border-radius:14px!important;font-weight:800}
+.ghost{border:1px solid rgba(255,255,255,.28)!important;background:rgba(30,32,52,.85)!important;color:#fff!important}
+.gb h2{font-size:clamp(34px,3.4vw,52px)!important}
+.duo,.ipad,.art{position:relative;isolation:isolate}
+.duo::before,.ipad::before,.art::before{content:"";position:absolute;left:50%;top:50%;width:120%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(92,112,255,.55),rgba(78,88,245,.25) 40%,transparent 72%);z-index:-1;pointer-events:none}
+@media (max-width:860px){
+  h2{font-size:min(10.5vw,44px)!important;white-space:normal!important}
+  .gb-copy,.feature .copy,.pad-head,.trust .wrap,.fx-head,.swap .wrap>h2,.end .wrap{text-align:center}
+  .gb-copy{display:flex;flex-direction:column;align-items:center}
+  .pad-head{flex-direction:column;align-items:center}
+  .feature .facts{list-style:none;padding:0;margin-left:0;margin-right:0}
+  .feature .facts li{padding-left:0}
+  .feature .facts li::before{display:none}
+  .trust-grid{text-align:center}
+  .lead,.feature .copy p,.pad-head .lead,.feature .facts li,.swap-list,.art figcaption,.wall figcaption{text-align:center!important}
+  .lead,.feature .copy p{margin-left:auto!important;margin-right:auto!important}
+  .gb h2{font-size:min(9.4vw,40px)!important}
+  .gb-btns,.end .only-phone{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important;width:min(340px,100%);margin-left:auto;margin-right:auto}
+  .gb-btns>*,.end .only-phone>*:not(p){width:auto!important;min-height:52px;padding:0 8px!important;font-size:min(14.5px,3.7vw)!important;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+  .end .only-phone .btn,.gb-btns .btn{background:#fff;color:#0a0c19;box-shadow:0 8px 30px -4px rgba(150,160,255,.7)}
+}
 </style>
 </head>
 <body>
@@ -420,7 +451,7 @@ footer a:hover{color:var(--text)}
       <p class="mh-note" hidden data-ios>iPhone 版正在准备上架 App Store</p>
     </div>
     <div class="hero-copy">
-      <h1 id="title"><span class="line">待办，</span><span class="line glow">就放在锁屏上。</span></h1>
+      <h1 id="title"><span class="line">待办就放在</span><span class="line glow">锁屏上</span></h1>
       <p class="lead">每一次亮屏，先看到今天要做的事。<span style="display:inline-block">做完点一下，看着它完成。</span></p>
       <p class="free-tag hero-free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>基础版免费使用</b><small>基础功能不打折</small></span></p>
       <div class="cta-row only-desk">
@@ -458,7 +489,7 @@ footer a:hover{color:var(--text)}
   <section class="group-band" id="group-band" aria-labelledby="gb-h">
     <div class="wrap gb">
       <div class="gb-copy">
-        <h2 id="gb-h">进群，<br><span class="glow-t">抢 Pro 版兑换码。</span></h2>
+        <h2 id="gb-h">进群<br><span class="glow-t">抢 Pro 版兑换码</span></h2>
         <p class="free-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>基础版免费使用</b><small>下载就能用，基础功能不打折</small></span></p>
         <p class="lead">想要更多主题和锁屏动效？群里会放出 Pro 版兑换码，抢到就能全部解锁。QQ 群和微信群任选一个。</p>
         <div class="only-phone gb-btns"><a class="btn" href="https://qm.qq.com/q/cF6Mh16BPi">打开 QQ 加群</a><button type="button" class="ghost" data-open-group data-want="wx">看微信群二维码</button></div>
@@ -473,7 +504,7 @@ footer a:hover{color:var(--text)}
   <section class="fx" id="fx">
     <div class="aurora" aria-hidden="true" style="opacity:.5"><i></i><i></i><i></i></div>
     <div class="wrap fx-head reveal">
-      <h2>做完一件，<br>就划掉一件。</h2>
+      <h2>做完一件<br><span class="glow-t">就划掉一件</span></h2>
       <p class="lead">每套主题都有自己的完成方式：碎成玻璃、点亮一颗星、晕开一滴颜色、往小屋里添一件家具。</p>
     </div>
     <div class="wall"><div class="wall-in" aria-label="八种完成动效">
@@ -490,7 +521,7 @@ footer a:hover{color:var(--text)}
 
   <section class="swap" aria-labelledby="swap-h">
     <div class="wrap">
-      <h2 id="swap-h">这些事，<br>可以划掉了。</h2>
+      <h2 id="swap-h">这些事<br><span class="glow-t">可以划掉了</span></h2>
       <ol class="swap-list">
         <li><s>记进 App 的事，要打开才想得起来</s><p>放在锁屏上，拿起手机就看见</p></li>
         <li><s>清单越列越长，看一眼就发愁</s><p>分好组，只看今天这几件</p></li>
@@ -503,7 +534,7 @@ footer a:hover{color:var(--text)}
   <section class="feature" id="lock">
     <div class="wrap">
       <div class="copy reveal">
-        <h2>不用解锁，<br>就能打勾。</h2>
+        <h2>不用解锁<br><span class="glow-t">就能打勾</span></h2>
         <p>锁屏上按分组排好今天的待办，几点要做也写在前面。做完一件，点一下，那一行字碎成几片落下，然后安静地划掉。</p>
         <p>正在专注的事也在锁屏上：倒计时、暂停、提前完成，都不用打开 App。</p>
         <ul class="facts"><li>工作、生活分开放，每组显示还剩几件</li><li>子任务在锁屏上也能一项项勾掉</li><li>可以只显示件数，不露出具体内容</li></ul>
@@ -518,7 +549,7 @@ footer a:hover{color:var(--text)}
   <section class="feature flip">
     <div class="wrap">
       <div class="copy reveal">
-        <h2>一句话，<br>就记下了。</h2>
+        <h2>一句话<br><span class="glow-t">就记下了</span></h2>
         <p>写「周六带爸妈去看展」，日期自动认出来。提醒时间、每天重复、要花多久、放进哪一组，每样一行，点一下就设好。</p>
         <ul class="facts"><li>到点提醒，也可以选响铃</li><li>每天、每周、工作日自动重复</li><li>给事情定时长，一键开始计时</li></ul>
       </div>
@@ -533,7 +564,7 @@ footer a:hover{color:var(--text)}
     <div class="aurora" aria-hidden="true" style="opacity:.45"><i></i><i></i></div>
     <div class="wrap">
       <div class="pad-head reveal">
-        <h2>平板上，<br>摊开来看。</h2>
+        <h2>平板上<br><span class="glow-t">摊开来看</span></h2>
         <p class="lead">左边是分组，中间是今天的清单，右边是这一周做了多少、接下来几点要做什么。横着竖着都好用。</p>
       </div>
       <div class="ipad reveal"><img id="pad-img" src="img/pad-glass.jpg" alt="碎碎清单平板版：侧栏、今天的清单和本周概览" loading="lazy" width="1600" height="1112"></div>
@@ -547,7 +578,7 @@ footer a:hover{color:var(--text)}
   <section class="feature">
     <div class="wrap" style="display:block">
       <div class="copy reveal" style="max-width:640px">
-        <h2>做完的事，<br>不会白做。</h2>
+        <h2>做完的事<br><span class="glow-t">不会白做</span></h2>
         <p>回顾页把一周、一个月、一年做过的事摊开来看。每天完成的事落进碎片罐；每周结束，连成一幅星图，可以存成图片。</p>
       </div>
       <div class="art reveal">
@@ -560,7 +591,7 @@ footer a:hover{color:var(--text)}
 
   <section class="trust" id="privacy">
     <div class="wrap reveal">
-      <h2>你的清单，只属于你。</h2>
+      <h2>你的清单<br><span class="glow-t">只属于你</span></h2>
       <div class="trust-grid">
         <div><h3>不用注册</h3><p>打开就能用，没有账号，也不用填手机号。</p></div>
         <div><h3>只存在手机里</h3><p>待办内容保存在你自己的手机上，我们收不到，也看不到。</p></div>
@@ -572,7 +603,7 @@ footer a:hover{color:var(--text)}
   <section class="end">
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap reveal">
-      <h2>下一次亮屏，<br>就从这里开始。</h2>
+      <h2>下一次亮屏<br><span class="glow-t">就从这里开始</span></h2>
       <p class="lead">写下今天要做的三件事。</p>
       <div class="end-cards only-desk">
         <div class="end-card"><img class="qr" src="img/qr.svg" alt="下载安卓版的二维码"><b>扫码下载安卓版</b><span>免费，不用注册</span></div>
