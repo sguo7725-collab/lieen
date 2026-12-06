@@ -22,7 +22,7 @@
     '今天': 'Today', '明天': 'Tomorrow', '以后': 'Later', '已完成': 'Done', '历史': 'History', '全部': 'All', '重复': 'Repeat', '全部待办': 'All to-dos', '筛选分组': 'Filter groups',
     '今天的待办': "Today's to-dos", '今天，留一点空白。': 'Today, leave a little space.', '今天从一件小事开始。': 'Start today with one small thing.', '都完成了，给自己一点空白。': 'All done. Give yourself some space.', '今天的事，圆满完成。': "Today's done. Well done.", '又完成一件。': 'One more done.',
     '这个分组今天没有待办': 'Nothing in this group today', '今天要做的重复事项都做完了': "Today's repeating tasks are all done", '暂无待办': 'Nothing to do',
-    '从第一件小事开始': 'Start with one small thing', '点下面的 + 写下今天想做的事。': 'Tap + below to write down something for today.', '需要专注的事可以设个时长，点开始就倒计时。': 'Give focus tasks a duration and tap start to count down.', '添加第一件': 'Add the first one',
+    '从第一件小事开始': 'Start with one small thing', '点下面的 + 写下今天想做的事。': 'Tap + below to write down something for today.', '专注的事设个时长，点开始就倒计时。': 'Give focus tasks a duration and tap start to count down.', '添加第一件': 'Add the first one',
     '三个手势就够了': 'Three gestures are enough', '点圆圈完成，点文字编辑；右滑完成，左滑删除，删错了能撤销。': 'Tap the circle to finish, tap the text to edit; swipe right to finish, left to delete — you can undo.',
     '已完成的事项会在第二天自动移入历史': 'Finished items move to history the next day', '现在移入历史': 'Move to history now', '放回待办': 'Back to to-dos', '恢复待办': 'Restore', '下次该做时自动重新出现': 'Comes back when it is due again',
     '所有每天、工作日、每周重复的事': 'Everything that repeats daily, on weekdays or weekly', '有备注': 'Has a note', '置顶': 'Pin', '保存在本机': 'Saved on this device', '恢复示例': 'Restore samples',
