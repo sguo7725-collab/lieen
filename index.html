@@ -13,6 +13,7 @@
 <meta property="og:image" content="img/lock.jpg">
 <link rel="stylesheet" href="fonts/serif.css">
 <style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @font-face{font-family:'Geist';src:url(fonts/Geist-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{
   /* 极光：取自 App 图标那块玻璃的颜色 */
@@ -267,7 +268,7 @@ footer a:hover{color:var(--text)}
 @media (max-width:860px){
   .hero-main{padding-top:24px}
   .hero h1{font-size:clamp(40px,11.5vw,60px)!important;margin-bottom:18px}
-  .hero h1 .line{display:block}
+  .hero h1 .line{display:block;width:max-content;max-width:none;margin:0 auto}
   .hero h1 .ch.pn,h2 .pn{margin-right:-1em}  /* 行尾标点悬挂，字本身居中对齐 */
   .hero .lead{font-size:15.5px;margin-bottom:26px;padding:0 8px}
   .stage{height:104vw;margin-top:30px}
@@ -308,17 +309,7 @@ footer a:hover{color:var(--text)}
 .hero .hero-free b{font-size:16px;white-space:nowrap}
 .hero .hero-free small{white-space:nowrap}
 .hero .hero-free small{margin:0;font-size:13px}
-@media (max-width:860px){
-  .hero .free-tag.hero-free{margin:2px 0 16px;padding:4px 14px 4px 4px;gap:8px;box-shadow:none;background:rgba(255,255,255,.94)}
-  .hero .hero-free svg{width:22px;height:22px;padding:4px;stroke-width:3.4}
-  .hero .hero-free span{gap:6px}
-  .hero .hero-free b{font-size:13.5px}
-  .hero .hero-free small{font-size:12px}
-  .hero .only-phone .btn{width:min(300px,82vw)}
-  .hero .only-phone .btn.dl{min-height:58px;font-size:18px}
-  .hero .hot-btn{margin-top:12px;min-height:48px;font-size:15.5px}
-}
-@media (max-width:370px){.hero .hero-free small{display:none}}
+@media (max-width:860px){.hero .free-tag.hero-free{max-width:calc(100vw - 40px)}.hero .hero-free span{flex-wrap:wrap;row-gap:2px}}
 .hero .hot-btn{margin-top:14px}
 .gb-card{position:relative;margin:0;width:200px;padding:14px 14px 16px;border-radius:24px;background:rgba(10,12,25,.55);text-align:center}
 .gb-card img{width:100%;border-radius:14px;background:#fff;padding:6px}
@@ -599,6 +590,19 @@ footer a:hover{color:var(--text)}
   var html = document.documentElement;
 
   /* 标题：每个字是三块碎片，飞回来拼好后换回原字 */
+
+  /* 手机上若字被放大（如 QQ/微信里调过字号），标题自动缩小到不出屏 */
+  (function () {
+    var h = document.getElementById('title'); if (!h) return;
+    function fit() {
+      h.style.fontSize = '';
+      if (innerWidth > 860) return;
+      var avail = Math.min(h.parentNode.clientWidth, innerWidth - 40), w = 0;
+      h.querySelectorAll('.line').forEach(function (l) { w = Math.max(w, l.scrollWidth); });
+      if (w > avail) h.style.setProperty('font-size', (parseFloat(getComputedStyle(h).fontSize) * avail / w * 0.98).toFixed(1) + 'px', 'important');
+    }
+    fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
+  })();
   if (!reduce) {
     html.classList.add('js');
     document.querySelectorAll('h2').forEach(function (h) { h.innerHTML = h.innerHTML.replace(/([，。])(?=<br>|$)/g, '<span class="pn">$1</span>'); });
