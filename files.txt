@@ -1,4 +1,3 @@
-files.txt
 fonts/Geist-Variable.woff2
 fonts/noto-serif-sc-100-400-normal.woff2
 fonts/noto-serif-sc-101-400-normal.woff2
@@ -110,6 +109,10 @@ fx/fx-fluff.jpg
 fx/fx-fluff.mp4
 fx/fx-glass.jpg
 fx/fx-glass.mp4
+fx/fx-lock-dawn.jpg
+fx/fx-lock-dawn.mp4
+fx/fx-lock-night.jpg
+fx/fx-lock-night.mp4
 fx/fx-lock.jpg
 fx/fx-lock.mp4
 fx/fx-night.jpg
@@ -119,6 +122,8 @@ fx/fx-riso.mp4
 fx/fx-room.jpg
 fx/fx-room.mp4
 img/add.jpg
+img/group-qr-code.png
+img/group-qr.png
 img/home-timer.jpg
 img/home.jpg
 img/icon.png
@@ -128,6 +133,8 @@ img/lock-dawn.jpg
 img/lock-night.jpg
 img/lock-timer.jpg
 img/lock.jpg
+img/pad-dawn.jpg
+img/pad-glass.jpg
 img/pro-bloom.jpg
 img/pro-dawn.jpg
 img/pro-day.jpg
@@ -139,6 +146,7 @@ img/pro-room.jpg
 img/qr.svg
 img/review.jpg
 img/weekart.jpg
+img/wx-group-qr.png
 index.html
 suisui.apk.part00
 suisui.apk.part01
