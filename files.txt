@@ -151,3 +151,4 @@ index.html
 suisui.apk.part00
 suisui.apk.part01
 suisui.apk.sha256
+img/icon-hero.png

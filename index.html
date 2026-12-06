@@ -358,6 +358,44 @@ footer a:hover{color:var(--text)}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* 手机首屏行动区：三块等宽对齐，白卡=信息，彩色=主按钮，描边=次按钮 */
+@media (max-width:860px){
+  .hero-copy{--cw:min(320px,calc(100vw - 48px))}
+  .hero .free-tag.hero-free{box-sizing:border-box;width:var(--cw);max-width:none;justify-content:center;gap:10px;margin:0 0 14px;padding:12px 16px;border-radius:18px;box-shadow:0 10px 30px -12px rgba(86,225,242,.5)}
+  .hero .hero-free svg{width:24px;height:24px;padding:5px}
+  .hero .hero-free span{flex-wrap:nowrap;gap:10px;align-items:center}
+  .hero .hero-free b{font-size:15.5px!important}
+  .hero .hero-free small{font-size:13px!important;padding-left:10px;border-left:1px solid #d9dceb;line-height:1.1}
+  .hero .only-phone .btn{box-sizing:border-box;width:var(--cw);min-height:54px;border-radius:18px;font-size:17px}
+  .hero .only-phone .btn.dl{background:var(--aurora);color:#0a0c19;box-shadow:0 14px 36px -12px rgba(91,124,255,.9)}
+  .hero .only-phone .hot-btn{margin-top:12px;min-height:50px;background:rgba(255,255,255,.04);color:#fff;box-shadow:none;font-size:16px}
+  .hero .only-phone .hot-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--aurora);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+}
+
+/* ===== 手机首屏（参考海报式排版：居中、粗体、大图标为视觉中心）===== */
+.mh{display:none}
+@media (max-width:860px){
+  .hero .top,.hero .hero-copy{display:none!important}
+  .hero-main{padding-top:0}
+  .mh{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 20px 8px}
+  .mh-brand{margin:0 0 18px;font:500 17px/1 var(--sans);color:rgba(255,255,255,.6);letter-spacing:.02em}
+  .mh-brand b{color:#fff;font-weight:800}
+  .mh-title{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif;font-weight:900;font-size:min(14vw,60px);line-height:1.12;letter-spacing:.02em;color:#fff}
+  .mh-title em{font-style:normal;color:#8aa2ff;background:linear-gradient(90deg,#56e1f2,#8b8cff 55%,#c58cf5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .mh-icon{position:relative;isolation:isolate;margin:40px 0 26px;width:min(50vw,210px);aspect-ratio:1}
+  .mh-icon::before{content:"";position:absolute;inset:-85%;border-radius:50%;background:radial-gradient(closest-side,rgba(92,112,255,1),rgba(78,88,245,.62) 34%,rgba(64,64,215,.24) 58%,transparent 78%);z-index:-1;pointer-events:none}
+  .mh-icon img{display:block;width:100%;height:100%;border-radius:22.5%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 24px 50px -18px rgba(20,10,80,.9)}
+  .mh-tag{margin:0;font-size:16px;line-height:1.7;font-weight:700;color:#fff;letter-spacing:.02em}
+  .mh-tag span{font-weight:500;color:rgba(255,255,255,.62);font-size:15px}
+  .mh-free{margin:36px 0 18px;font-size:17px;font-weight:800;color:#fff;letter-spacing:.02em}
+  .mh-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(340px,100%)}
+  .mh-btns>*{display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;padding:0 10px;border-radius:14px;font:800 15px/1.15 var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap}
+  .mh-dl{background:#fff;color:#0a0c19;box-shadow:0 8px 30px -4px rgba(150,160,255,.7)}
+  .mh-dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .mh-grp{border:1px solid rgba(255,255,255,.28);background:rgba(30,32,52,.85);color:#fff;font-size:min(14px,3.7vw)}
+  .mh-note{margin:12px 0 0;font-size:12.5px;color:rgba(255,255,255,.55)}
+}
 </style>
 </head>
 <body>
@@ -369,6 +407,18 @@ footer a:hover{color:var(--text)}
     <nav aria-label="页面导航"><a href="#fx">动效</a><a href="#lock">锁屏</a><a href="#pad">平板</a><a href="#privacy">隐私</a></nav>
   </div>
   <div class="hero-main">
+    <div class="mh" aria-label="下载碎碎清单">
+      <p class="mh-brand"><b>碎碎清单</b> app</p>
+      <p class="mh-title" role="heading" aria-level="1"><span>待办就放在</span><span><em>锁屏上</em></span></p>
+      <div class="mh-icon"><img src="img/icon-hero.png" alt="碎碎清单图标" width="200" height="200"></div>
+      <p class="mh-tag">每一次亮屏，先看到今天要做的事<br><span>做完点一下，看着它完成</span></p>
+      <p class="mh-free">基础版免费使用 · 基础功能不打折</p>
+      <div class="mh-btns">
+        <a class="mh-dl dl" href="suisui.apk" download="碎碎清单.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span>下载安卓版</span></a>
+        <button type="button" class="mh-grp" data-open-group><span>进群抢 Pro 版兑换码</span></button>
+      </div>
+      <p class="mh-note" hidden data-ios>iPhone 版正在准备上架 App Store</p>
+    </div>
     <div class="hero-copy">
       <h1 id="title"><span class="line">待办，</span><span class="line glow">就放在锁屏上。</span></h1>
       <p class="lead">每一次亮屏，先看到今天要做的事。<span style="display:inline-block">做完点一下，看着它完成。</span></p>
