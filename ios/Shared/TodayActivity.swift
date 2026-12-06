@@ -20,6 +20,8 @@ struct CardItem: Codable, Hashable, Identifiable {
     var title: String
     var done: Bool
     var pinned: Bool
+    /// Reminder time "HH:MM" shown before the title (empty = none).
+    var time: String = ""
 }
 
 /// Appearance values the card needs; independent of the app's accent color (same rule as the web app).
@@ -56,7 +58,7 @@ enum CardContent {
         let page = min(max(requested ?? doc.activityPage, 0), pageCount - 1)
         let visible = doc.settings.lockPrivacy ? [] : ordered
         let items = visible.dropFirst(page * rows).prefix(rows).map {
-            CardItem(id: $0.id, title: String($0.title.prefix(titleLimit)), done: $0.done, pinned: $0.pinned)
+            CardItem(id: $0.id, title: String($0.title.prefix(titleLimit)), done: $0.done, pinned: $0.pinned, time: $0.time)
         }
         return .init(items: Array(items), pendingCount: TodoLogic.pending(doc.tasks).count,
                      doneCount: doc.tasks.filter(\.done).count, page: page, pageCount: pageCount,

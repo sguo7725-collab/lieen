@@ -93,6 +93,7 @@ struct LockWidgetView: View {
                 Button(intent: ToggleTaskIntent(taskID: task.id)) {
                     HStack(spacing: 5) {
                         Image(systemName: "circle").font(.system(size: 12))
+                        if !task.time.isEmpty { Text(task.time).font(.system(size: 12, weight: .semibold)).monospacedDigit() }
                         Text(task.title).font(.system(size: 13)).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,7 +147,7 @@ struct HomeWidgetView: View {
         case .systemLarge where !doc.settings.lockPrivacy, .systemExtraLarge where !doc.settings.lockPrivacy:
             // Large widgets have room for more rows than the 160 pt Live Activity.
             state.items = TodoLogic.cardOrder(doc.tasks).prefix(9).map {
-                CardItem(id: $0.id, title: String($0.title.prefix(CardContent.titleLimit)), done: $0.done, pinned: $0.pinned)
+                CardItem(id: $0.id, title: String($0.title.prefix(CardContent.titleLimit)), done: $0.done, pinned: $0.pinned, time: $0.time)
             }
             state.style.rows = 9
             state.pageCount = 1
@@ -185,6 +186,7 @@ struct TodayLiveActivity: Widget {
                             Button(intent: ToggleTaskIntent(taskID: item.id)) {
                                 HStack(spacing: 8) {
                                     Image(systemName: "circle")
+                                    if !item.time.isEmpty { Text(item.time).monospacedDigit().opacity(0.7) }
                                     Text(item.title).lineLimit(1)
                                     Spacer(minLength: 0)
                                 }

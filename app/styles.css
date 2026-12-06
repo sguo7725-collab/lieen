@@ -1319,3 +1319,6 @@ html[data-style=paper] .fx-glint:before,html[data-pro-skin=day] .fx-glint:before
 .native-shell .icp-footer,body.lock-mode .icp-footer{display:none}
 .dialog-meta a{color:inherit}
 @media (min-width:761px){.icp-footer{left:auto;right:14px;bottom:6px;text-align:right}}
+/* 1.24: reminder time on lock-card rows (lock view, previews) — before the title, quieter than it */
+.lock-time{flex:none;margin-right:-2px;font:600 .86em/1 Geist,var(--card-font,inherit);font-variant-numeric:tabular-nums;letter-spacing:.01em;opacity:.72}
+.lock-task .lock-time,.mini-row .lock-time{align-self:center}

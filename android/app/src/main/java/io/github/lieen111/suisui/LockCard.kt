@@ -110,7 +110,7 @@ object LockCard {
                 .setAutoCancel(!ScreenService.running)
         } else {
             val style = NotificationCompat.InboxStyle()
-            open.take(5).forEach { style.addLine("○  " + it.optString("title")) }
+            open.take(5).forEach { val t = it.optString("time"); style.addLine("○  " + (if (Regex("^\\d{2}:\\d{2}$").matches(t)) "$t  " else "") + it.optString("title")) }
             if (open.size > 5) style.addLine(Lang.t(ctx, "…还有 ${open.size - 5} 件", "…${open.size - 5} more"))
             // Finished items stay visible at the end, struck through and dimmed, like the app's card.
             done.takeLast(2).forEach {
@@ -121,7 +121,7 @@ object LockCard {
             }
             style.setSummaryText(if (done.isEmpty()) Lang.t(ctx, "今天的待办", "Today's to-dos") else Lang.t(ctx, "已完成 ${done.size} 件", "${done.size} done"))
             builder.setContentTitle(Lang.t(ctx, "今天还有 ${open.size} 件待办", "${open.size} left today"))
-                .setContentText(Lang.t(ctx, "下一件：", "Next: ") + open.first().optString("title"))
+                .setContentText(Lang.t(ctx, "下一件：", "Next: ") + open.first().let { val t = it.optString("time"); (if (Regex("^\\d{2}:\\d{2}$").matches(t)) "$t " else "") + it.optString("title") })
                 .setStyle(style)
                 .setOngoing(true)
             open.take(3).forEach { task ->

@@ -108,6 +108,9 @@ struct TodayCardView: View {
                 }
             }
             .frame(width: 16, height: 16)
+            if !item.time.isEmpty && !item.done {
+                Text(item.time).font(.system(size: fontSize - 1, weight: .semibold)).monospacedDigit().opacity(0.75)
+            }
             Text(item.title)
                 .font(.system(size: fontSize))
                 .strikethrough(item.done)

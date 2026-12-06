@@ -76,7 +76,7 @@ class WidgetService : RemoteViewsService() {
         override fun onCreate() {}
         override fun onDataSetChanged() {
             val s = TodoStore.state(applicationContext)
-            rows = (s?.let { TodoStore.pending(it) } ?: emptyList()).take(20).map { it.optString("id") to it.optString("title") }
+            rows = (s?.let { TodoStore.pending(it) } ?: emptyList()).take(20).map { val t = it.optString("time"); it.optString("id") to ((if (Regex("^\\d{2}:\\d{2}$").matches(t)) "$t  " else "") + it.optString("title")) }
         }
         override fun onDestroy() {}
         override fun getCount() = rows.size
