@@ -727,5 +727,16 @@ footer a:hover{color:var(--text)}
   setInterval(kick, 1500);
 })();
 </script>
+<script>
+if (/[?&]debug=1/.test(location.search)) addEventListener('load', function () { setTimeout(function () {
+  var h = document.getElementById('title'), cs = getComputedStyle(h), f = document.querySelector('.hero-free'), out = [];
+  out.push('v=a4afa8c+dbg', 'vw=' + innerWidth + ' dpr=' + devicePixelRatio, 'h1=' + cs.fontSize + ' inline=' + h.style.fontSize + ' family=' + cs.fontFamily.slice(0, 40));
+  h.querySelectorAll('.line').forEach(function (l, i) { var r = l.getBoundingClientRect(); out.push('line' + i + ' L' + Math.round(r.left) + ' W' + Math.round(r.width) + ' sw' + l.scrollWidth); });
+  if (f) { var r = f.getBoundingClientRect(); out.push('pill L' + Math.round(r.left) + ' W' + Math.round(r.width)); }
+  out.push(navigator.userAgent.slice(0, 160));
+  var d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;padding:8px;background:#fff;color:#000;font:11px/1.4 monospace;white-space:pre-wrap';
+  d.textContent = out.join('\n'); document.body.appendChild(d);
+}, 2500); });
+</script>
 </body>
 </html>
