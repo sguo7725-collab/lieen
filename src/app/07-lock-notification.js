@@ -114,7 +114,7 @@
   function renderAndroidLock() {
     if (!ANDROID) return;
     const p = androidPermissions();
-    $('android-lock-settings').hidden = false;
+    $('android-lock-settings').hidden = false; { const w = $('widget-style-fieldset'); if (w) w.hidden = false; }
     $('lockscreen-toggle').checked = !!state.settings.lockScreen;
     $('lockscreen-status').textContent = !state.settings.lockScreen ? '开启后，熄屏再亮屏会先显示碎碎清单的锁屏：壁纸、时钟和待办，点圆圈完成，上滑进入手机。'
       : p.overlay && p.notifications ? '已开启。熄屏后再亮屏试试；若没出现，点“检查锁屏权限”，按品牌打开“锁屏显示”和“后台弹出界面”。'

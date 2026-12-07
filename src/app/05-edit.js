@@ -390,6 +390,8 @@
     $('intensity').style.setProperty('--fill', `${(s.intensity - 1) / 2 * 100}%`);
     $('card-transparency-value').textContent = `${s.cardTransparency}%`;
     $('card-text').value = s.cardText;
+    document.querySelectorAll('[data-widget-style]').forEach(b => { b.classList.toggle('active', b.dataset.widgetStyle === s.widgetStyle); b.setAttribute('aria-pressed', String(b.dataset.widgetStyle === s.widgetStyle)); });
+    { const d = document.querySelector('.ws-dot[data-ws="card"]'); if (d) d.style.background = s.cardColor; }
     document.querySelectorAll('[data-card-text]').forEach(b => { b.classList.toggle('active', b.dataset.cardText === s.cardText); b.setAttribute('aria-pressed', String(b.dataset.cardText === s.cardText)); });
     const paper = proPaper()?.thumb || (s.wallpaper === 'custom' && s.photo ? s.photo : s.wallpaper === 'system' ? '' : wallpaperOf(s.wallpaper).thumb);
     document.querySelectorAll('.mat-photo').forEach(img => { if (paper) { if (img.getAttribute('src') !== paper) img.src = paper; img.hidden = false; } else img.hidden = true; img.classList.toggle('monochrome', s.wallpaper === 'mono'); });

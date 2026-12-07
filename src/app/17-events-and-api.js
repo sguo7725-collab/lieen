@@ -58,6 +58,7 @@
     if (b.dataset.density) { state.settings.density = b.dataset.density; save(); applySettings(); }
     if (b.dataset.wallpaper) { state.settings.wallpaper = b.dataset.wallpaper; state.settings.wallpaperPicked = true; save(); applySettings(); icons($('wallpaper-library')); }
     if (b.dataset.material) { state.settings.cardMaterial = b.dataset.material; save(); applyCardAppearance(); applySettings(); }
+    if (b.dataset.widgetStyle) { state.settings.widgetStyle = b.dataset.widgetStyle; save(); applySettings(); showToast('桌面小组件颜色已更新'); }
     if (b.dataset.cardText) { state.settings.cardText = b.dataset.cardText; save(); applyCardAppearance(); }
     if (b.dataset.cardColor) { state.settings.cardColor = b.dataset.cardColor; save(); applySettings(); }
     if (b.dataset.uiStyle) {

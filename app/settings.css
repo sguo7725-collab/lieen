@@ -648,3 +648,11 @@ body.adding .icp-footer{display:none}
 @media (min-width:761px){
   html.tablet-ui body:not(.lock-mode) .navigation{background:color-mix(in srgb,var(--surface,#f5f5f7) 64%,transparent)!important;-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(30px) saturate(1.3)}
 }
+
+/* 1.25 桌面小组件颜色 */
+.widget-styles button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ws-dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.ws-dot[data-ws=dark]{background:linear-gradient(135deg,#3a3a3d,#0a0a0b)}
+.ws-dot[data-ws=light]{background:#f5f5f7}
+.ws-dot[data-ws=clear]{background:repeating-conic-gradient(#d8d8dc 0 25%,#fff 0 50%) 0 0/6px 6px}
+.widget-styles button{flex:1;font-size:13px;padding-left:4px;padding-right:4px;white-space:nowrap}

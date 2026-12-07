@@ -76,6 +76,7 @@
     if (!['frosted', 'glass', 'flat'].includes(s.cardMaterial)) s.cardMaterial = defaults.cardMaterial;
     if (typeof s.cardColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(s.cardColor)) s.cardColor = defaults.cardColor;
     if (!['auto', 'light', 'dark'].includes(s.cardText)) s.cardText = 'auto';
+    if (!['card', 'dark', 'light', 'clear'].includes(s.widgetStyle)) s.widgetStyle = 'card';
     s.cardTransparency = Math.min(90, Math.max(0, Number(s.cardTransparency) || 0));
     ['palette2', 'motion', 'autoArchive', 'lockNotify', 'lockScreen', 'lockPrivacy', 'installDismissed', 'androidSetupSeen', 'iosSetupSeen', 'tipsSeen', 'wallpaperPicked', 'remindRing'].forEach(k => { s[k] = !!s[k]; });
     return s;

@@ -61,7 +61,7 @@
   const CUTE = ['kai', 'round', 'kuaile', 'huangyou', 'shouxie'];
   function ensureCuteFonts() { if (document.getElementById('cute-fonts')) return; const l = document.createElement('link'); l.id = 'cute-fonts'; l.rel = 'stylesheet'; l.href = 'fonts-cute.css'; document.head.append(l); }
   const TEXT_SIZES = [['小', .9], ['标准', 1], ['大', 1.12], ['特大', 1.26]];
-  const defaults = { font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
+  const defaults = { widgetStyle: 'card', font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
   const examples = () => [
     { id: 'seed-1', title: '把锁屏待办的想法做出来', group: 'work', pinned: true },
     { id: 'seed-2', title: '整理今天的拍摄素材', group: 'work' },
@@ -197,6 +197,7 @@
     if (!['frosted', 'glass', 'flat'].includes(s.cardMaterial)) s.cardMaterial = defaults.cardMaterial;
     if (typeof s.cardColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(s.cardColor)) s.cardColor = defaults.cardColor;
     if (!['auto', 'light', 'dark'].includes(s.cardText)) s.cardText = 'auto';
+    if (!['card', 'dark', 'light', 'clear'].includes(s.widgetStyle)) s.widgetStyle = 'card';
     s.cardTransparency = Math.min(90, Math.max(0, Number(s.cardTransparency) || 0));
     ['palette2', 'motion', 'autoArchive', 'lockNotify', 'lockScreen', 'lockPrivacy', 'installDismissed', 'androidSetupSeen', 'iosSetupSeen', 'tipsSeen', 'wallpaperPicked', 'remindRing'].forEach(k => { s[k] = !!s[k]; });
     return s;
@@ -997,6 +998,8 @@
     $('intensity').style.setProperty('--fill', `${(s.intensity - 1) / 2 * 100}%`);
     $('card-transparency-value').textContent = `${s.cardTransparency}%`;
     $('card-text').value = s.cardText;
+    document.querySelectorAll('[data-widget-style]').forEach(b => { b.classList.toggle('active', b.dataset.widgetStyle === s.widgetStyle); b.setAttribute('aria-pressed', String(b.dataset.widgetStyle === s.widgetStyle)); });
+    { const d = document.querySelector('.ws-dot[data-ws="card"]'); if (d) d.style.background = s.cardColor; }
     document.querySelectorAll('[data-card-text]').forEach(b => { b.classList.toggle('active', b.dataset.cardText === s.cardText); b.setAttribute('aria-pressed', String(b.dataset.cardText === s.cardText)); });
     const paper = proPaper()?.thumb || (s.wallpaper === 'custom' && s.photo ? s.photo : s.wallpaper === 'system' ? '' : wallpaperOf(s.wallpaper).thumb);
     document.querySelectorAll('.mat-photo').forEach(img => { if (paper) { if (img.getAttribute('src') !== paper) img.src = paper; img.hidden = false; } else img.hidden = true; img.classList.toggle('monochrome', s.wallpaper === 'mono'); });
@@ -1156,7 +1159,7 @@
   function renderAndroidLock() {
     if (!ANDROID) return;
     const p = androidPermissions();
-    $('android-lock-settings').hidden = false;
+    $('android-lock-settings').hidden = false; { const w = $('widget-style-fieldset'); if (w) w.hidden = false; }
     $('lockscreen-toggle').checked = !!state.settings.lockScreen;
     $('lockscreen-status').textContent = !state.settings.lockScreen ? '开启后，熄屏再亮屏会先显示碎碎清单的锁屏：壁纸、时钟和待办，点圆圈完成，上滑进入手机。'
       : p.overlay && p.notifications ? '已开启。熄屏后再亮屏试试；若没出现，点“检查锁屏权限”，按品牌打开“锁屏显示”和“后台弹出界面”。'
@@ -2142,6 +2145,7 @@
     if (b.dataset.density) { state.settings.density = b.dataset.density; save(); applySettings(); }
     if (b.dataset.wallpaper) { state.settings.wallpaper = b.dataset.wallpaper; state.settings.wallpaperPicked = true; save(); applySettings(); icons($('wallpaper-library')); }
     if (b.dataset.material) { state.settings.cardMaterial = b.dataset.material; save(); applyCardAppearance(); applySettings(); }
+    if (b.dataset.widgetStyle) { state.settings.widgetStyle = b.dataset.widgetStyle; save(); applySettings(); showToast('桌面小组件颜色已更新'); }
     if (b.dataset.cardText) { state.settings.cardText = b.dataset.cardText; save(); applyCardAppearance(); }
     if (b.dataset.cardColor) { state.settings.cardColor = b.dataset.cardColor; save(); applySettings(); }
     if (b.dataset.uiStyle) {
