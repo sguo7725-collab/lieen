@@ -354,7 +354,7 @@
     } else if (st === 'waiting' && o && o.channel === 'afdian') {
       body = `<div class="pro-pay-wait"><span class="pro-spin" aria-hidden="true"></span>
         <p><b>在爱发电付款后自动开通</b>${o.plan === 'month' ? '月付' : '永久版'} · ${yuan(o.amount || cfg.price)}</p></div>
-        <p class="pro-pay-fine">爱发电会先让你登录：点「手机/邮箱快速登录」，输手机验证码就行，第一次自动注册。付款完成后回到这里，几秒内就会开通，不用填任何东西。</p>${note}
+        <p class="pro-pay-fine">「赞助期限」保持 1 个月即可。付款完成后回到这里，几秒内就会开通，不用填任何东西。</p>${note}
         ${o.payUrl ? `<a class="pro-pay-main" id="pro-afdian-open" href="${esc(o.payUrl)}" target="_blank" rel="noopener">打开爱发电付款</a>` : ''}
         <div class="pro-pay-row"><button type="button" class="pro-pay-second" id="pro-refresh">我已付款，刷新</button><button type="button" class="pro-pay-second" id="pro-afdian-have">填写爱发电订单号</button></div>
         <button type="button" class="pro-pay-link" id="pro-afdian-back">换一种开通方式</button>${contact}`;
@@ -391,7 +391,7 @@
         : mode === 'afdian' && cfg.pay.afdianUrl ? `<a class="pro-pay-main" id="pro-go-afdian" href="${esc(cfg.pay.afdianUrl)}" target="_blank" rel="noopener">前往爱发电付款 · ${yuan(cfg.price)}</a><button type="button" class="pro-pay-link" id="pro-afdian-have">已在爱发电付款？填写订单号</button>` : '';
       body = `${price}${main}${redeemForm}${note}
         <button type="button" class="pro-pay-link" id="pro-manual">已经付过钱但没开通？</button>
-        <p class="pro-pay-fine">${mode === 'qr' ? '扫码付款经人工核对后开通，通常需要几分钟' : auto ? '爱发电付款前要登录：点「手机/邮箱快速登录」，输验证码即可，第一次自动注册 · 付款后回到 App 自动开通' : mode === 'afdian' ? '爱发电付款后填写订单号，立即开通' : '兑换码由官方渠道发放'} · ${cfg.maxDevices > 1 ? `每个兑换码可用于 ${cfg.maxDevices} 台设备` : '每个兑换码开通一台设备'}</p>${contact}`;
+        <p class="pro-pay-fine">${mode === 'qr' ? '扫码付款经人工核对后开通，通常需要几分钟' : auto ? '在爱发电用支付宝或微信付款，不用注册 · 付款后回到 App 自动开通' : mode === 'afdian' ? '爱发电付款后填写订单号，立即开通' : '兑换码由官方渠道发放'} · ${cfg.maxDevices > 1 ? `每个兑换码可用于 ${cfg.maxDevices} 台设备` : '每个兑换码开通一台设备'}</p>${contact}`;
     }
     const sim = ''; // the checkout looks the same in every build: no preview controls
     el.innerHTML = `<div class="pro-pay-card" tabindex="-1">${head}${body}${sim}</div>`;
