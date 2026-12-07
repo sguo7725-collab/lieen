@@ -363,6 +363,16 @@ async function publicApi(req, res, url) {
     const payUrl = await afdianPayUrl(plan === 'month' ? s.afdianMonthUrl : (s.afdianUrl || s.afdianPlanId), order.id);
     return out(200, { id: order.id, amount: order.amount, status: 'waiting', plan, channel: 'afdian', payUrl });
   }
+  if (p === '/api/orders/manual') { // 「已经付过钱但没开通」: the buyer tells us how they paid; it waits in 待确认 like a QR order, whatever the current pay mode
+    const s = shop(); if (s.payMode === 'off') return err('closed');
+    if (limited('manual:' + device, 3, 60 * 60e3) || limited('manual-ip:' + ip, 20, 60 * 60e3)) return err('rate');
+    const note = cleanText(b.note, 60); if (note.length < 2) return err('bad-request');
+    const plan = b.plan === 'month' && s.monthPrice > 0 ? 'month' : 'life', amount = plan === 'month' ? s.monthPrice : s.price;
+    const order = { id: newOrderId(), channel: 'qr', amount, plan, status: 'pending', device, platform, created_at: now() };
+    q('INSERT INTO orders(id, channel, amount, status, device, platform, created_at, payer_note, plan, model, claimed_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(order.id, 'qr', amount, 'pending', device, platform, order.created_at, '补登：' + note, plan, model, order.created_at);
+    audit('order.manual', { order: order.id, platform });
+    return out(200, { id: order.id, amount, status: 'pending', plan });
+  }
   if (p === '/api/orders') { // 扫码付款: an order number to write in the payment note; you confirm it in the admin page
     const s = shop(); if (s.payMode !== 'qr') return err('closed');
     if (limited('order:' + device, 6, 60 * 60e3) || limited('order-ip:' + ip, 60, 60 * 60e3)) return err('rate');

@@ -1096,3 +1096,7 @@ a.pro-pay-main{text-decoration:none}
 .pro-plan{background:#fff}
 .pro-plan.on{background:#f4f4f6}
 body.pro-paying .icp-footer{display:none}
+/* 1.25 付过钱但没开通 */
+.pro-pay-manual{display:flex;flex-direction:column;gap:12px;margin:6px 0 4px}
+.pro-pay-manual .pro-pay-row button.on{box-shadow:inset 0 0 0 2px var(--accent);font-weight:650}
+.pro-pay-manual input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--white,#fff);font:inherit;color:inherit}

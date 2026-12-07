@@ -141,6 +141,7 @@
   function simCall(path, body = {}) {
     const wait = ms => new Promise(r => setTimeout(r, ms)), no = (code, message) => Promise.reject(Object.assign(new Error(message), { code }));
     if (path === '/api/config') return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
+    if (path === '/api/orders/manual') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: 'pending', plan: body.plan === 'month' ? 'month' : 'life' }));
     if (path === '/api/orders') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: simMode === 'afdian' ? 'waiting' : 'pending', plan: body.plan === 'month' ? 'month' : 'life', ...(simMode === 'afdian' ? { channel: 'afdian', payUrl: '' } : {}) }));
     if (/^\/api\/orders\/.+\/status$/.test(path)) return wait(300).then(() => (simPaidAt && Date.now() - simPaidAt > 4000 ? { status: 'paid', licence: 'preview', code: simCode() } : { status: 'pending' }));
     if (path === '/api/redeem') return wait(700).then(() => (codeOk(body.code) ? { licence: 'preview', code: `SUISUI-${normCode(body.code).match(/.{4}/g).join('-')}` } : no('bad', '兑换码不存在。请检查是否输入有误。')));
@@ -321,7 +322,7 @@
       return;
     }
     const st = payStep, cfg = shop, o = info().order;
-    const titles = { start: '开通 Pro', qr: '扫码付款', waiting: o?.channel === 'afdian' ? '等待付款' : '等待确认', afdian: '填写爱发电订单号', working: '开通 Pro', done: 'Pro 已开通' };
+    const titles = { start: '开通 Pro', qr: '扫码付款', waiting: o?.channel === 'afdian' ? '等待付款' : '等待确认', afdian: '填写爱发电订单号', manual: '付过钱但没开通', working: '开通 Pro', done: 'Pro 已开通' };
     const head = `<span class="pro-pay-grab" aria-hidden="true"></span><header class="pro-pay-head"><h2 id="pro-pay-title">${titles[st] || '开通 Pro'}</h2>${st === 'working' ? '' : '<button type="button" class="pro-pay-x" id="pro-pay-close" aria-label="关闭">' + icon('x') + '</button>'}</header>`;
     const note = payNote ? `<p class="pro-pay-note${payNoteBad ? ' is-error' : ''}" role="alert">${esc(payNote)}</p>` : '';
     const contact = cfg?.contact ? `<p class="pro-pay-fine">遇到问题请联系：${esc(cfg.contact)}</p>` : '';
@@ -364,6 +365,16 @@
         <p class="pro-pay-fine">${rejected ? `如果你已经付款，请联系我们并提供订单号${cfg.contact ? `：${esc(cfg.contact)}` : '。'}` : '我们核对到账后会立即为你开通，通常需要几分钟。可以先关闭此页面，开通后自动生效。'}</p>${note}
         <div class="pro-pay-row"><button type="button" class="pro-pay-second" id="pro-refresh">刷新状态</button><button type="button" class="pro-pay-second" id="pro-show-qr">查看付款码</button></div>
         <button type="button" class="pro-pay-link" id="pro-use-code">有兑换码？改用兑换码</button>${contact}`;
+    } else if (st === 'manual') {
+      const m = cfg.monthPrice > 0;
+      body = `<p class="pro-pay-lead">付了钱却没开通？告诉我们你是怎么付的，核对到账后会马上为这台手机开通，不用再付一次。</p>
+        <form class="pro-pay-manual" id="pro-manual-form">
+          ${m ? `<div class="pro-plans" role="radiogroup" aria-label="付的是哪一种"><button type="button" role="radio" class="pro-plan${payPlan === 'month' ? ' on' : ''}" data-mplan="month" aria-checked="${payPlan === 'month'}"><b>月付</b><span>${yuan(cfg.monthPrice)}</span></button><button type="button" role="radio" class="pro-plan${payPlan !== 'month' ? ' on' : ''}" data-mplan="life" aria-checked="${payPlan !== 'month'}"><b>永久</b><span>${yuan(cfg.price)}</span></button></div>` : ''}
+          <div class="pro-pay-row"><button type="button" class="pro-pay-second on" data-mway="支付宝" aria-pressed="true">支付宝</button><button type="button" class="pro-pay-second" data-mway="微信" aria-pressed="false">微信</button><button type="button" class="pro-pay-second" data-mway="爱发电" aria-pressed="false">爱发电</button></div>
+          <input id="pro-manual-note" maxlength="40" autocomplete="off" placeholder="付款人名字，或付款时间（如 12月7日 15:20）" aria-label="付款人名字或付款时间">
+          <button type="submit" class="pro-pay-main">提交，等待开通</button>
+        </form>${note}
+        <button type="button" class="pro-pay-link" id="pro-manual-back">返回</button>${contact}`;
     } else if (st === 'afdian') {
       body = `<p class="pro-pay-lead">在爱发电完成付款后，打开订单详情，复制「订单号」粘贴到这里。</p>
         <form class="pro-pay-redeem is-trade" id="pro-afdian-form"><input id="pro-afdian-no" inputmode="numeric" autocomplete="off" placeholder="爱发电订单号" aria-label="爱发电订单号"><button type="button" class="pro-pay-paste" id="pro-afdian-paste">粘贴</button><button type="submit">验证</button></form>${note}
@@ -379,6 +390,7 @@
         : auto ? `<button type="button" class="pro-pay-main" id="pro-start-afdian">去爱发电付款 · ${yuan(amount)}${plan === 'month' ? ' / 30 天' : ''}</button>`
         : mode === 'afdian' && cfg.pay.afdianUrl ? `<a class="pro-pay-main" id="pro-go-afdian" href="${esc(cfg.pay.afdianUrl)}" target="_blank" rel="noopener">前往爱发电付款 · ${yuan(cfg.price)}</a><button type="button" class="pro-pay-link" id="pro-afdian-have">已在爱发电付款？填写订单号</button>` : '';
       body = `${price}${main}${redeemForm}${note}
+        <button type="button" class="pro-pay-link" id="pro-manual">已经付过钱但没开通？</button>
         <p class="pro-pay-fine">${mode === 'qr' ? '扫码付款经人工核对后开通，通常需要几分钟' : auto ? '付款后回到 App 自动开通' : mode === 'afdian' ? '爱发电付款后填写订单号，立即开通' : '兑换码由官方渠道发放'} · ${cfg.maxDevices > 1 ? `每个兑换码可用于 ${cfg.maxDevices} 台设备` : '每个兑换码开通一台设备'}</p>${contact}`;
     }
     const sim = ''; // the checkout looks the same in every build: no preview controls
@@ -388,6 +400,19 @@
     const bad = (e, keep) => { payNote = e.message; payNoteBad = true; payStep = keep; renderLive(el); };
     $('pro-pay-close')?.addEventListener('click', closePay);
     $('pro-pay-retry')?.addEventListener('click', () => { payNote = ''; shop = null; renderLive(el); loadShop().then(() => renderLive(el), e => bad(e, 'start')); });
+    $('pro-manual')?.addEventListener('click', () => { payStep = 'manual'; payNote = ''; renderLive(el); });
+    $('pro-manual-back')?.addEventListener('click', () => { payStep = 'start'; payNote = ''; renderLive(el); });
+    el.querySelectorAll('[data-mplan]').forEach(b => b.addEventListener('click', () => { payPlan = b.dataset.mplan; el.querySelectorAll('[data-mplan]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); }));
+    el.querySelectorAll('[data-mway]').forEach(b => b.addEventListener('click', () => el.querySelectorAll('[data-mway]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); })));
+    $('pro-manual-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const who = $('pro-manual-note').value.trim(), way = el.querySelector('[data-mway].on')?.dataset.mway || '支付宝';
+      if (who.length < 2) { payNote = '写一下付款人名字或付款时间，方便我们在账单里找到这笔钱。'; payNoteBad = true; return renderLive(el); }
+      const plan = cfg.monthPrice > 0 && payPlan === 'month' ? 'month' : 'life';
+      payStep = 'working'; payWorking = '正在提交…'; payNote = ''; renderLive(el);
+      try { const r = await shopCall('/api/orders/manual', { plan, note: `${way} · ${who}` }); info().order = { id: r.id, amount: r.amount, plan: r.plan || plan, channel: 'qr', at: Date.now() }; persist(); payStep = 'waiting'; payNote = '已提交，核对到账后自动开通，不用再付款。'; payNoteBad = false; renderLive(el); }
+      catch (err) { bad(err, 'manual'); }
+    });
     $('pro-start-qr')?.addEventListener('click', async () => {
       payStep = 'working'; payWorking = '正在生成订单…'; payNote = ''; renderLive(el);
       try { const r = await shopCall('/api/orders', { plan: payPlan }); info().order = { id: r.id, amount: r.amount, plan: r.plan || 'life', at: Date.now() }; persist(); payStep = 'qr'; renderLive(el); } catch (e) { bad(e, 'start'); }
