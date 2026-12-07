@@ -266,6 +266,7 @@
       if (el instanceof RadioNodeList) { [...el].forEach(r => { r.checked = r.value === v; }); continue; }
       el.value = ['price', 'listPrice', 'monthPrice'].includes(k) ? (v / 100).toFixed(2).replace(/\.00$/, '') : v; }
     $('qr-img').src = s.hasQr ? `../api/qr?t=${Date.now()}` : ''; $('qr-empty').hidden = !!s.hasQr; $('qr-remove').hidden = !s.hasQr;
+    $('qr-img-month').src = s.hasQrMonth ? `../api/qr?plan=month&t=${Date.now()}` : ''; $('qr-empty-month').hidden = !!s.hasQrMonth; $('qr-remove-month').hidden = !s.hasQrMonth;
     $('webhook-url').textContent = cfg.webhook;
     $('app-config').textContent = `/* 碎碎清单 Pro：正式版设置（由管理后台生成） */\nwindow.SUISUI_PRO_CONFIG = window.SUISUI_PRO_CONFIG || {\n  freeForTesters: false,\n  server: ${JSON.stringify(cfg.server)},\n  publicKey: ${JSON.stringify(cfg.publicKey)}\n};\n`;
     $('audit').innerHTML = log.slice(0, 60).map(x => `<li><time>${when(x.at)}</time><span>${describe(x.action, x.detail)}</span></li>`).join('') || '<li class="empty">没有记录</li>';
@@ -280,6 +281,12 @@
     if (file.size > 2 * 1024 * 1024) return toast('图片太大，请小于 2MB');
     try { await post('/qr', file); toast('收款码已上传'); loadSettings(); } catch (err) { toast(err.message); } e.target.value = '';
   });
+  $('qr-file-month').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    if (file.size > 2 * 1024 * 1024) return toast('图片太大，请小于 2MB');
+    try { await post('/qr?plan=month', file); toast('月付收款码已上传'); loadSettings(); } catch (err) { toast(err.message); } e.target.value = '';
+  });
+  $('qr-remove-month').addEventListener('click', async () => { if (!(await confirmBox('移除月付收款码？App 会暂停卖月付，只卖永久版。', '移除'))) return; await api('/qr?plan=month', { method: 'DELETE' }); loadSettings(); });
   $('qr-remove').addEventListener('click', async () => { if (!(await confirmBox('移除收款码？App 的扫码付款页会显示"暂时不能扫码付款"。', '移除'))) return; await api('/qr', { method: 'DELETE' }); loadSettings(); });
   $('afdian-test').addEventListener('click', async () => { $('afdian-result').textContent = '正在连接…'; try { const r = await post('/afdian/test'); $('afdian-result').textContent = r.ok ? '✓ 连接成功' : `没连上：${r.detail}`; } catch (err) { $('afdian-result').textContent = err.message; } });
   $('copy-config').addEventListener('click', () => copy($('app-config').textContent, '已复制，粘贴到 app/pro-config.js'));

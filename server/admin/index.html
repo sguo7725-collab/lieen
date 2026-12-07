@@ -113,10 +113,14 @@
             <label class="mode"><input type="radio" name="payMode" value="off"><span><b>只用兑换码</b><small>App 里只显示兑换码入口，码由你在别处卖或送。</small></span></label>
           </div>
           <div class="mode-qr">
-            <div class="qr-box"><img id="qr-img" alt="收款码"><span id="qr-empty">还没上传收款码</span></div>
+            <div class="qr-box"><img id="qr-img" alt="永久版收款码"><span id="qr-empty">还没上传永久版收款码</span><small class="qr-cap">永久版（售价那个金额）</small></div>
+            <div class="qr-box"><img id="qr-img-month" alt="月付收款码"><span id="qr-empty-month">还没上传月付收款码</span><small class="qr-cap">月付（月度会员金额）</small></div>
             <div class="qr-side">
-              <label class="btn file">上传收款码图片<input id="qr-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
-              <button class="btn ghost" type="button" id="qr-remove">移除</button>
+              <label class="btn file">上传永久版收款码<input id="qr-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+              <button class="btn ghost" type="button" id="qr-remove">移除永久版码</button>
+              <label class="btn file">上传月付收款码<input id="qr-file-month" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+              <button class="btn ghost" type="button" id="qr-remove-month">移除月付码</button>
+              <small class="muted">建议用支付宝「收钱码 → 设置金额」生成定额码，买家扫码不用填金额。没有月付码时 App 只卖永久版。</small>
               <label>收款码说明<input name="qrLabel" maxlength="40" placeholder="微信或支付宝扫码"></label>
               <label>付款提示<input name="instructions" maxlength="200"></label>
             </div>

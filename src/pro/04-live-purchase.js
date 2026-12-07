@@ -29,7 +29,7 @@
   const simCode = () => `SUISUI-${randAbc(4)}-${randAbc(4)}-${randAbc(4)}`;
   function simCall(path, body = {}) {
     const wait = ms => new Promise(r => setTimeout(r, ms)), no = (code, message) => Promise.reject(Object.assign(new Error(message), { code }));
-    if (path === '/api/config') return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
+    if (path.startsWith('/api/config')) return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
     if (path === '/api/orders/manual') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: 'pending', plan: body.plan === 'month' ? 'month' : 'life' }));
     if (path === '/api/orders') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: simMode === 'afdian' ? 'waiting' : 'pending', plan: body.plan === 'month' ? 'month' : 'life', ...(simMode === 'afdian' ? { channel: 'afdian', payUrl: '' } : {}) }));
     if (/^\/api\/orders\/.+\/status$/.test(path)) return wait(300).then(() => (simPaidAt && Date.now() - simPaidAt > 4000 ? { status: 'paid', licence: 'preview', code: simCode() } : { status: 'pending' }));
@@ -71,7 +71,7 @@
     buy();
   }
   let shop = null, shopAt = 0;
-  async function loadShop() { if (!shop || Date.now() - shopAt > 3e5) { shop = await shopCall('/api/config'); shopAt = Date.now(); } return shop; }
+  async function loadShop() { if (!shop || Date.now() - shopAt > 3e5) { shop = await shopCall('/api/config?qr=plans'); shopAt = Date.now(); } return shop; }
   const yuan = fen => `¥${(fen / 100).toFixed(fen % 100 ? 2 : 0)}`;
   const priceText = () => (LIVE && shop ? yuan(shop.price) : PRICE);
   const listText = () => (LIVE && shop ? (shop.listPrice > shop.price ? yuan(shop.listPrice) : '') : LIST_PRICE);

@@ -140,7 +140,7 @@
   const simCode = () => `SUISUI-${randAbc(4)}-${randAbc(4)}-${randAbc(4)}`;
   function simCall(path, body = {}) {
     const wait = ms => new Promise(r => setTimeout(r, ms)), no = (code, message) => Promise.reject(Object.assign(new Error(message), { code }));
-    if (path === '/api/config') return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
+    if (path.startsWith('/api/config')) return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
     if (path === '/api/orders/manual') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: 'pending', plan: body.plan === 'month' ? 'month' : 'life' }));
     if (path === '/api/orders') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: simMode === 'afdian' ? 'waiting' : 'pending', plan: body.plan === 'month' ? 'month' : 'life', ...(simMode === 'afdian' ? { channel: 'afdian', payUrl: '' } : {}) }));
     if (/^\/api\/orders\/.+\/status$/.test(path)) return wait(300).then(() => (simPaidAt && Date.now() - simPaidAt > 4000 ? { status: 'paid', licence: 'preview', code: simCode() } : { status: 'pending' }));
@@ -182,7 +182,7 @@
     buy();
   }
   let shop = null, shopAt = 0;
-  async function loadShop() { if (!shop || Date.now() - shopAt > 3e5) { shop = await shopCall('/api/config'); shopAt = Date.now(); } return shop; }
+  async function loadShop() { if (!shop || Date.now() - shopAt > 3e5) { shop = await shopCall('/api/config?qr=plans'); shopAt = Date.now(); } return shop; }
   const yuan = fen => `¥${(fen / 100).toFixed(fen % 100 ? 2 : 0)}`;
   const priceText = () => (LIVE && shop ? yuan(shop.price) : PRICE);
   const listText = () => (LIVE && shop ? (shop.listPrice > shop.price ? yuan(shop.listPrice) : '') : LIST_PRICE);
@@ -341,7 +341,7 @@
     } else if (!cfg) {
       body = payNote ? `${note}<button type="button" class="pro-pay-main" id="pro-pay-retry">重新加载</button>${redeemForm}` : `<div class="pro-pay-working" role="status"><span class="pro-spin" aria-hidden="true"></span><p>正在读取价格…</p></div>`;
     } else if (st === 'qr' && o) {
-      body = `<figure class="pro-qr">${cfg.pay.hasQr ? `<img id="pro-qr-img" src="${LIVE ? `${SERVER}/api/qr` : simQr()}" alt="付款二维码" crossorigin="anonymous">` : '<span>暂时不能扫码付款</span>'}<figcaption>${esc(cfg.pay.qrLabel || '微信或支付宝扫码')}</figcaption></figure>
+      body = `<figure class="pro-qr">${cfg.pay.hasQr ? `<img id="pro-qr-img" src="${LIVE ? `${SERVER}/api/qr${o.plan === 'month' ? '?plan=month' : ''}` : simQr()}" alt="付款二维码" crossorigin="anonymous">` : '<span>暂时不能扫码付款</span>'}<figcaption>${esc(cfg.pay.qrLabel || '微信或支付宝扫码')}</figcaption></figure>
         ${cfg.pay.hasQr ? '<button type="button" class="pro-pay-second" id="pro-qr-save">保存二维码到相册</button>' : ''}
         <ol class="pro-pay-howto">
           <li><span>${esc(/支付宝/.test(cfg.pay.qrLabel || '') && !/微信/.test(cfg.pay.qrLabel || '') ? '打开支付宝「扫一扫」，从相册选取这张二维码。' : /微信/.test(cfg.pay.qrLabel || '') && !/支付宝/.test(cfg.pay.qrLabel || '') ? '打开微信「扫一扫」，从相册选取这张二维码。' : '打开微信或支付宝「扫一扫」，从相册选取这张二维码。')}</span></li>

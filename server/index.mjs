@@ -322,14 +322,17 @@ async function publicApi(req, res, url) {
   const err = (error, extra) => out(error === 'rate' ? 429 : 400, { error, message: ERR_TEXT[error] || error, ...extra });
   if (p === '/api/health') return out(200, { ok: true, version: VERSION });
   if (p === '/api/config' && req.method === 'GET') {
-    const s = shop();
-    return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact, monthPrice: s.monthPrice, monthDays: MONTH_DAYS,
+    const s = shop(), qrMonth = fs.existsSync(path.join(DATA, 'pay-qr-month'));
+    // 扫码付款的月付要有一张 6.9 的定额码；旧版 App 只会显示一张码，所以只对会按方案取码的新版 App（?qr=plans）开放月付
+    const monthPrice = s.payMode === 'qr' && !(qrMonth && url.searchParams.get('qr') === 'plans') ? 0 : s.monthPrice;
+    return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact, monthPrice, monthDays: MONTH_DAYS,
       pay: { mode: s.payMode, qrLabel: s.qrLabel, instructions: s.instructions, hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), afdianUrl: s.afdianUrl,
         afdianAuto: !!(s.afdianUserId && s.afdianToken && lifePlanId(s)), afdianMonth: !!monthPlanId(s) } });
   }
   if (p === '/api/qr' && req.method === 'GET') {
-    const f = path.join(DATA, 'pay-qr'); if (!fs.existsSync(f)) return out(404, { error: 'none' });
-    return send(res, 200, fs.readFileSync(f), getSetting('qr.type', 'image/png'), { ...PUBLIC_CORS, 'Cache-Control': 'public, max-age=300' });
+    const month = url.searchParams.get('plan') === 'month';
+    const f = path.join(DATA, month ? 'pay-qr-month' : 'pay-qr'); if (!fs.existsSync(f)) return out(404, { error: 'none' });
+    return send(res, 200, fs.readFileSync(f), getSetting(month ? 'qr.type.month' : 'qr.type', 'image/png'), { ...PUBLIC_CORS, 'Cache-Control': 'public, max-age=300' });
   }
   if (req.method !== 'POST') return out(404, { error: 'not-found' });
   const b = await json(req), device = cleanDevice(b.device), platform = cleanText(b.platform, 12), version = cleanText(b.version, 24), model = cleanText(b.model, 40);
@@ -544,7 +547,7 @@ async function adminApi(req, res, url) {
   m = /^\/activations\/([\w-]+)\/revoke$/.exec(p);
   if (m && req.method === 'POST') { q('UPDATE activations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(now(), m[1]); audit('unlock.revoke', m[1]); return ok(res, { ok: true }); }
 
-  if (p === '/settings' && req.method === 'GET') { const s = shop(); return ok(res, { ...s, afdianToken: s.afdianToken ? '••••••' : '', hasQr: fs.existsSync(path.join(DATA, 'pay-qr')) }); }
+  if (p === '/settings' && req.method === 'GET') { const s = shop(); return ok(res, { ...s, afdianToken: s.afdianToken ? '••••••' : '', hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), hasQrMonth: fs.existsSync(path.join(DATA, 'pay-qr-month')) }); }
   if (p === '/settings' && req.method === 'PUT') {
     const b = await json(req);
     for (const [k, d] of Object.entries(DEFAULTS)) {
@@ -561,9 +564,10 @@ async function adminApi(req, res, url) {
   }
   if (p === '/qr' && req.method === 'POST') {
     const type = String(req.headers['content-type'] || ''); if (!/^image\/(png|jpeg|webp)$/.test(type)) return fail(res, 400, 'type', { message: '只支持 PNG / JPG / WebP' });
-    const buf = await readBody(req, 2 * 1024 * 1024); fs.writeFileSync(path.join(DATA, 'pay-qr'), buf); setSetting('qr.type', type); audit('qr.upload', `${buf.length} bytes`); return ok(res, { ok: true });
+    const month = url.searchParams.get('plan') === 'month';
+    const buf = await readBody(req, 2 * 1024 * 1024); fs.writeFileSync(path.join(DATA, month ? 'pay-qr-month' : 'pay-qr'), buf); setSetting(month ? 'qr.type.month' : 'qr.type', type); audit('qr.upload', `${month ? '月付 ' : ''}${buf.length} bytes`); return ok(res, { ok: true });
   }
-  if (p === '/qr' && req.method === 'DELETE') { fs.rmSync(path.join(DATA, 'pay-qr'), { force: true }); audit('qr.remove'); return ok(res, { ok: true }); }
+  if (p === '/qr' && req.method === 'DELETE') { const month = url.searchParams.get('plan') === 'month'; fs.rmSync(path.join(DATA, month ? 'pay-qr-month' : 'pay-qr'), { force: true }); audit('qr.remove', month ? '月付' : ''); return ok(res, { ok: true }); }
   if (p === '/afdian/test' && req.method === 'POST') return ok(res, await afdianPing());
   if (p === '/app-config') {
     const base = shop().publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;

@@ -21,6 +21,8 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     await admin('/admin/api/settings', 'PUT', { payMode: 'qr', price: 2990, listPrice: 3990, contact: '测试联系人', maxDevices: 2 });
     const png = fs.readFileSync(path.join(__dirname, '..', 'app', 'icons', 'icon-192.png'));
     await fetch(SERVER + '/admin/api/qr', { method: 'POST', headers: { 'x-suisui-admin': '1', 'content-type': 'image/png', cookie }, body: png });
+    // 1.25: 月付 needs its own fixed-amount code; without it the app only sells 永久
+    await fetch(SERVER + '/admin/api/qr?plan=month', { method: 'POST', headers: { 'x-suisui-admin': '1', 'content-type': 'image/png', cookie }, body: png });
     const { publicKey } = await admin('/admin/api/app-config');
     const release = { freeForTesters: false, server: SERVER, publicKey };
 
