@@ -157,6 +157,7 @@ async function afdianPayUrl(link, orderId) {
     let sku = skuCache.get(id);
     if (!sku) { try { const j = await (await fetch(`${AFDIAN}/api/creator/get-plan-skus?plan_id=${id}&is_ext=`, { signal: AbortSignal.timeout(6000) })).json(); sku = j?.data?.list?.[0]?.id || j?.data?.list?.[0]?.sku_id || ''; if (sku) skuCache.set(id, sku); } catch {} }
     if (sku) return `${AFDIAN}/order/create?product_type=1&plan_id=${id}&sku=${encodeURIComponent(JSON.stringify([{ sku_id: sku, count: 1 }]))}&custom_order_id=${orderId}`;
+    return `${AFDIAN}/item/${id}`; // 商品的规格查不到时打开商品页本身（按方案打开商品会显示「页面不存在」）
   }
   return `${AFDIAN}/order/create?plan_id=${id}&product_type=0&custom_order_id=${orderId}`;
 }
