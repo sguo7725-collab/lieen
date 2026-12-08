@@ -93,17 +93,7 @@ let browser;
   await page.locator('#req-battery button').click();
   assert.equal(await page.evaluate(() => window.__native.battery), 1);
   assert.equal(await page.locator('#req-fullscreen').isVisible(), true);
-  // Home-screen card: one tap asks the launcher to add it; then the step shows it is done
-  assert.equal(await page.locator('#setup-widget').isVisible(), true);
-  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '添加到桌面');
-  await page.locator('[data-setup=widget]').click();
-  await page.evaluate(() => window.suisuiAndroidResume());
-  assert.equal(await page.locator('#setup-widget').evaluate(li => li.classList.contains('done')), true, 'card placed: step done');
-  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '已放好');
-  // a launcher without one-tap adding: the step explains how to add it by hand
-  await page.evaluate(() => { window.__native.widget = false; window.__native.pinnable = false; window.suisuiAndroidResume(); });
-  await page.locator('[data-setup=widget]').click();
-  assert.match(await page.locator('#setup-widget-copy').textContent(), /长按.*小组件/);
+  assert.equal(await page.locator('#setup-widget').count(), 0, 'the guide has no desktop-card item');
   await page.locator('#finish-android-setup').click();
 
   // A newer copy written elsewhere (lock view / lock-screen card) is never overwritten by this page's older copy.

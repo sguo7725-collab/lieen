@@ -119,7 +119,6 @@
     $('lockscreen-status').textContent = !state.settings.lockScreen ? '开启后，熄屏再亮屏会先显示碎碎清单的锁屏：壁纸、时钟和待办，点圆圈完成，上滑进入手机。'
       : p.overlay && p.notifications ? '已开启。熄屏后再亮屏试试；若没出现，点“检查锁屏权限”，按品牌打开“锁屏显示”和“后台弹出界面”。'
       : '还差权限：点“检查锁屏权限”，按提示打开。';
-    renderWidgetStep(p);
     renderSystemStep(p);
     renderPhoneStep(p);
     const stats = $('lock-stats');

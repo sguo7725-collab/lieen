@@ -49,11 +49,7 @@ let browser;
   await page.click('#opt-recents button');
   assert.equal(await page.locator('#opt-recents').evaluate(li => li.classList.contains('done')), true);
   // optional card on Xiaomi: manual steps, no pin call
-  assert.equal(await page.textContent('#setup-widget button'), '添加到桌面', 'one button that adds the card');
-  await page.click('#setup-widget button');
-  assert.equal((await page.evaluate(() => window.__native.opened)).includes('pin'), true, 'asks the launcher to add it');
-  await page.waitForTimeout(4300);
-  assert.match(await page.textContent('#setup-widget-copy'), /长按/, 'no dialog appeared: says how to add it by hand');
+  assert.equal(await page.locator('#setup-widget').count(), 0, 'no desktop-card item in the guide');
   // a step ticked by hand can be unticked
   await page.click('#opt-recents button');
   assert.equal(await page.locator('#opt-recents').evaluate(li => li.classList.contains('done')), false, '锁定后台 unticked');
