@@ -180,7 +180,15 @@ open class WebHostActivity : ComponentActivity() {
         }
     }
 
-    /** Leave the lock view: ask the system to dismiss the keyguard (PIN / fingerprint / face), then close. */
+    /**
+     * Leave the lock view: ask the system to dismiss the keyguard (PIN / fingerprint / face), then close.
+     * 1.26 (security): users found that a swipe sometimes opened the phone without fingerprint or password. Before,
+     * we only asked for verification when KeyguardManager.isKeyguardLocked was true, and some phones report false
+     * while our view covers the keyguard. Now a phone with a lock (PIN/password/pattern) always goes through the
+     * system verification, and the lock view only steps aside after it succeeds, or when the system itself says
+     * the phone is not locked (isDeviceLocked, which does not depend on what covers the keyguard).
+     */
+    private var dismissing = false
     protected fun leaveLock(openApp: Boolean) {
         val done = {
             if (openApp) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -189,13 +197,19 @@ open class WebHostActivity : ComponentActivity() {
             if (!moveTaskToBack(true)) finish()
         }
         val km = getSystemService(KeyguardManager::class.java)
-        if (km != null && km.isKeyguardLocked) {
-            km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() { done() }
-                override fun onDismissCancelled() { /* stay on the lock view */ }
-                override fun onDismissError() { if (!moveTaskToBack(true)) finish() }
-            })
-        } else done()
+        if (km == null || !km.isDeviceSecure) { done(); return } // no lock set on this phone: nothing to verify
+        if (dismissing) return
+        dismissing = true
+        km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() { dismissing = false; done() }
+            override fun onDismissCancelled() { dismissing = false /* stay on the lock view */ }
+            override fun onDismissError() {
+                dismissing = false
+                // The system could not show its verification. Only step aside if it confirms the phone is unlocked
+                // (e.g. within the phone's own "lock after N seconds" window); otherwise stay and let the user retry.
+                if (!km.isDeviceLocked) done()
+            }
+        })
     }
 
     /** Methods called from app.js. They run on a background thread; UI work is posted to the main thread. */
