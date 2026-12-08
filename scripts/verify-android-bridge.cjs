@@ -39,8 +39,7 @@ let browser;
 
   // First launch guides through the lock-screen permissions.
   await page.locator('#android-setup[open]').waitFor();
-  assert.match(await page.locator('#setup-system-chips').textContent(), /通知/);
-  assert.equal(await page.locator('#android-setup .setup-steps > li').count(), 2, 'two steps');
+  assert.equal(await page.locator('#req-notify').evaluate(li => li.classList.contains('done')), true);
   await page.locator('#finish-android-setup').click();
   const first = await page.evaluate(() => JSON.parse(window.__native.raw));
   assert.equal(first.settings.lockScreen, true, 'Lock view starts on in the Android app');
@@ -88,13 +87,12 @@ let browser;
   assert.equal(await page.evaluate(() => window.__native.permissionAsked), 1);
 
   // Lock-screen reliability: battery step, stats in settings.
-  assert.match(await page.locator('#lock-stats').textContent(), /最近 10 次熄屏，碎碎清单锁屏出现了 6 次.*第 1 步/);
+  assert.match(await page.locator('#lock-stats').textContent(), /最近 10 次熄屏，碎碎清单锁屏出现了 6 次/);
   await page.locator('#open-android-setup').click();
-  assert.equal(await page.locator('#setup-system').evaluate(li => li.classList.contains('done')), false);
-  await page.locator('[data-setup=system]').click(); // overlay first
-  await page.evaluate(() => window.suisuiAndroidResume()); await page.waitForTimeout(700); // then battery
+  assert.equal(await page.locator('#req-battery').evaluate(li => li.classList.contains('done')), false);
+  await page.locator('#req-battery button').click();
   assert.equal(await page.evaluate(() => window.__native.battery), 1);
-  assert.match(await page.locator('#setup-system-chips').textContent(), /全屏通知/);
+  assert.equal(await page.locator('#req-fullscreen').isVisible(), true);
   // Home-screen card: one tap asks the launcher to add it; then the step shows it is done
   assert.equal(await page.locator('#setup-widget').isVisible(), true);
   assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '放到桌面');

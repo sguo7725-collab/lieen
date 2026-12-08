@@ -1171,7 +1171,7 @@
     stats.hidden = !(state.settings.lockScreen && p.screenOffs > 0);
     if (!stats.hidden) {
       const missed = p.screenOffs - p.shown;
-      stats.textContent = `最近 ${p.screenOffs} 次熄屏，碎碎清单锁屏出现了 ${p.shown} 次。` + (missed > 0 ? (p.battery === false ? '有漏掉的：请在“检查锁屏权限”里做完第 1 步。' : '有漏掉的：请在“检查锁屏权限”里做完第 2 步，并锁定后台。') : '');
+      stats.textContent = `最近 ${p.screenOffs} 次熄屏，碎碎清单锁屏出现了 ${p.shown} 次。` + (missed > 0 ? (p.battery === false ? '有漏掉的：请在“检查锁屏权限”里把「必开」都开好。' : '有漏掉的：请在“检查锁屏权限”里打开「锁屏显示、后台弹出界面」，并在「选开」里锁定后台。') : '');
     }
   }
   /* The home-screen card: Android 8+ launchers can add it with their own 「添加」 dialog (SuiSuiWidget.requestPin);
@@ -1223,84 +1223,84 @@
   function checkLockKilled(p) {
     if (!state.settings.lockScreen || !p.killedAt || p.killedAt <= (state.settings.killSeenAt || 0)) return;
     state.settings.killSeenAt = p.killedAt;
-    state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), phone: false };
+    state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), recents: false };
     save();
     showToast('锁屏刚才被手机清掉过：按提示锁定后台就不会再这样', () => openAndroidSetup(), '去设置', 8000);
   }
-  /* 1.29: the guide was 8 rows and users got lost ("越变越多"). Now two steps:
-     1. 系统权限 — notifications, overlay, battery, full-screen; detected, one button walks through the missing ones.
-     2. 手机自带的限制 — the brand's 锁屏显示/后台弹出界面, 自启动 and 锁定后台; one button opens the pages in turn,
-        then becomes 「都设置好了」 (these switches can't be read reliably, so the user confirms).
-     The home-screen card is an optional line under them. */
-  const SYSTEM_ITEMS = [['notify', '通知', 'notifications'], ['overlay', '悬浮窗', 'overlay'], ['battery', '不限制电池', 'battery'], ['fullscreen', '全屏通知', 'fullScreen']];
-  const systemItems = p => SYSTEM_ITEMS.filter(([k]) => k !== 'fullscreen' || p.needsFullScreenSetting);
-  let systemChain = null; // items already opened in this walk-through
-  function renderSystemStep(p) {
-    const li = $('setup-system'); if (!li) return;
-    const items = systemItems(p), missing = items.filter(([, , f]) => p[f] === false);
-    $('setup-system-chips').innerHTML = items.map(([, label, f]) => `<span class="setup-chip${p[f] === false ? '' : ' ok'}">${p[f] === false ? '' : icon('check')}${label}</span>`).join('');
-    icons($('setup-system-chips'));
-    const done = !missing.length;
-    li.classList.toggle('done', done);
+  /* 1.31: the guide in two groups, each item with one plain line saying what it does.
+     必开 — without these the lock view doesn't appear: 通知, 悬浮窗, 不限制电池, 全屏通知 (Android 14+), and the
+            phone maker's 锁屏显示/后台弹出界面. 「一键依次开启」 walks through the ones still off.
+     选开 — steadier or handier: 自启动, 锁定后台, the home-screen card.
+     Switches the app can read tick by themselves; the maker's switches tick on Xiaomi (read) or after 「我已打开」. */
+  const REQ = [['notify', '通知', 'notifications'], ['overlay', '悬浮窗', 'overlay'], ['battery', '不限制电池', 'battery'], ['fullscreen', '全屏通知', 'fullScreen']];
+  const BRAND_COPY = {
+    xiaomi: '小米手机自己加的两个开关，不打开锁屏会被拦住。在打开的页面「其他权限」里，两项都选「允许」。',
+    vivo: 'vivo 手机自己加的两个开关，不打开锁屏会被拦住。在打开的页面里把两项都打开。',
+    oppo: 'OPPO/一加/真我 手机自己加的开关，不打开锁屏会被拦住。在打开的页面里打开「锁屏显示」和「悬浮窗/后台弹出」。',
+    huawei: '华为/荣耀 手机自己加的开关，不打开锁屏会被拦住。在打开的页面里打开「锁屏显示」和「后台弹窗」。',
+    '': '有的手机厂商会多加这两个开关，不打开锁屏会被拦住。打开的页面里有就都打开，没有就点「我已打开」。'
+  };
+  const confirmed = id => !!(state.settings.setupConfirmed || {})[id];
+  const confirmStep = id => { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), [id]: true }; save(); renderAndroidLock(); showToast('好的，已记下'); };
+  const brandReadable = p => typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean';
+  const brandOn = p => brandReadable(p) ? p.miuiLockShow && p.miuiBgStart : confirmed('brand');
+  const reqList = p => REQ.filter(([k]) => k !== 'fullscreen' || p.needsFullScreenSetting);
+  const reqMissing = p => reqList(p).filter(([, , f]) => p[f] === false).map(([k]) => k).concat(brandOn(p) ? [] : ['brand']);
+  function setRow(li, done, text, confirmId) {
+    li.classList.toggle('done', !!done);
     const btn = li.querySelector('button');
-    btn.disabled = done; btn.textContent = done ? '已完成' : systemChain ? '继续' : '一键去开';
-    $('setup-system-copy').textContent = done ? '都开好了。' : `还差 ${missing.length} 项：点「${btn.textContent}」，会依次带你去打开，每项打开后返回就行。`;
+    btn.textContent = text; btn.disabled = !!done && !confirmId; btn.dataset.confirm = confirmId || '';
   }
-  function openSystemItem(key) {
+  function renderSystemStep(p) {
+    const box = $('setup-required'); if (!box) return;
+    reqList(p).forEach(([k, , f]) => { const li = $(`req-${k}`); li.hidden = false; setRow(li, p[f] !== false, p[f] === false ? '去开启' : '已开启'); });
+    if (!p.needsFullScreenSetting) $('req-fullscreen').hidden = true;
+    const key = brandKey(p.brand), li = $('req-brand');
+    $('req-brand-copy').textContent = BRAND_COPY[key] || BRAND_COPY[''];
+    const on = brandOn(p), canConfirm = !brandReadable(p) && setupOpened.has('brand') && !on;
+    setRow(li, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'brand' : '');
+    const left = reqMissing(p).length;
+    $('setup-required-copy').textContent = left ? `开了这几项，锁屏才会出现。还差 ${left} 项。` : '都开好了，锁屏可以正常出现了。';
+    const walk = box.querySelector('[data-setup=walk]'); walk.hidden = !left; walk.textContent = walkChain ? '继续' : '一键依次开启';
+  }
+  function renderPhoneStep(p) {
+    const key = brandKey(p.brand);
+    const auto = $('opt-autostart');
+    if (auto) {
+      auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
+      const on = confirmed('autostart'), canConfirm = setupOpened.has('autostart') && !on;
+      setRow(auto, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'autostart' : '');
+    }
+    const rec = $('opt-recents');
+    if (rec) {
+      $('opt-recents-copy').textContent = `一键清理后台时，不把碎碎清单一起清掉。${RECENTS_HOW[key] || RECENTS_HOW['']}`;
+      const on = confirmed('recents');
+      setRow(rec, on, on ? '已锁定' : '我已锁定', on ? '' : 'recents');
+    }
+  }
+  function openReq(key) {
+    setupOpened.add(key);
     if (key === 'notify') ANDROID.requestNotificationPermission();
     if (key === 'overlay') ANDROID.openOverlaySettings();
     if (key === 'battery') ANDROID.requestBatteryExemption();
     if (key === 'fullscreen') ANDROID.openFullScreenSettings();
+    if (key === 'brand') ANDROID.openAppPermissions();
+    if (key === 'autostart') ANDROID.openAutoStart();
+    setTimeout(() => { if ($('android-setup').open) renderAndroidLock(); }, 800);
   }
+  // 「一键依次开启」: open each required item still off, one after another as the user comes back
+  let walkChain = null;
   function nextSystemItem() {
     const p = androidPermissions();
-    systemChain = systemChain || new Set();
-    const next = systemItems(p).find(([k, , f]) => p[f] === false && !systemChain.has(k));
-    if (!next) { const left = systemItems(p).some(([, , f]) => p[f] === false); systemChain = null; renderAndroidLock(); if (left) showToast('还有没打开的，点「一键去开」再来一次'); return; }
-    systemChain.add(next[0]);
-    showToast(`打开「${next[1]}」，然后返回`);
-    try { openSystemItem(next[0]); } catch { /* ignore */ }
+    walkChain = walkChain || new Set();
+    const next = reqMissing(p).find(k => !walkChain.has(k));
+    if (!next) { walkChain = null; renderAndroidLock(); const left = reqMissing(p).length; showToast(left ? '还有没开好的，点对应的「去开启」再试一次' : '必开的都开好了'); return; }
+    walkChain.add(next);
+    const name = next === 'brand' ? '锁屏显示、后台弹出界面' : REQ.find(([k]) => k === next)[1];
+    showToast(`打开「${name}」，然后返回`);
+    try { openReq(next); } catch { /* ignore */ }
   }
-  // back from a settings page during the walk-through: go on to the next missing item
-  function continueSetupChains() {
-    if (!$('android-setup').open) return;
-    if (systemChain) setTimeout(nextSystemItem, 500);
-    else if (phoneChain) setTimeout(nextPhonePage, 500);
-  }
-
-  const PHONE_LOCK_LABEL = { xiaomi: '其他权限里的「锁屏显示」和「后台弹出界面」选「允许」', vivo: '「锁屏显示」和「后台弹出界面」打开', oppo: '「锁屏显示」和「悬浮窗/后台弹出」打开', huawei: '「锁屏显示」和「后台弹窗」打开', '': '「锁屏显示」和「后台弹出界面」打开（没有这两项可以跳过）' };
-  let phoneChain = null; // pages still to open in this walk-through
-  function phonePages(p) {
-    const key = brandKey(p.brand);
-    const pages = [{ id: 'lock', label: PHONE_LOCK_LABEL[key] || PHONE_LOCK_LABEL[''], open: () => ANDROID.openAppPermissions(), ok: typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean' ? p.miuiLockShow && p.miuiBgStart : undefined }];
-    if (key && typeof ANDROID.openAutoStart === 'function') pages.push({ id: 'auto', label: '「自启动」里打开碎碎清单', open: () => ANDROID.openAutoStart() });
-    return pages;
-  }
-  function renderPhoneStep(p) {
-    const li = $('setup-phone'); if (!li) return;
-    const pages = phonePages(p), recents = RECENTS_HOW[brandKey(p.brand)] || RECENTS_HOW[''];
-    const confirmed = !!(state.settings.setupConfirmed || {}).phone;
-    $('setup-phone-list').innerHTML = pages.map(pg => `<li class="${pg.ok ? 'ok' : ''}">${pg.ok ? icon('check') : ''}<span>${pg.label}</span><button type="button" class="text-button" data-phone-page="${pg.id}">打开</button></li>`).join('') + `<li><span>锁定后台：${recents}</span></li>`;
-    icons($('setup-phone-list'));
-    li.classList.toggle('done', confirmed);
-    const btn = li.querySelector('button[data-setup]');
-    const visited = phoneChain !== null || setupOpened.has('phone');
-    btn.dataset.confirm = !confirmed && visited && !(phoneChain && phoneChain.length) ? 'phone' : '';
-    btn.textContent = confirmed ? '已设置' : btn.dataset.confirm ? '都设置好了' : phoneChain ? '继续' : '去设置';
-    btn.disabled = false;
-    $('setup-phone-copy').textContent = confirmed ? '设置好了。锁屏还是不出现的话，点下面的「打开」再检查一遍。' : '手机会拦住锁屏、清掉后台，下面几项要手动打开一次（手机不让 App 检测，做完点「都设置好了」）。';
-  }
-  function nextPhonePage() {
-    const p = androidPermissions();
-    if (phoneChain === null) phoneChain = phonePages(p).map(pg => pg.id);
-    const id = phoneChain.shift();
-    const page = phonePages(p).find(pg => pg.id === id);
-    if (!page) { phoneChain = null; setupOpened.add('phone'); renderAndroidLock(); showToast('最后在「最近任务」里锁定碎碎清单，然后点「都设置好了」'); return; }
-    setupOpened.add('phone');
-    showToast(id === 'lock' ? '按提示打开，然后返回' : '找到碎碎清单打开开关，然后返回');
-    try { page.open(); } catch { /* ignore */ }
-    renderAndroidLock();
-  }
+  function continueSetupChains() { if ($('android-setup').open && walkChain) setTimeout(nextSystemItem, 500); }
   /* 1.25: users tapped 「放到桌面」 and nothing happened — some launchers (MIUI/HyperOS among them) accept the request
      but never show the dialog, or need their own 「桌面快捷方式」 permission. So: if the card isn't on the home screen
      a few seconds later, the row switches to the by-hand steps and says so. */
@@ -2586,15 +2586,11 @@
     $('close-android-setup').addEventListener('click', () => $('android-setup').close());
     $('finish-android-setup').addEventListener('click', () => { state.settings.androidSetupSeen = true; save(); $('android-setup').close(); showToast('设置好了，熄屏后再亮屏看看'); });
     $('android-setup').addEventListener('click', event => {
-      const pageBtn = event.target.closest('[data-phone-page]');
-      if (pageBtn) { const pg = phonePages(androidPermissions()).find(x => x.id === pageBtn.dataset.phonePage); setupOpened.add('phone'); try { pg?.open(); } catch { /* ignore */ } setTimeout(renderAndroidLock, 600); return; }
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
       try {
-        if (step === 'system') nextSystemItem();
-        if (step === 'phone') {
-          if (btn.dataset.confirm) { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), phone: true }; save(); renderAndroidLock(); showToast('好的，已记下'); }
-          else nextPhonePage();
-        }
+        if (btn?.dataset.confirm) { confirmStep(btn.dataset.confirm); return; }
+        if (step === 'walk') nextSystemItem();
+        else if (['notify', 'overlay', 'battery', 'fullscreen', 'brand', 'autostart'].includes(step)) openReq(step);
         if (step === 'widget') pinWidget();
       } catch { /* ignore */ }
     });

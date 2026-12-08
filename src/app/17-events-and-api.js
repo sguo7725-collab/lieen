@@ -382,15 +382,11 @@
     $('close-android-setup').addEventListener('click', () => $('android-setup').close());
     $('finish-android-setup').addEventListener('click', () => { state.settings.androidSetupSeen = true; save(); $('android-setup').close(); showToast('设置好了，熄屏后再亮屏看看'); });
     $('android-setup').addEventListener('click', event => {
-      const pageBtn = event.target.closest('[data-phone-page]');
-      if (pageBtn) { const pg = phonePages(androidPermissions()).find(x => x.id === pageBtn.dataset.phonePage); setupOpened.add('phone'); try { pg?.open(); } catch { /* ignore */ } setTimeout(renderAndroidLock, 600); return; }
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
       try {
-        if (step === 'system') nextSystemItem();
-        if (step === 'phone') {
-          if (btn.dataset.confirm) { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), phone: true }; save(); renderAndroidLock(); showToast('好的，已记下'); }
-          else nextPhonePage();
-        }
+        if (btn?.dataset.confirm) { confirmStep(btn.dataset.confirm); return; }
+        if (step === 'walk') nextSystemItem();
+        else if (['notify', 'overlay', 'battery', 'fullscreen', 'brand', 'autostart'].includes(step)) openReq(step);
         if (step === 'widget') pinWidget();
       } catch { /* ignore */ }
     });

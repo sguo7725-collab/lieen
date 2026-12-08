@@ -1344,3 +1344,21 @@ body.lock-mode .lock-time{font-size:12.5px;margin-top:3px}
 .setup-extra .secondary-button{min-height:32px;padding:6px 10px;font-size:11px;white-space:nowrap}
 .setup-extra.done .setup-mark{background:var(--accent);border-color:var(--accent)}
 .setup-extra.done .setup-mark:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* 1.31: Android guide in two groups (必开 / 选开) */
+.setup-group{margin-top:16px}
+.setup-group-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 8px}
+.setup-group-head h3{margin:0;font-size:15px;color:var(--ink);letter-spacing:.02em}
+.setup-group-head p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.setup-group-head .primary-button{min-height:34px;padding:6px 14px;font-size:12px;white-space:nowrap}
+.setup-group-head .primary-button[hidden]{display:none}
+.setup-items{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.setup-items li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:12px;border-top:1px solid var(--line)}
+.setup-items li:first-child{border-top:0}
+.setup-items li[hidden]{display:none}
+.setup-items li strong{font-size:13px;color:var(--ink)}
+.setup-items li p{margin:2px 0 0;font-size:11px;line-height:1.55;color:var(--muted)}
+.setup-items .secondary-button{min-height:30px;padding:5px 10px;font-size:11px;white-space:nowrap}
+.setup-items li.done .setup-mark{background:var(--accent);border-color:var(--accent)}
+.setup-items li.done .setup-mark:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#setup-optional .setup-items{border-style:dashed}
+@media(max-width:350px){.setup-items li{grid-template-columns:22px 1fr}.setup-items .secondary-button{grid-column:2;justify-self:start}}

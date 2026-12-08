@@ -26,26 +26,28 @@ let browser;
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.getElementById('open-android-setup').click(); });
   await page.waitForSelector('#android-setup[open]');
-  assert.equal(await page.locator('#android-setup .setup-steps > li').count(), 2, 'two steps');
-  await page.screenshot({ path: '/tmp/g1.png', fullPage: false });
+  assert.equal(await page.locator('#setup-required, #setup-optional').count(), 2, 'two groups: 必开 / 选开');
+  for (const id of ['req-notify', 'req-overlay', 'req-battery', 'req-fullscreen', 'req-brand']) assert.ok((await page.locator(`#${id} p`).textContent()).length > 10, `${id} explains itself`);
+  await page.screenshot({ path: '/tmp/g1.png' });
   const resume = () => page.evaluate(() => window.suisuiAndroidResume());
-  // step 1: one button walks through the missing items
-  assert.match(await page.textContent('#setup-system-copy'), /还差 3 项/);
-  await page.click('#setup-system button');
-  await resume(); await page.waitForTimeout(700);
-  await resume(); await page.waitForTimeout(700);
-  await resume(); await page.waitForTimeout(700);
-  assert.deepEqual(await page.evaluate(() => window.__native.opened), ['overlay', 'battery', 'fullscreen'], 'opened each missing item once, in order');
-  assert.match(await page.textContent('#setup-system-copy'), /还差 1 项/);
-  // step 2: opens the permission page, then 自启动, then asks to confirm
-  await page.click('#setup-phone button[data-setup]');
-  await resume(); await page.waitForTimeout(700);
-  await resume(); await page.waitForTimeout(700);
-  assert.deepEqual((await page.evaluate(() => window.__native.opened)).slice(3), ['perm', 'auto']);
-  assert.equal(await page.textContent('#setup-phone button[data-setup]'), '都设置好了');
-  assert.equal(await page.locator('#setup-phone-list li.ok').count(), 1, 'Xiaomi switches read as on');
-  await page.click('#setup-phone button[data-setup]');
-  assert.equal(await page.evaluate(() => document.getElementById('setup-phone').classList.contains('done')), true);
+  assert.match(await page.textContent('#setup-required-copy'), /还差 4 项/);
+  // 一键依次开启: overlay, battery, fullscreen, then the maker's page
+  await page.click('[data-setup=walk]');
+  for (let i = 0; i < 4; i++) { await resume(); await page.waitForTimeout(700); }
+  assert.deepEqual(await page.evaluate(() => window.__native.opened), ['overlay', 'battery', 'fullscreen', 'perm'], 'opened each missing item once, in order');
+  assert.equal(await page.locator('#req-brand').evaluate(li => li.classList.contains('done')), true, 'Xiaomi switches read as on');
+  assert.match(await page.textContent('#setup-required-copy'), /还差 1 项/, 'battery was declined');
+  // single item button
+  await page.click('#req-battery button');
+  assert.equal((await page.evaluate(() => window.__native.opened)).at(-1), 'battery');
+  // 选开: 自启动 opens its page then asks to confirm; 锁定后台 confirms by hand
+  await page.click('#opt-autostart button'); await page.waitForTimeout(900);
+  assert.equal(await page.textContent('#opt-autostart button'), '我已打开');
+  await page.click('#opt-autostart button');
+  assert.equal(await page.locator('#opt-autostart').evaluate(li => li.classList.contains('done')), true);
+  assert.match(await page.textContent('#opt-recents-copy'), /最近任务/);
+  await page.click('#opt-recents button');
+  assert.equal(await page.locator('#opt-recents').evaluate(li => li.classList.contains('done')), true);
   // optional card on Xiaomi: manual steps, no pin call
   assert.equal(await page.textContent('#setup-widget button'), '怎么添加');
   await page.click('#setup-widget button');
