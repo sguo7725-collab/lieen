@@ -49,9 +49,17 @@ let browser;
   await page.click('#opt-recents button');
   assert.equal(await page.locator('#opt-recents').evaluate(li => li.classList.contains('done')), true);
   // optional card on Xiaomi: manual steps, no pin call
-  assert.equal(await page.textContent('#setup-widget button'), '怎么添加');
+  assert.equal(await page.textContent('#setup-widget button'), '添加到桌面', 'one button that adds the card');
   await page.click('#setup-widget button');
-  assert.equal((await page.evaluate(() => window.__native.opened)).includes('pin'), false);
+  assert.equal((await page.evaluate(() => window.__native.opened)).includes('pin'), true, 'asks the launcher to add it');
+  await page.waitForTimeout(4300);
+  assert.match(await page.textContent('#setup-widget-copy'), /长按/, 'no dialog appeared: says how to add it by hand');
+  // a step ticked by hand can be unticked
+  await page.click('#opt-recents button');
+  assert.equal(await page.locator('#opt-recents').evaluate(li => li.classList.contains('done')), false, '锁定后台 unticked');
+  assert.equal(await page.textContent('#opt-recents button'), '我已锁定');
+  await page.click('#opt-autostart button');
+  assert.equal(await page.locator('#opt-autostart').evaluate(li => li.classList.contains('done')), false, '自启动 unticked');
   await page.screenshot({ path: '/tmp/g2.png' });
   // home group tabs: long-press drag to reorder
   await page.evaluate(() => document.getElementById('android-setup').close());

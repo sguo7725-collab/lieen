@@ -385,6 +385,7 @@
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
       try {
         if (btn?.dataset.confirm) { confirmStep(btn.dataset.confirm); return; }
+        if (btn?.dataset.unconfirm) { unconfirmStep(btn.dataset.unconfirm); return; }
         if (step === 'walk') nextSystemItem();
         else if (['notify', 'overlay', 'battery', 'fullscreen', 'brand', 'autostart'].includes(step)) openReq(step);
         if (step === 'widget') pinWidget();
@@ -522,12 +523,15 @@
       const cs = getComputedStyle(card);
       // 「添加」: filled with the card's ink, its text in whichever of white/near-black reads on it
       const rgb = (cs.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number), lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-      lockForm.style.setProperty('--lk-ink', cs.color); lockForm.style.setProperty('--lk-on', lum > .55 ? '#16161a' : '#fff');
+      [lockForm, lockOpen].forEach(el => { el.style.setProperty('--lk-ink', cs.color); el.style.setProperty('--lk-on', lum > .55 ? '#16161a' : '#fff'); });
       [lockForm, lockOpen].forEach(el => {
-        el.style.background = cs.background; el.style.color = cs.color; el.style.border = cs.border; el.style.boxShadow = cs.boxShadow;
+        el.style.background = el === lockForm ? cs.backgroundColor : cs.background; // the panel: the card's colour without its pattern (ruled lines ran through the text) el.style.color = cs.color; el.style.border = cs.border; el.style.boxShadow = cs.boxShadow;
         el.style.backdropFilter = cs.backdropFilter; el.style.webkitBackdropFilter = cs.webkitBackdropFilter || cs.backdropFilter;
       });
     };
+    // match the cards from the start (and whenever they are redrawn: theme, wallpaper or list changes)
+    matchCards();
+    new MutationObserver(() => { if (lockForm.hidden) matchCards(); }).observe($('activity-list'), { childList: true });
     const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; document.body.classList.remove('lock-adding'); lockInput.value = ''; lockInput.blur(); };
     lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false }); drawLockAdd(); matchCards(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
     $('lock-add-cancel').addEventListener('click', closeLockAdd);

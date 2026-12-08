@@ -1176,9 +1176,7 @@
   }
   /* The home-screen card: Android 8+ launchers can add it with their own 「添加」 dialog (SuiSuiWidget.requestPin);
      launchers that can't get the steps to add it by hand. Shells without the bridge method hide the step. */
-  const WIDGET_HAND = '这个桌面不支持一键添加：在桌面空白处长按，点「小组件」（有的手机叫「窗口小工具」或「服务卡片」），找到碎碎清单，拖到桌面上。';
-  // 1.27: launchers that say they can add a card but never show the 「添加」 dialog (vivo/iQOO reports)
-  const NO_PIN_DIALOG = /vivo|iqoo|xiaomi|redmi|poco/i;
+  const WIDGET_HAND = '这台手机不让 App 直接添加：回到桌面，在桌面空白处长按，点「小组件」（有的手机叫「窗口小工具」或「服务卡片」），找到碎碎清单，拖到桌面上。';
   function renderWidgetStep(p) {
     const li = $('setup-widget'); if (!li) return;
     li.hidden = p.widget === undefined;
@@ -1186,9 +1184,9 @@
     const btn = li.querySelector('button');
     li.classList.toggle('done', !!p.widget);
     btn.disabled = !!p.widget;
-    const pinnable = p.widgetPinnable && !NO_PIN_DIALOG.test(String(p.brand || ''));
-    btn.textContent = p.widget ? '已放好' : pinnable ? '放到桌面' : '怎么添加';
-    if (!p.widget && !pinnable) $('setup-widget-copy').textContent = WIDGET_HAND.replace('这个桌面不支持一键添加：', '这个手机的桌面要手动添加：');
+    // 1.33: one button that adds it; only when the phone won't (no dialog / no support) does the row explain how
+    if (!pinTried) btn.textContent = p.widget ? '已放好' : '添加到桌面';
+    if (p.widget) { btn.textContent = '已放好'; $('setup-widget-copy').textContent = '已经在桌面上了。不想要的话，在桌面上长按卡片移除就行。'; }
   }
   /* 1.25: 「锁屏显示/后台弹出界面」 — on Xiaomi phones the app can read both switches, so the row ticks itself;
      elsewhere it stays a manual step. The 自启动 row shows on brands that have that page. */
@@ -1241,15 +1239,18 @@
     '': '有的手机厂商会多加这两个开关，不打开锁屏会被拦住。打开的页面里有就都打开，没有就点「我已打开」。'
   };
   const confirmed = id => !!(state.settings.setupConfirmed || {})[id];
+  // 1.33: a step ticked by hand can be unticked again (tap 「已锁定」/「已开启」 once more)
+  const unconfirmStep = id => { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), [id]: false }; save(); setupOpened.delete(id); renderAndroidLock(); showToast('已取消勾选'); };
   const confirmStep = id => { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), [id]: true }; save(); renderAndroidLock(); showToast('好的，已记下'); };
   const brandReadable = p => typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean';
   const brandOn = p => brandReadable(p) ? p.miuiLockShow && p.miuiBgStart : confirmed('brand');
   const reqList = p => REQ.filter(([k]) => k !== 'fullscreen' || p.needsFullScreenSetting);
   const reqMissing = p => reqList(p).filter(([, , f]) => p[f] === false).map(([k]) => k).concat(brandOn(p) ? [] : ['brand']);
-  function setRow(li, done, text, confirmId) {
+  function setRow(li, done, text, confirmId, undoId) {
     li.classList.toggle('done', !!done);
     const btn = li.querySelector('button');
-    btn.textContent = text; btn.disabled = !!done && !confirmId; btn.dataset.confirm = confirmId || '';
+    btn.textContent = text; btn.disabled = !!done && !confirmId && !undoId; btn.dataset.confirm = confirmId || ''; btn.dataset.unconfirm = undoId || '';
+    btn.title = undoId ? '再点一次取消勾选' : '';
   }
   function renderSystemStep(p) {
     const box = $('setup-required'); if (!box) return;
@@ -1258,7 +1259,8 @@
     const key = brandKey(p.brand), li = $('req-brand');
     $('req-brand-copy').textContent = BRAND_COPY[key] || BRAND_COPY[''];
     const on = brandOn(p), canConfirm = !brandReadable(p) && setupOpened.has('brand') && !on;
-    setRow(li, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'brand' : '');
+    const manualOn = on && !brandReadable(p);
+    setRow(li, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'brand' : '', manualOn ? 'brand' : '');
     const left = reqMissing(p).length;
     $('setup-required-copy').textContent = left ? `开了这几项，锁屏才会出现。还差 ${left} 项。` : '都开好了，锁屏可以正常出现了。';
     const walk = box.querySelector('[data-setup=walk]'); walk.hidden = !left; walk.textContent = walkChain ? '继续' : '一键依次开启';
@@ -1269,13 +1271,13 @@
     if (auto) {
       auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
       const on = confirmed('autostart'), canConfirm = setupOpened.has('autostart') && !on;
-      setRow(auto, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'autostart' : '');
+      setRow(auto, on, on ? '已开启' : canConfirm ? '我已打开' : '去开启', canConfirm ? 'autostart' : '', on ? 'autostart' : '');
     }
     const rec = $('opt-recents');
     if (rec) {
       $('opt-recents-copy').textContent = `一键清理后台时，不把碎碎清单一起清掉。${RECENTS_HOW[key] || RECENTS_HOW['']}`;
       const on = confirmed('recents');
-      setRow(rec, on, on ? '已锁定' : '我已锁定', on ? '' : 'recents');
+      setRow(rec, on, on ? '已锁定' : '我已锁定', on ? '' : 'recents', on ? 'recents' : '');
     }
   }
   function openReq(key) {
@@ -1304,17 +1306,18 @@
   /* 1.25: users tapped 「放到桌面」 and nothing happened — some launchers (MIUI/HyperOS among them) accept the request
      but never show the dialog, or need their own 「桌面快捷方式」 permission. So: if the card isn't on the home screen
      a few seconds later, the row switches to the by-hand steps and says so. */
+  let pinTried = false;
   function pinWidget() {
-    if (NO_PIN_DIALOG.test(String(androidPermissions().brand || ''))) { $('setup-widget-copy').textContent = WIDGET_HAND.replace('这个桌面不支持一键添加：', '这个手机的桌面要手动添加：'); showToast('请回到桌面，长按空白处添加'); return; }
     let ok = false;
     try { ok = !!ANDROID.pinWidget(); } catch { /* old shell */ }
-    if (ok) showToast('在弹出的框里点「添加」；没弹出就按下面的说明手动添加');
-    else { $('setup-widget-copy').textContent = WIDGET_HAND; showToast('请按说明在桌面上长按添加'); }
+    pinTried = true;
+    if (ok) showToast('在弹出的框里点「添加」就好了');
+    else { $('setup-widget-copy').textContent = WIDGET_HAND; $('setup-widget').querySelector('button').textContent = '再试一次'; showToast('这台手机要在桌面上手动添加，看下面的说明'); }
     setTimeout(() => {
       if (!$('android-setup').open) return;
       renderAndroidLock();
       if (!androidPermissions().widget) {
-        $('setup-widget-copy').textContent = '没弹出添加框？' + WIDGET_HAND.replace('这个桌面不支持一键添加：', '');
+        $('setup-widget-copy').textContent = '这台手机不让 App 直接添加：回到桌面，长按空白处，点「小组件」（有的叫「窗口小工具」或「服务卡片」），找到碎碎清单拖到桌面上。';
         $('setup-widget').querySelector('button').textContent = '再试一次';
       }
     }, 4000);
@@ -2589,6 +2592,7 @@
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
       try {
         if (btn?.dataset.confirm) { confirmStep(btn.dataset.confirm); return; }
+        if (btn?.dataset.unconfirm) { unconfirmStep(btn.dataset.unconfirm); return; }
         if (step === 'walk') nextSystemItem();
         else if (['notify', 'overlay', 'battery', 'fullscreen', 'brand', 'autostart'].includes(step)) openReq(step);
         if (step === 'widget') pinWidget();
@@ -2726,12 +2730,15 @@
       const cs = getComputedStyle(card);
       // 「添加」: filled with the card's ink, its text in whichever of white/near-black reads on it
       const rgb = (cs.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number), lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-      lockForm.style.setProperty('--lk-ink', cs.color); lockForm.style.setProperty('--lk-on', lum > .55 ? '#16161a' : '#fff');
+      [lockForm, lockOpen].forEach(el => { el.style.setProperty('--lk-ink', cs.color); el.style.setProperty('--lk-on', lum > .55 ? '#16161a' : '#fff'); });
       [lockForm, lockOpen].forEach(el => {
-        el.style.background = cs.background; el.style.color = cs.color; el.style.border = cs.border; el.style.boxShadow = cs.boxShadow;
+        el.style.background = el === lockForm ? cs.backgroundColor : cs.background; // the panel: the card's colour without its pattern (ruled lines ran through the text) el.style.color = cs.color; el.style.border = cs.border; el.style.boxShadow = cs.boxShadow;
         el.style.backdropFilter = cs.backdropFilter; el.style.webkitBackdropFilter = cs.webkitBackdropFilter || cs.backdropFilter;
       });
     };
+    // match the cards from the start (and whenever they are redrawn: theme, wallpaper or list changes)
+    matchCards();
+    new MutationObserver(() => { if (lockForm.hidden) matchCards(); }).observe($('activity-list'), { childList: true });
     const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; document.body.classList.remove('lock-adding'); lockInput.value = ''; lockInput.blur(); };
     lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false }); drawLockAdd(); matchCards(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
     $('lock-add-cancel').addEventListener('click', closeLockAdd);

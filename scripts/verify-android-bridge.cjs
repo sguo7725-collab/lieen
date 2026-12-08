@@ -95,14 +95,14 @@ let browser;
   assert.equal(await page.locator('#req-fullscreen').isVisible(), true);
   // Home-screen card: one tap asks the launcher to add it; then the step shows it is done
   assert.equal(await page.locator('#setup-widget').isVisible(), true);
-  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '放到桌面');
+  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '添加到桌面');
   await page.locator('[data-setup=widget]').click();
   await page.evaluate(() => window.suisuiAndroidResume());
   assert.equal(await page.locator('#setup-widget').evaluate(li => li.classList.contains('done')), true, 'card placed: step done');
   assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '已放好');
   // a launcher without one-tap adding: the step explains how to add it by hand
   await page.evaluate(() => { window.__native.widget = false; window.__native.pinnable = false; window.suisuiAndroidResume(); });
-  assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '怎么添加');
+  await page.locator('[data-setup=widget]').click();
   assert.match(await page.locator('#setup-widget-copy').textContent(), /长按.*小组件/);
   await page.locator('#finish-android-setup').click();
 
