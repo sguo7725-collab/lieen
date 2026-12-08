@@ -582,3 +582,31 @@ body.lock-mode .lock-add{gap:12px!important}
 .lock-add-pills button[hidden]{display:none}
 .lock-add-time input{background:none;border:0;color:#fff;font:inherit;font-size:14px;min-width:70px;color-scheme:dark}
 .lock-add-cancel{justify-self:center;color:rgba(255,255,255,.8);font-size:14px;padding:4px 16px}
+/* 1.31: lock-screen add — same material as the lock cards (set from the cards at open; these are the fallbacks),
+   chips tinted from the card's own ink so they read on light and dark themes alike */
+body.lock-mode .lock-add-open:not([hidden]){gap:7px;padding:11px 22px;border-radius:999px;font-size:15px;font-weight:650;letter-spacing:.04em;text-shadow:none;background:var(--card-bg);color:var(--card-ink);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 10px 30px -14px rgba(0,0,0,.35)}
+body.lock-mode .lock-add-open svg{width:16px;height:16px;opacity:.75}
+body.lock-mode .lock-add:not([hidden]){background:var(--card-bg);color:var(--card-ink);border-radius:26px;padding:14px;gap:12px!important}
+body.lock-mode.lock-adding .lock-add:not([hidden]){max-height:calc(100svh - 70px);box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
+.lock-add-opts{display:grid;gap:10px}
+.lock-add .lock-add-opt{grid-template-columns:40px 1fr;align-items:start}
+.lock-add .lock-add-opt>span{color:currentColor;opacity:.55;font-size:12.5px;line-height:32px;letter-spacing:.04em}
+.lock-add .lock-add-pills{gap:6px}
+.lock-chip{position:relative;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;color:inherit;font-size:13.5px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid transparent;white-space:nowrap}
+.lock-chip.on{background:color-mix(in srgb,currentColor 16%,transparent);border-color:color-mix(in srgb,currentColor 38%,transparent);font-weight:650}
+.lock-chip svg{width:14px;height:14px;color:var(--g)}
+.lock-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--g)}
+.lock-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color-scheme:light dark}
+.lock-num{padding-right:10px}
+.lock-num input{width:44px;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:13.5px;text-align:right;padding:0;-moz-appearance:textfield}
+.lock-num input::placeholder{color:inherit;opacity:.8}
+.lock-num input::-webkit-inner-spin-button,.lock-num input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lock-num span{opacity:.6;font-size:12.5px}
+.lock-add .lock-add-row input{height:46px;border-radius:15px;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:16px}
+.lock-add .lock-add-row input::placeholder{color:inherit;opacity:.45}
+.lock-add .lock-add-row input:focus{outline:0;border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.lock-add .lock-add-row button{height:46px;padding:0 20px;border-radius:15px;font-weight:700;letter-spacing:.06em;background:var(--lk-ink,var(--card-ink,#1c1c1e));color:var(--lk-on,#fff)}
+.lock-add .lock-add-cancel{color:inherit;opacity:.6;font-size:13.5px}
+.lock-add .lock-add-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+.lock-add .lock-add-pills::-webkit-scrollbar{display:none}
+.lock-chip{flex:none}

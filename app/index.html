@@ -328,10 +328,7 @@
               <div class="completion-note" id="completion-note" aria-live="polite"></div>
               <form class="lock-add" id="lock-add" hidden autocomplete="off">
                 <div class="lock-add-row"><input id="lock-add-input" maxlength="80" placeholder="写下要做的事" enterkeyhint="done"><button type="submit" id="lock-add-save">添加</button></div>
-                <div class="lock-add-opt"><span>分组</span><div class="lock-add-groups" id="lock-add-groups"></div></div>
-                <div class="lock-add-opt"><span>哪天</span><div class="lock-add-pills" data-lock-opt="when"><button type="button" data-v="today">今天</button><button type="button" data-v="tomorrow">明天</button></div></div>
-                <div class="lock-add-opt"><span>重复</span><div class="lock-add-pills" data-lock-opt="repeat"><button type="button" data-v="none">不重复</button><button type="button" data-v="daily">每天</button><button type="button" data-v="weekdays">工作日</button><button type="button" data-v="weekly">每周</button></div></div>
-                <div class="lock-add-opt"><span>时间</span><div class="lock-add-pills"><button type="button" data-lock-time="">不设</button><label class="lock-add-time"><input type="time" id="lock-add-time"></label><button type="button" data-lock-ring>到点响铃</button></div></div>
+                <div class="lock-add-opts" id="lock-add-opts"></div>
                 <button type="button" class="lock-add-cancel" id="lock-add-cancel">收起</button>
               </form>
               <button type="button" class="lock-add-open" id="lock-add-open" hidden><i data-lucide="plus"></i>加一件</button>

@@ -2692,45 +2692,84 @@
     $('lockscreen').addEventListener('touchstart', event => { startY = event.target.closest('#activity') ? null : event.touches[0].clientY; }, { passive: true });
     $('lockscreen').addEventListener('touchend', event => { if (startY !== null && startY - event.changedTouches[0].clientY > 90) leave(false); startY = null; });
     /* 1.25: add a to-do right on the lock screen, without unlocking.
-       1.30: users couldn't see what they typed (the keyboard covered the box at the bottom) and missed the add
-       options. The panel now opens at the top of the screen, above the keyboard, with the same choices as the app's
-       add sheet: group, today/tomorrow, repeat, a time and 到点响铃. The last group used is remembered. */
+       1.30: the panel opens at the top, above the keyboard.
+       1.31: every choice the app's add sheet has — date (今天/明天/选日期), time (presets/自定) with 到点响铃, repeat,
+       duration (presets/自定) with its ring, group — as chips; the date and time pickers sit invisibly under their chip
+       (the system box looked broken). The panel and the 「加一件」 button take the lock cards' own look, so they match
+       every theme and wallpaper. */
     const lockForm = $('lock-add'), lockInput = $('lock-add-input'), lockOpen = $('lock-add-open');
-    const lockOpt = { group: '', when: 'today', repeat: 'none', time: '', ring: false };
+    const lockOpt = { group: '', when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false };
     lockOpen.hidden = false;
+    const chip = (attr, v, label, on) => `<button type="button" class="lock-chip${on ? ' on' : ''}" ${attr}="${esc(String(v))}">${label}</button>`;
+    const TIMES = ['09:00', '12:00', '18:00', '21:00'], DURS = [[15, '15分钟'], [25, '25分钟'], [30, '30分钟'], [45, '45分钟'], [60, '1小时']];
     const drawLockAdd = () => {
       if (!state.groups.some(g => g.id === lockOpt.group)) lockOpt.group = state.groups.some(g => g.id === state.settings.lockAddGroup) ? state.settings.lockAddGroup : state.groups[0]?.id;
-      $('lock-add-groups').innerHTML = state.groups.map(g => `<button type="button" class="lock-add-group${g.id === lockOpt.group ? ' on' : ''}" data-lock-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join('');
-      icons($('lock-add-groups'));
-      lockForm.querySelectorAll('[data-lock-opt]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === lockOpt[box.dataset.lockOpt])));
-      lockForm.querySelector('[data-lock-opt=when]').closest('.lock-add-opt').hidden = lockOpt.repeat !== 'none';
-      lockForm.querySelector('[data-lock-time]').classList.toggle('on', !lockOpt.time);
-      $('lock-add-time').value = lockOpt.time;
-      $('lock-add-time').closest('label').classList.toggle('on', !!lockOpt.time);
-      const ring = lockForm.querySelector('[data-lock-ring]'); ring.hidden = !lockOpt.time; ring.classList.toggle('on', lockOpt.ring);
+      const o = lockOpt, row = (label, body, hidden) => hidden ? '' : `<div class="lock-add-opt"><span>${label}</span><div class="lock-add-pills">${body}</div></div>`;
+      const customTimeOn = o.time && (o.customTime || !TIMES.includes(o.time)), customDurOn = o.duration > 0 && (o.customDur || !DURS.some(([m]) => m === o.duration));
+      $('lock-add-opts').innerHTML =
+        row('日期', chip('data-lk-when', 'today', '今天', o.when === 'today') + chip('data-lk-when', 'tomorrow', '明天', o.when === 'tomorrow')
+          + `<label class="lock-chip lock-pick${o.when === 'pick' ? ' on' : ''}"><span>${o.when === 'pick' && o.date ? dateLabel(o.date) : '选日期'}</span><input type="date" id="lock-add-date" value="${o.date}" min="${dayKey()}"></label>`, o.repeat !== 'none')
+        + row('提醒', chip('data-lk-time', '', '不提醒', !o.time) + TIMES.map(t => chip('data-lk-time', t, t, o.time === t && !customTimeOn)).join('')
+          + `<label class="lock-chip lock-pick${customTimeOn ? ' on' : ''}"><span>${customTimeOn ? o.time : '自定'}</span><input type="time" id="lock-add-time" value="${customTimeOn ? o.time : ''}"></label>`)
+        + row('到点', chip('data-lk-ring', '0', '只显示时间', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
+        + row('重复', Object.entries(repeats).map(([k, label]) => chip('data-lk-repeat', k, label, o.repeat === k)).join(''))
+        + row('时长', chip('data-lk-dur', 0, '不计时', !o.duration) + DURS.map(([m, label]) => chip('data-lk-dur', m, label, o.duration === m && !customDurOn)).join('')
+          + `<label class="lock-chip lock-num${customDurOn ? ' on' : ''}"><input type="number" id="lock-add-dur" min="1" max="600" inputmode="numeric" placeholder="自定" value="${customDurOn ? o.duration : ''}"><span>分钟</span></label>`)
+        + row('结束时', chip('data-lk-durring', '0', '只弹通知', !o.durRing) + chip('data-lk-durring', '1', '响铃提醒', o.durRing), !o.duration)
+        + row('分组', state.groups.map(g => `<button type="button" class="lock-chip${g.id === o.group ? ' on' : ''}" data-lk-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join(''));
+      icons($('lock-add-opts'));
+      // keep each row's chosen chip in view (rows scroll sideways)
+      $('lock-add-opts').querySelectorAll('.lock-add-pills').forEach(row => { const on = row.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > row.clientWidth - 16) row.scrollLeft = on.offsetLeft - 24; });
+      ['lock-add-date', 'lock-add-time'].forEach(id => $(id)?.addEventListener('click', e => { try { e.target.showPicker(); } catch { /* the tap opens it */ } }));
+    };
+    // the lock cards' material (background, blur, border, radius, ink) for the panel and the button
+    const matchCards = () => {
+      const card = document.querySelector('#activity-list .lock-group');
+      [lockForm, lockOpen].forEach(el => { ['background', 'color', 'border', 'box-shadow', 'backdrop-filter', '-webkit-backdrop-filter'].forEach(k => el.style.removeProperty(k)); });
+      if (!card) return;
+      const cs = getComputedStyle(card);
+      // 「添加」: filled with the card's ink, its text in whichever of white/near-black reads on it
+      const rgb = (cs.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number), lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+      lockForm.style.setProperty('--lk-ink', cs.color); lockForm.style.setProperty('--lk-on', lum > .55 ? '#16161a' : '#fff');
+      [lockForm, lockOpen].forEach(el => {
+        el.style.background = cs.background; el.style.color = cs.color; el.style.border = cs.border; el.style.boxShadow = cs.boxShadow;
+        el.style.backdropFilter = cs.backdropFilter; el.style.webkitBackdropFilter = cs.webkitBackdropFilter || cs.backdropFilter;
+      });
     };
     const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; document.body.classList.remove('lock-adding'); lockInput.value = ''; lockInput.blur(); };
-    lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', repeat: 'none', time: '', ring: false }); drawLockAdd(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
+    lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false }); drawLockAdd(); matchCards(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
     $('lock-add-cancel').addEventListener('click', closeLockAdd);
     lockForm.addEventListener('click', event => {
-      const g = event.target.closest('[data-lock-group]'); if (g) { lockOpt.group = g.dataset.lockGroup; drawLockAdd(); return; }
-      const pill = event.target.closest('[data-lock-opt] button'); if (pill) { lockOpt[pill.closest('[data-lock-opt]').dataset.lockOpt] = pill.dataset.v; drawLockAdd(); return; }
-      if (event.target.closest('[data-lock-time]')) { lockOpt.time = ''; lockOpt.ring = false; drawLockAdd(); return; }
-      if (event.target.closest('[data-lock-ring]')) { lockOpt.ring = !lockOpt.ring; drawLockAdd(); }
+      const b = event.target.closest('button'); if (!b || !lockForm.contains(b)) return;
+      const d = b.dataset;
+      if (d.lkGroup) lockOpt.group = d.lkGroup;
+      else if (d.lkWhen) { lockOpt.when = d.lkWhen; lockOpt.date = ''; }
+      else if (d.lkTime !== undefined) { lockOpt.time = d.lkTime; lockOpt.customTime = false; if (!lockOpt.time) lockOpt.ring = false; }
+      else if (d.lkRing) lockOpt.ring = d.lkRing === '1';
+      else if (d.lkRepeat) lockOpt.repeat = d.lkRepeat;
+      else if (d.lkDur !== undefined) { lockOpt.duration = Number(d.lkDur); lockOpt.customDur = false; if (!lockOpt.duration) lockOpt.durRing = false; }
+      else if (d.lkDurring) lockOpt.durRing = d.lkDurring === '1';
+      else return;
+      drawLockAdd();
     });
-    $('lock-add-time').addEventListener('change', event => { lockOpt.time = /^\d\d:\d\d$/.test(event.target.value) ? event.target.value : ''; if (!lockOpt.time) lockOpt.ring = false; drawLockAdd(); });
+    lockForm.addEventListener('change', event => {
+      const t = event.target;
+      if (t.id === 'lock-add-date') { if (isDayKey(t.value)) { lockOpt.date = t.value; lockOpt.when = t.value === dayKey() ? 'today' : t.value === addDays(dayKey(), 1) ? 'tomorrow' : 'pick'; } drawLockAdd(); }
+      if (t.id === 'lock-add-time') { if (/^\d\d:\d\d$/.test(t.value)) { lockOpt.time = t.value; lockOpt.customTime = true; } drawLockAdd(); }
+      if (t.id === 'lock-add-dur') { const n = Math.round(Number(t.value)); if (n >= 1 && n <= 600) { lockOpt.duration = n; lockOpt.customDur = true; } drawLockAdd(); }
+    });
     lockForm.addEventListener('submit', event => {
       event.preventDefault();
       const title = lockInput.value.trim();
       if (!title) { lockInput.focus(); return; }
       const group = state.groups.some(g => g.id === lockOpt.group) ? lockOpt.group : state.groups[0]?.id;
-      const date = lockOpt.when === 'tomorrow' ? addDays(dayKey(), 1) : '';
-      const task = normalizeTask({ id: newId(), title, group, duration: 0, time: lockOpt.time, ring: !!(lockOpt.time && lockOpt.ring), durRing: false, repeat: lockOpt.repeat, repeatDay: weekday(date || dayKey()), date: lockOpt.repeat === 'none' ? date : '', createdAt: Date.now() });
+      const date = lockOpt.when === 'tomorrow' ? addDays(dayKey(), 1) : lockOpt.when === 'pick' && lockOpt.date ? lockOpt.date : '';
+      const task = normalizeTask({ id: newId(), title, group, duration: lockOpt.duration, time: lockOpt.time, ring: !!(lockOpt.time && lockOpt.ring), durRing: !!(lockOpt.duration && lockOpt.durRing), repeat: lockOpt.repeat, repeatDay: weekday(date || dayKey()), date: lockOpt.repeat === 'none' ? (date === dayKey() ? '' : date) : '', createdAt: Date.now() });
       state.tasks.push(task);
       state.settings.lockAddGroup = group;
       save(); render();
       lockInput.value = ''; lockInput.focus();
-      showToast(dueToday(task) ? '已添加到今天' : `已添加：${lockOpt.repeat === 'none' ? '明天' : repeatLabel(task)}`);
+      showToast(dueToday(task) ? '已添加到今天' : `已添加：${lockOpt.repeat === 'none' ? dateLabel(task.date) : repeatLabel(task)}`);
     });
     lockInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeLockAdd(); });
     // touches inside the panel must not count as the swipe-up that leaves the lock view
