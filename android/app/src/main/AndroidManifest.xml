@@ -58,6 +58,8 @@
         <receiver android:name=".MidnightReceiver" android:exported="false" />
         <receiver android:name=".TimerReceiver" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".KeepAliveReceiver" android:exported="false" />
+        <service android:name=".KeepAliveJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".SuiSuiWidget" android:exported="true" android:label="碎碎清单 · 今天">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

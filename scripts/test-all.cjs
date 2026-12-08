@@ -24,6 +24,8 @@ const SUITES = [
   ['v19-looks', 'verify-v19.cjs'],            // glass/paper/night, English UI
   ['v116-motion', 'verify-v116.cjs'],         // backup nudges, add-sheet defaults, motion, icon animations
   ['v118', 'verify-v118.cjs'],
+  ['v125-fixes', 'verify-v125.cjs'],          // group drag reorder, Android guide brand/autostart/widget
+  ['lock-add', 'verify-lock-add.cjs'],        // add a to-do on the lock view without unlocking
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment
   ['pay', 'verify-pay.cjs'],                  // checkout against a local order server; Pro stays with the phone that paid

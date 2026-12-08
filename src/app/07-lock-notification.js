@@ -122,6 +122,7 @@
     const steps = { notify: p.notifications, overlay: p.overlay, battery: p.battery, fullscreen: p.fullScreen };
     $('setup-fullscreen').hidden = !p.needsFullScreenSetting;
     renderWidgetStep(p);
+    renderBrandStep(p);
     const stats = $('lock-stats');
     stats.hidden = !(state.settings.lockScreen && p.screenOffs > 0);
     if (!stats.hidden) {
@@ -149,13 +150,52 @@
     btn.textContent = p.widget ? '已放好' : p.widgetPinnable ? '放到桌面' : '怎么添加';
     if (!p.widget && !p.widgetPinnable) $('setup-widget-copy').textContent = WIDGET_HAND;
   }
+  /* 1.25: 「锁屏显示/后台弹出界面」 — on Xiaomi phones the app can read both switches, so the row ticks itself;
+     elsewhere it stays a manual step. The 自启动 row shows on brands that have that page. */
+  const BRAND_HINT = {
+    xiaomi: '在打开的页面里找到「锁屏显示」和「后台弹出界面」，都选「允许」。',
+    vivo: '在打开的页面里找到「锁屏显示」和「后台弹出界面」，都打开。',
+    oppo: '在打开的页面里打开「锁屏显示」和「悬浮窗/后台弹出」。',
+    huawei: '在打开的页面里找到碎碎清单，打开「锁屏显示」和「后台弹窗」。'
+  };
+  function brandKey(b) {
+    b = String(b || '').toLowerCase();
+    if (/xiaomi|redmi|poco/.test(b)) return 'xiaomi';
+    if (/vivo|iqoo/.test(b)) return 'vivo';
+    if (/oppo|realme|oneplus/.test(b)) return 'oppo';
+    if (/huawei|honor/.test(b)) return 'huawei';
+    return '';
+  }
+  function renderBrandStep(p) {
+    const key = brandKey(p.brand), li = $('setup-brand'), auto = $('setup-autostart');
+    if (auto) auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
+    if (!li) return;
+    if (BRAND_HINT[key]) $('setup-brand-copy').textContent = BRAND_HINT[key];
+    const known = typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean';
+    const ok = known && p.miuiLockShow && p.miuiBgStart;
+    li.querySelector('.setup-mark').classList.toggle('manual', !known);
+    li.classList.toggle('done', ok);
+    const btn = li.querySelector('button');
+    btn.textContent = ok ? '已开启' : '去开启';
+    btn.disabled = ok;
+    if (known && !ok) $('setup-brand-copy').textContent = `还没打开：${[!p.miuiLockShow && '锁屏显示', !p.miuiBgStart && '后台弹出界面'].filter(Boolean).join('、')}。点「去开启」，在页面里都选「允许」。`;
+  }
+  /* 1.25: users tapped 「放到桌面」 and nothing happened — some launchers (MIUI/HyperOS among them) accept the request
+     but never show the dialog, or need their own 「桌面快捷方式」 permission. So: if the card isn't on the home screen
+     a few seconds later, the row switches to the by-hand steps and says so. */
   function pinWidget() {
     let ok = false;
     try { ok = !!ANDROID.pinWidget(); } catch { /* old shell */ }
-    if (ok) showToast('在弹出的框里点「添加」，卡片就会放到桌面上');
+    if (ok) showToast('在弹出的框里点「添加」；没弹出就按下面的说明手动添加');
     else { $('setup-widget-copy').textContent = WIDGET_HAND; showToast('请按说明在桌面上长按添加'); }
-    // the launcher adds the card after its dialog closes: look again a little later
-    setTimeout(() => { if ($('android-setup').open) renderAndroidLock(); }, 2500);
+    setTimeout(() => {
+      if (!$('android-setup').open) return;
+      renderAndroidLock();
+      if (!androidPermissions().widget) {
+        $('setup-widget-copy').textContent = '没弹出添加框？' + WIDGET_HAND.replace('这个桌面不支持一键添加：', '');
+        $('setup-widget').querySelector('button').textContent = '再试一次';
+      }
+    }, 4000);
   }
   function openAndroidSetup() { renderAndroidLock(); $('android-setup').showModal(); icons($('android-setup')); $('finish-android-setup').focus(); }
   async function enableLockNotify(on) {

@@ -290,6 +290,7 @@
             <div class="settings-page" data-page="list" hidden>
             <fieldset><legend>分组</legend>
               <div id="group-list" class="group-list"></div>
+              <p class="setting-note" id="group-sort-note">长按分组拖动，可以调整顺序。</p>
               <button class="secondary-button inline" id="add-group"><i data-lucide="plus"></i>新建分组</button>
             </fieldset>
             <fieldset><legend>每日整理</legend>
@@ -325,6 +326,11 @@
                 <button class="activity-footer" id="see-all"><span id="remaining-label"></span><span>全部清单<i data-lucide="chevron-right"></i></span></button>
               </div>
               <div class="completion-note" id="completion-note" aria-live="polite"></div>
+              <form class="lock-add" id="lock-add" hidden autocomplete="off">
+                <div class="lock-add-groups" id="lock-add-groups"></div>
+                <div class="lock-add-row"><input id="lock-add-input" maxlength="80" placeholder="写下要做的事，回车添加" enterkeyhint="done"><button type="submit" id="lock-add-save">添加</button></div>
+              </form>
+              <button type="button" class="lock-add-open" id="lock-add-open" hidden><i data-lucide="plus"></i>加一件</button>
             </div>
             <button class="lock-exit" id="lock-exit" hidden><span class="lock-exit-bar"></span><span>上滑或轻点进入手机</span></button>
           </div>
@@ -412,7 +418,8 @@
       <li id="setup-overlay"><span class="setup-mark"></span><div><strong>显示在其他应用上层</strong><p>熄屏时把碎碎清单放到锁屏前面。</p></div><button class="secondary-button" data-setup="overlay">去开启</button></li>
       <li id="setup-battery"><span class="setup-mark"></span><div><strong>不限制电池</strong><p>让系统不要在后台关掉碎碎清单，否则熄屏后经常不出现。</p></div><button class="secondary-button" data-setup="battery">去开启</button></li>
       <li id="setup-fullscreen" hidden><span class="setup-mark"></span><div><strong>全屏通知</strong><p>第二种调出锁屏的方式（闹钟类 App 用的同一种），直接启动被系统拦下时由它补上。</p></div><button class="secondary-button" data-setup="fullscreen">去开启</button></li>
-      <li id="setup-brand"><span class="setup-mark manual"></span><div><strong>锁屏显示、后台弹出界面、省电无限制</strong><p id="setup-brand-copy">小米、红米、OPPO、vivo、荣耀等手机还需要在应用权限里手动打开这几项，否则锁屏可能不出现或被系统关掉。</p></div><button class="secondary-button" data-setup="brand">打开权限页</button></li>
+      <li id="setup-brand"><span class="setup-mark manual"></span><div><strong>锁屏显示、后台弹出界面、省电无限制</strong><p id="setup-brand-copy">小米、红米、OPPO、vivo、荣耀等手机还需要手动打开：在打开的页面里找到「锁屏显示」和「后台弹出界面」，都选「允许」。</p></div><button class="secondary-button" data-setup="brand">打开权限页</button></li>
+      <li id="setup-autostart" hidden><span class="setup-mark manual"></span><div><strong>自启动</strong><p>被系统清掉后能自己恢复锁屏。在打开的页面里找到碎碎清单，打开开关。</p></div><button class="secondary-button" data-setup="autostart">去开启</button></li>
       <li id="setup-widget" hidden><span class="setup-mark"></span><div><strong>桌面待办卡片</strong><p id="setup-widget-copy">把今天的待办放到桌面上，不用打开 App 就能看，点圆圈直接完成。</p></div><button class="secondary-button" data-setup="widget">放到桌面</button></li>
     </ol>
     <div class="dialog-actions"><button class="primary-button" id="finish-android-setup">完成</button></div>

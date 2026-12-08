@@ -137,7 +137,7 @@ const css = (page, name) => page.evaluate(n => getComputedStyle(document.documen
     assert.match(await page.locator('#lock-date').textContent(), /11月4日周三 · .+年.+月.+/, 'Lock date shows the Chinese calendar date');
     await page.screenshot({ path: path.join(review, 'v111-lock-groups-390.png') });
     // 1.14: no ✓ / + buttons; the remaining/done line sits right under the last card; quieter type.
-    assert.equal(await page.locator('#lock-add, #lock-open, .lock-actions').count(), 0, 'The ✓ and + buttons are gone');
+    assert.equal(await page.locator('#lock-open, .lock-actions').count(), 0, 'The ✓ and + buttons are gone');
     const gap = await page.evaluate(() => { const cards = [...document.querySelectorAll('.lock-group')]; return document.getElementById('see-all').getBoundingClientRect().top - cards.at(-1).getBoundingClientRect().bottom; });
     assert.ok(gap >= 0 && gap < 16, `The remaining line sits right under the cards (gap ${gap}px)`);
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.lock-group .lock-task')).fontSize)) <= 15.5, 'Lock rows use the smaller type');

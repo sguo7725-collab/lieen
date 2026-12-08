@@ -544,3 +544,24 @@ html[data-motion=on] :is(.view-enter,.page-back) .settings-home .settings-pro-ro
 html[data-motion=on] dialog[open]:not(.sheet){animation:sheet-in .42s cubic-bezier(.32,1.12,.6,1)}
 /* 1.19: a light phone wallpaper must not wash out the white clock and labels — a little shade all the way down, more at the edges */
 html.system-wallpaper body.lock-mode .wallpaper-shade{background:linear-gradient(180deg,#0000005c 0%,#00000033 30%,#0000001f 60%,#00000066 100%)!important}
+/* 1.25: long-press drag to reorder groups */
+.group-head{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.group-list.is-sorting{touch-action:none}
+.group-list.is-sorting .group-head{touch-action:none}
+.group-row.is-dragging{position:relative;z-index:5;background:var(--surface,#fff);box-shadow:0 10px 28px rgba(0,0,0,.16);border-radius:14px;transition:box-shadow .15s}
+.group-row.is-dragging .group-head{cursor:grabbing}
+/* 1.25: add a to-do on the lock screen */
+.lock-add,.lock-add-open{display:none}
+body.lock-mode .lock-add-open:not([hidden]){display:inline-flex;align-items:center;gap:6px;align-self:center;margin:10px auto 0;padding:9px 18px;border-radius:999px;color:#fff;font-size:15px;font-weight:600;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.28);text-shadow:0 1px 2px #0005}
+body.lock-mode .lock-add-open svg{width:17px;height:17px}
+body.lock-mode .lock-add:not([hidden]){display:grid;gap:10px;margin:10px 4px 0;padding:12px;border-radius:20px;background:rgba(20,20,22,.42);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.18)}
+.lock-add-groups{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.lock-add-groups::-webkit-scrollbar{display:none}
+.lock-add-group{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;color:#fff;font-size:14px;background:rgba(255,255,255,.12);border:1px solid transparent}
+.lock-add-group svg{width:15px;height:15px;color:var(--g)}
+.lock-add-group .dot{width:9px;height:9px;border-radius:50%;background:var(--g)}
+.lock-add-group.on{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.55);font-weight:650}
+.lock-add-row{display:flex;gap:8px}
+.lock-add-row input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:14px;border:0;font-size:16px;color:#111;background:rgba(255,255,255,.94)}
+.lock-add-row button{flex:none;height:44px;padding:0 18px;border-radius:14px;color:#111;font-weight:700;font-size:15px;background:#fff}
+.lock-add-row input:focus{outline:2px solid rgba(255,255,255,.7);outline-offset:1px}

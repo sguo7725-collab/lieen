@@ -245,6 +245,8 @@ open class WebHostActivity : ComponentActivity() {
             .put("brand", (Build.MANUFACTURER ?: "").lowercase())
             .put("widget", SuiSuiWidget.placed(ctx))
             .put("widgetPinnable", SuiSuiWidget.pinSupported(ctx))
+            .put("miuiLockShow", BrandPages.miuiOp(ctx, 10020))
+            .put("miuiBgStart", BrandPages.miuiOp(ctx, 10021))
             .toString()
 
         @JavascriptInterface
@@ -314,11 +316,13 @@ open class WebHostActivity : ComponentActivity() {
         /** Brand permission pages ("锁屏显示", "后台弹出界面"), falling back to the app details page. */
         @JavascriptInterface
         fun openAppPermissions() {
-            runOnUiThread {
-                val miui = Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", packageName)
-                val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                if (runCatching { startActivity(miui) }.isFailure) runCatching { startActivity(details) }
-            }
+            runOnUiThread { BrandPages.openLockPermissions(this@WebHostActivity) }
+        }
+
+        /** 1.25: the brand's 自启动 page, so a killed app may be brought back by its own keep-alive. */
+        @JavascriptInterface
+        fun openAutoStart() {
+            runOnUiThread { BrandPages.openAutoStart(this@WebHostActivity) }
         }
 
         @JavascriptInterface

@@ -61,7 +61,7 @@
   const CUTE = ['kai', 'round', 'kuaile', 'huangyou', 'shouxie'];
   function ensureCuteFonts() { if (document.getElementById('cute-fonts')) return; const l = document.createElement('link'); l.id = 'cute-fonts'; l.rel = 'stylesheet'; l.href = 'fonts-cute.css'; document.head.append(l); }
   const TEXT_SIZES = [['小', .9], ['标准', 1], ['大', 1.12], ['特大', 1.26]];
-  const defaults = { widgetStyle: 'card', font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
+  const defaults = { widgetStyle: 'card', lockAddGroup: '', font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
   const examples = () => [
     { id: 'seed-1', title: '把锁屏待办的想法做出来', group: 'work', pinned: true },
     { id: 'seed-2', title: '整理今天的拍摄素材', group: 'work' },
@@ -1167,6 +1167,7 @@
     const steps = { notify: p.notifications, overlay: p.overlay, battery: p.battery, fullscreen: p.fullScreen };
     $('setup-fullscreen').hidden = !p.needsFullScreenSetting;
     renderWidgetStep(p);
+    renderBrandStep(p);
     const stats = $('lock-stats');
     stats.hidden = !(state.settings.lockScreen && p.screenOffs > 0);
     if (!stats.hidden) {
@@ -1194,13 +1195,52 @@
     btn.textContent = p.widget ? '已放好' : p.widgetPinnable ? '放到桌面' : '怎么添加';
     if (!p.widget && !p.widgetPinnable) $('setup-widget-copy').textContent = WIDGET_HAND;
   }
+  /* 1.25: 「锁屏显示/后台弹出界面」 — on Xiaomi phones the app can read both switches, so the row ticks itself;
+     elsewhere it stays a manual step. The 自启动 row shows on brands that have that page. */
+  const BRAND_HINT = {
+    xiaomi: '在打开的页面里找到「锁屏显示」和「后台弹出界面」，都选「允许」。',
+    vivo: '在打开的页面里找到「锁屏显示」和「后台弹出界面」，都打开。',
+    oppo: '在打开的页面里打开「锁屏显示」和「悬浮窗/后台弹出」。',
+    huawei: '在打开的页面里找到碎碎清单，打开「锁屏显示」和「后台弹窗」。'
+  };
+  function brandKey(b) {
+    b = String(b || '').toLowerCase();
+    if (/xiaomi|redmi|poco/.test(b)) return 'xiaomi';
+    if (/vivo|iqoo/.test(b)) return 'vivo';
+    if (/oppo|realme|oneplus/.test(b)) return 'oppo';
+    if (/huawei|honor/.test(b)) return 'huawei';
+    return '';
+  }
+  function renderBrandStep(p) {
+    const key = brandKey(p.brand), li = $('setup-brand'), auto = $('setup-autostart');
+    if (auto) auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
+    if (!li) return;
+    if (BRAND_HINT[key]) $('setup-brand-copy').textContent = BRAND_HINT[key];
+    const known = typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean';
+    const ok = known && p.miuiLockShow && p.miuiBgStart;
+    li.querySelector('.setup-mark').classList.toggle('manual', !known);
+    li.classList.toggle('done', ok);
+    const btn = li.querySelector('button');
+    btn.textContent = ok ? '已开启' : '去开启';
+    btn.disabled = ok;
+    if (known && !ok) $('setup-brand-copy').textContent = `还没打开：${[!p.miuiLockShow && '锁屏显示', !p.miuiBgStart && '后台弹出界面'].filter(Boolean).join('、')}。点「去开启」，在页面里都选「允许」。`;
+  }
+  /* 1.25: users tapped 「放到桌面」 and nothing happened — some launchers (MIUI/HyperOS among them) accept the request
+     but never show the dialog, or need their own 「桌面快捷方式」 permission. So: if the card isn't on the home screen
+     a few seconds later, the row switches to the by-hand steps and says so. */
   function pinWidget() {
     let ok = false;
     try { ok = !!ANDROID.pinWidget(); } catch { /* old shell */ }
-    if (ok) showToast('在弹出的框里点「添加」，卡片就会放到桌面上');
+    if (ok) showToast('在弹出的框里点「添加」；没弹出就按下面的说明手动添加');
     else { $('setup-widget-copy').textContent = WIDGET_HAND; showToast('请按说明在桌面上长按添加'); }
-    // the launcher adds the card after its dialog closes: look again a little later
-    setTimeout(() => { if ($('android-setup').open) renderAndroidLock(); }, 2500);
+    setTimeout(() => {
+      if (!$('android-setup').open) return;
+      renderAndroidLock();
+      if (!androidPermissions().widget) {
+        $('setup-widget-copy').textContent = '没弹出添加框？' + WIDGET_HAND.replace('这个桌面不支持一键添加：', '');
+        $('setup-widget').querySelector('button').textContent = '再试一次';
+      }
+    }, 4000);
   }
   function openAndroidSetup() { renderAndroidLock(); $('android-setup').showModal(); icons($('android-setup')); $('finish-android-setup').focus(); }
   async function enableLockNotify(on) {
@@ -2286,6 +2326,61 @@
     if (!name) { input.value = g.name; return; }
     g.name = name; input.blur(); save(); render();
   });
+  /* 1.25: long-press a group and drag it to a new place (users had to delete and re-create groups to reorder them,
+     losing their daily repeating to-dos). The order is state.groups, which the list, chips and lock cards all follow. */
+  (() => {
+    const list = $('group-list');
+    let timer = 0, drag = null, swallowClick = false;
+    const rows = () => [...list.querySelectorAll('.group-row')];
+    const cancel = () => { clearTimeout(timer); timer = 0; };
+    list.addEventListener('pointerdown', event => {
+      const head = event.target.closest('.group-head');
+      if (!head || event.button > 0 || state.groups.length < 2) return;
+      const row = head.closest('.group-row'), y0 = event.clientY, pid = event.pointerId;
+      cancel();
+      timer = setTimeout(() => {
+        timer = 0;
+        const r = row.getBoundingClientRect();
+        drag = { row, id: row.dataset.groupId, pid, y0, top: r.top, h: r.height, moved: false };
+        row.classList.add('is-dragging'); list.classList.add('is-sorting');
+        try { head.setPointerCapture(pid); } catch { /* ignore */ }
+        try { navigator.vibrate?.(15); } catch { /* ignore */ }
+      }, 380);
+      const early = e => { if (!drag && Math.abs(e.clientY - y0) > 8) { cancel(); list.removeEventListener('pointermove', early); } };
+      list.addEventListener('pointermove', early);
+    });
+    list.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.pid) return;
+      event.preventDefault();
+      const dy = event.clientY - drag.y0; drag.moved = drag.moved || Math.abs(dy) > 4;
+      drag.row.style.transform = `translateY(${dy}px)`;
+      // swap with a neighbour once the dragged row's middle passes the neighbour's middle
+      const mid = drag.top + dy + drag.h / 2, all = rows(), i = all.indexOf(drag.row);
+      const prev = all[i - 1], next = all[i + 1];
+      const centre = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      if (next && mid > centre(next)) { const shift = next.getBoundingClientRect().height + 0; list.insertBefore(next, drag.row); drag.y0 += shift; drag.top += shift; drag.row.style.transform = `translateY(${event.clientY - drag.y0}px)`; }
+      else if (prev && mid < centre(prev)) { const shift = prev.getBoundingClientRect().height + 0; list.insertBefore(drag.row, prev); drag.y0 -= shift; drag.top -= shift; drag.row.style.transform = `translateY(${event.clientY - drag.y0}px)`; }
+    }, { passive: false });
+    const end = () => {
+      cancel();
+      if (!drag) return;
+      const { row } = drag;
+      row.classList.remove('is-dragging'); list.classList.remove('is-sorting'); row.style.transform = '';
+      const order = rows().map(r => r.dataset.groupId);
+      const before = state.groups.map(g => g.id).join();
+      state.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      swallowClick = true; setTimeout(() => { swallowClick = false; }, 250);
+      drag = null;
+      if (state.groups.map(g => g.id).join() !== before) { save(); render(); showToast('分组顺序已更新'); }
+    };
+    // touch-action is fixed when the finger lands, so stop the page from scrolling while a group is held
+    list.addEventListener('touchmove', event => { if (drag) event.preventDefault(); }, { passive: false });
+    list.addEventListener('pointerup', end);
+    list.addEventListener('pointercancel', end);
+    // a long press must not also open the group's editor or bring up the context menu
+    list.addEventListener('click', event => { if (swallowClick) { event.stopImmediatePropagation(); event.preventDefault(); swallowClick = false; } }, true);
+    list.addEventListener('contextmenu', event => { if (event.target.closest('.group-head')) event.preventDefault(); });
+  })();
   $('group-list').addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('.group-name')) event.target.blur(); });
   $('group-list').addEventListener('focusout', event => { if (event.target.matches('.group-name')) setTimeout(renderGroupSettings, 0); });
   $('add-group').addEventListener('click', addGroup);
@@ -2373,6 +2468,7 @@
         if (step === 'battery') ANDROID.requestBatteryExemption();
         if (step === 'fullscreen') ANDROID.openFullScreenSettings();
         if (step === 'widget') pinWidget();
+        if (step === 'autostart') ANDROID.openAutoStart();
       } catch { /* ignore */ }
     });
     window.suisuiAndroidResume = () => { renderNotifySetting(); if ($('android-setup').open) renderAndroidLock(); save(); };
@@ -2468,8 +2564,31 @@
     let startY = null;
     $('lockscreen').addEventListener('touchstart', event => { startY = event.target.closest('#activity') ? null : event.touches[0].clientY; }, { passive: true });
     $('lockscreen').addEventListener('touchend', event => { if (startY !== null && startY - event.changedTouches[0].clientY > 90) leave(false); startY = null; });
+    /* 1.25: add a to-do right on the lock screen, without unlocking. It lands in today's list of the chosen group
+       (the first group by default; the last one used is remembered) and shows on the lock cards at once. */
+    let lockGroup = state.groups.some(g => g.id === state.settings.lockAddGroup) ? state.settings.lockAddGroup : state.groups[0]?.id;
+    const lockForm = $('lock-add'), lockInput = $('lock-add-input'), lockOpen = $('lock-add-open');
+    lockOpen.hidden = false;
+    const drawLockGroups = () => { $('lock-add-groups').innerHTML = state.groups.map(g => `<button type="button" class="lock-add-group${g.id === lockGroup ? ' on' : ''}" data-lock-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join(''); icons($('lock-add-groups')); };
+    const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; lockInput.value = ''; lockInput.blur(); };
+    lockOpen.addEventListener('click', () => { drawLockGroups(); lockForm.hidden = false; lockOpen.hidden = true; lockInput.focus(); });
+    $('lock-add-groups').addEventListener('click', event => { const b = event.target.closest('[data-lock-group]'); if (!b) return; lockGroup = b.dataset.lockGroup; drawLockGroups(); lockInput.focus(); });
+    lockForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const title = lockInput.value.trim();
+      if (!title) { closeLockAdd(); return; }
+      const group = state.groups.some(g => g.id === lockGroup) ? lockGroup : state.groups[0]?.id;
+      state.tasks.push(normalizeTask({ id: newId(), title, group, duration: 0, time: '', ring: false, durRing: false, repeat: 'none', repeatDay: weekday(dayKey()), date: '', createdAt: Date.now() }));
+      state.settings.lockAddGroup = group;
+      save(); render();
+      lockInput.value = ''; lockInput.focus();
+      showToast('已添加到今天');
+    });
+    lockInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeLockAdd(); });
+    // touches inside the form must not count as the swipe-up that leaves the lock view
+    ['touchstart', 'touchend'].forEach(t => [lockForm, lockOpen].forEach(el => el.addEventListener(t, event => event.stopPropagation(), { passive: true })));
     // the lock view stays loaded between screen-offs (Android keeps it in the background): catch up on a new day too
-    window.suisuiLockShown = () => { rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
+    window.suisuiLockShown = () => { if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
   }
   let booted = false;
   rollover({ announce: false });

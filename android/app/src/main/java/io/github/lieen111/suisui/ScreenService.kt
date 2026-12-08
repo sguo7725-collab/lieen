@@ -43,7 +43,14 @@ class ScreenService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         runCatching { ServiceCompat.startForeground(this, LockCard.NOTIFICATION_ID, LockCard.current(this), type) }
             .onFailure { stopSelf() }
+        KeepAlive.ensure(this)
         return START_STICKY
+    }
+
+    /** Swiped away from recents: many phones kill the service with the task, so schedule a restart. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        KeepAlive.restartSoon(this)
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun showLockView() {
@@ -72,6 +79,7 @@ class ScreenService : Service() {
 
         fun sync(ctx: Context) {
             val on = enabled(ctx)
+            KeepAlive.ensure(ctx)
             if (on && !running) {
                 runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, ScreenService::class.java)) }
             } else if (!on && running) {
