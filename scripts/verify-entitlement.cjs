@@ -7,6 +7,11 @@ const { chromium, url, launchOptions } = require('./test-environment.cjs');
   const browser = await chromium.launch(launchOptions);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { delete window.SUISUI_PRO_CONFIG; }); // as shipped
+  // 1.30: the trial is recorded on the server, one per phone (hw id) — a stand-in that remembers phones
+  const trials = new Map();
+  await ctx.route('**/api/trial', async route => { const b = JSON.parse(route.request().postData() || '{}'); const old = trials.get(b.hw);
+    const body = old ? { used: true, ends: old } : b.peek ? { used: false } : (trials.set(b.hw, Date.now() + 3 * 864e5), { used: false, started: true, ends: trials.get(b.hw) });
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   const isPro = () => page.evaluate(() => window.SuiSuiPro.isPro());
@@ -32,7 +37,19 @@ const { chromium, url, launchOptions } = require('./test-environment.cjs');
   await page.reload({ waitUntil: 'networkidle' });
   await page.evaluate(() => window.SuiSuiPro.openPay());
   await page.locator('#pro-pay-trial').click();
+  await page.waitForTimeout(400);
   assert.equal(await isPro(), true, 'the trial unlocks Pro for its days');
+  // deleting and reinstalling the app (all app data gone, same phone): no second trial
+  const hw = await page.evaluate(() => window.SuiSuiAndroid?.hardwareId?.() || localStorage.getItem('suisui-device'));
+  const reinstall = await ctx.newPage();
+  await reinstall.addInitScript(id => { if (!sessionStorage.getItem('wiped')) { localStorage.clear(); localStorage.setItem('suisui-device', 'new-install-' + Math.random()); sessionStorage.setItem('wiped', '1'); } window.SuiSuiAndroid = undefined; window.__hw = id; }, hw);
+  await reinstall.route('**/api/trial', async route => { const b = JSON.parse(route.request().postData() || '{}'); b.hw = (b.hw || '').startsWith('new-install') ? hw : b.hw; const old = trials.get(b.hw);
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(old ? { used: true, ends: old } : { used: false }) }); });
+  await reinstall.goto(url, { waitUntil: 'networkidle' }); await reinstall.waitForTimeout(800);
+  assert.equal(await reinstall.evaluate(() => window.SuiSuiPro.isPro()), true, 'reinstall within the 3 days: the same trial carries on');
+  await reinstall.evaluate(() => window.SuiSuiPro.openPay());
+  assert.equal(await reinstall.locator('#pro-pay-trial').count(), 0, 'reinstall: no 「免费试用」 button again');
+  await reinstall.close();
 
   assert.deepEqual(errors, []);
 

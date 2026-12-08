@@ -2691,31 +2691,52 @@
     let startY = null;
     $('lockscreen').addEventListener('touchstart', event => { startY = event.target.closest('#activity') ? null : event.touches[0].clientY; }, { passive: true });
     $('lockscreen').addEventListener('touchend', event => { if (startY !== null && startY - event.changedTouches[0].clientY > 90) leave(false); startY = null; });
-    /* 1.25: add a to-do right on the lock screen, without unlocking. It lands in today's list of the chosen group
-       (the first group by default; the last one used is remembered) and shows on the lock cards at once. */
-    let lockGroup = state.groups.some(g => g.id === state.settings.lockAddGroup) ? state.settings.lockAddGroup : state.groups[0]?.id;
+    /* 1.25: add a to-do right on the lock screen, without unlocking.
+       1.30: users couldn't see what they typed (the keyboard covered the box at the bottom) and missed the add
+       options. The panel now opens at the top of the screen, above the keyboard, with the same choices as the app's
+       add sheet: group, today/tomorrow, repeat, a time and 到点响铃. The last group used is remembered. */
     const lockForm = $('lock-add'), lockInput = $('lock-add-input'), lockOpen = $('lock-add-open');
+    const lockOpt = { group: '', when: 'today', repeat: 'none', time: '', ring: false };
     lockOpen.hidden = false;
-    const drawLockGroups = () => { $('lock-add-groups').innerHTML = state.groups.map(g => `<button type="button" class="lock-add-group${g.id === lockGroup ? ' on' : ''}" data-lock-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join(''); icons($('lock-add-groups')); };
-    const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; lockInput.value = ''; lockInput.blur(); };
-    lockOpen.addEventListener('click', () => { drawLockGroups(); lockForm.hidden = false; lockOpen.hidden = true; lockInput.focus(); });
-    $('lock-add-groups').addEventListener('click', event => { const b = event.target.closest('[data-lock-group]'); if (!b) return; lockGroup = b.dataset.lockGroup; drawLockGroups(); lockInput.focus(); });
+    const drawLockAdd = () => {
+      if (!state.groups.some(g => g.id === lockOpt.group)) lockOpt.group = state.groups.some(g => g.id === state.settings.lockAddGroup) ? state.settings.lockAddGroup : state.groups[0]?.id;
+      $('lock-add-groups').innerHTML = state.groups.map(g => `<button type="button" class="lock-add-group${g.id === lockOpt.group ? ' on' : ''}" data-lock-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join('');
+      icons($('lock-add-groups'));
+      lockForm.querySelectorAll('[data-lock-opt]').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === lockOpt[box.dataset.lockOpt])));
+      lockForm.querySelector('[data-lock-opt=when]').closest('.lock-add-opt').hidden = lockOpt.repeat !== 'none';
+      lockForm.querySelector('[data-lock-time]').classList.toggle('on', !lockOpt.time);
+      $('lock-add-time').value = lockOpt.time;
+      $('lock-add-time').closest('label').classList.toggle('on', !!lockOpt.time);
+      const ring = lockForm.querySelector('[data-lock-ring]'); ring.hidden = !lockOpt.time; ring.classList.toggle('on', lockOpt.ring);
+    };
+    const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; document.body.classList.remove('lock-adding'); lockInput.value = ''; lockInput.blur(); };
+    lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', repeat: 'none', time: '', ring: false }); drawLockAdd(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
+    $('lock-add-cancel').addEventListener('click', closeLockAdd);
+    lockForm.addEventListener('click', event => {
+      const g = event.target.closest('[data-lock-group]'); if (g) { lockOpt.group = g.dataset.lockGroup; drawLockAdd(); return; }
+      const pill = event.target.closest('[data-lock-opt] button'); if (pill) { lockOpt[pill.closest('[data-lock-opt]').dataset.lockOpt] = pill.dataset.v; drawLockAdd(); return; }
+      if (event.target.closest('[data-lock-time]')) { lockOpt.time = ''; lockOpt.ring = false; drawLockAdd(); return; }
+      if (event.target.closest('[data-lock-ring]')) { lockOpt.ring = !lockOpt.ring; drawLockAdd(); }
+    });
+    $('lock-add-time').addEventListener('change', event => { lockOpt.time = /^\d\d:\d\d$/.test(event.target.value) ? event.target.value : ''; if (!lockOpt.time) lockOpt.ring = false; drawLockAdd(); });
     lockForm.addEventListener('submit', event => {
       event.preventDefault();
       const title = lockInput.value.trim();
-      if (!title) { closeLockAdd(); return; }
-      const group = state.groups.some(g => g.id === lockGroup) ? lockGroup : state.groups[0]?.id;
-      state.tasks.push(normalizeTask({ id: newId(), title, group, duration: 0, time: '', ring: false, durRing: false, repeat: 'none', repeatDay: weekday(dayKey()), date: '', createdAt: Date.now() }));
+      if (!title) { lockInput.focus(); return; }
+      const group = state.groups.some(g => g.id === lockOpt.group) ? lockOpt.group : state.groups[0]?.id;
+      const date = lockOpt.when === 'tomorrow' ? addDays(dayKey(), 1) : '';
+      const task = normalizeTask({ id: newId(), title, group, duration: 0, time: lockOpt.time, ring: !!(lockOpt.time && lockOpt.ring), durRing: false, repeat: lockOpt.repeat, repeatDay: weekday(date || dayKey()), date: lockOpt.repeat === 'none' ? date : '', createdAt: Date.now() });
+      state.tasks.push(task);
       state.settings.lockAddGroup = group;
       save(); render();
       lockInput.value = ''; lockInput.focus();
-      showToast('已添加到今天');
+      showToast(dueToday(task) ? '已添加到今天' : `已添加：${lockOpt.repeat === 'none' ? '明天' : repeatLabel(task)}`);
     });
     lockInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeLockAdd(); });
-    // touches inside the form must not count as the swipe-up that leaves the lock view
+    // touches inside the panel must not count as the swipe-up that leaves the lock view
     ['touchstart', 'touchend'].forEach(t => [lockForm, lockOpen].forEach(el => el.addEventListener(t, event => event.stopPropagation(), { passive: true })));
     // the lock view stays loaded between screen-offs (Android keeps it in the background): catch up on a new day too
-    window.suisuiLockShown = () => { if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
+    window.suisuiLockShown = () => { if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; document.body.classList.remove('lock-adding'); } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
   }
   let booted = false;
   rollover({ announce: false });

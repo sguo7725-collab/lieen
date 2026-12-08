@@ -13,7 +13,7 @@ const stored = JSON.stringify({ schema: 2, rev: 3, day, log: [], timer: null,
   tasks: [{ id: 'a', title: '读书', group: 'work', pinned: false, done: false, completedAt: 0, repeat: 'none', createdAt: 1, date: '', note: '第三章', duration: 25, subtasks: [{ id: 's1', title: '3.1', done: false }] },
           { id: 'b', title: '买菜', group: 'life', pinned: false, done: false, completedAt: 0, repeat: 'none', createdAt: 2, date: '', time: '18:00' }],
   archive: [], groups: [{ id: 'work', name: '工作', color: '#13765b' }, { id: 'life', name: '生活', color: '#b14c6b' }], settings: {} });
-const shim = template.replace('\\(Self.jsString(data))', JSON.stringify(stored)).replace('\\(Self.jsonText(status))', '{}');
+const shim = template.replace('\\(Self.jsString(data))', JSON.stringify(stored)).replace('\\(Self.jsonText(status))', '{}').replace('\\(Self.jsString(DeviceID.value()))', JSON.stringify('ios-hw-test'));
 assert(!shim.includes('\\('), 'All Swift interpolations replaced');
 
 let browser;

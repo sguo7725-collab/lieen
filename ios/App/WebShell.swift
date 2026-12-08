@@ -113,6 +113,7 @@ final class WebShell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
           const post = (m, a) => { try { window.webkit.messageHandlers.suisui.postMessage({ m, a }); } catch {} };
           window.SuiSuiIOS = {
             status: \(Self.jsonText(status)),
+            hwid: \(Self.jsString(DeviceID.value())),
             load: () => data,
             save(json) {
               const stored = revOf(data);

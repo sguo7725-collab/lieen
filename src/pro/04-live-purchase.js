@@ -30,6 +30,7 @@
   function simCall(path, body = {}) {
     const wait = ms => new Promise(r => setTimeout(r, ms)), no = (code, message) => Promise.reject(Object.assign(new Error(message), { code }));
     if (path.startsWith('/api/config')) return wait(250).then(() => ({ price: 2990, listPrice: 3990, priceNote: '首发价', maxDevices: 1, contact: '', monthPrice: 690, monthDays: 30, pay: { mode: simMode, qrLabel: '支付宝扫码付款', instructions: '我们核对到账后为你开通，通常需要几分钟。', hasQr: true, afdianUrl: 'https://afdian.com/', afdianAuto: true, afdianMonth: true } }));
+    if (path === '/api/trial') { const k = 'sim-trial:' + hardwareId(); const old = Number(sessionStorage.getItem(k) || 0); if (old) return wait(150).then(() => ({ used: true, ends: old })); if (body.peek) return wait(150).then(() => ({ used: false })); const ends = Date.now() + TRIAL_DAYS * 864e5; sessionStorage.setItem(k, String(ends)); return wait(150).then(() => ({ used: false, started: true, ends })); }
     if (path === '/api/orders/manual') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: 'pending', plan: body.plan === 'month' ? 'month' : 'life' }));
     if (path === '/api/orders') return wait(400).then(() => ({ id: simOrder ||= 'S' + randAbc(6), amount: body.plan === 'month' ? 690 : 2990, status: simMode === 'afdian' ? 'waiting' : 'pending', plan: body.plan === 'month' ? 'month' : 'life', ...(simMode === 'afdian' ? { channel: 'afdian', payUrl: '' } : {}) }));
     if (/^\/api\/orders\/.+\/status$/.test(path)) return wait(300).then(() => (simPaidAt && Date.now() - simPaidAt > 4000 ? { status: 'paid', licence: 'preview', code: simCode() } : { status: 'pending' }));
@@ -40,11 +41,14 @@
   }
   /** The phone model (Android marketing name / iPhone identifier), sent with orders and unlocks for after-sales help. */
   const deviceModel = () => { try { return String(window.SuiSuiAndroid?.deviceModel?.() || window.SuiSuiIOS?.status?.model || '').slice(0, 40); } catch { return ''; } };
+  /** 1.30: an id for this phone that survives reinstalling the app (Android ANDROID_ID hashed / iPhone Keychain),
+      used only for the one-trial-per-phone record. Older shells don't have it: the app's own id stands in. */
+  const hardwareId = () => { try { return String(window.SuiSuiAndroid?.hardwareId?.() || window.SuiSuiIOS?.hwid || '').slice(0, 80) || deviceId(); } catch { return deviceId(); } };
   async function shopCall(path, body) {
     if (TESTING) return simCall(path, body);
     if (!LIVE) throw Object.assign(new Error('Pro 还没开放购买，敬请期待。'), { code: 'closed' });
     let r;
-    try { r = await fetch(SERVER + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: deviceId(), platform: API.platform, model: deviceModel(), version: document.querySelector('meta[name=app-version]')?.content || '', ...body }) } : {}); }
+    try { r = await fetch(SERVER + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: deviceId(), hw: hardwareId(), platform: API.platform, model: deviceModel(), version: document.querySelector('meta[name=app-version]')?.content || '', ...body }) } : {}); }
     catch { throw Object.assign(new Error('连不上服务器。检查网络后再试一次。'), { code: 'offline' }); }
     let j = {}; try { j = await r.json(); } catch {}
     if (!r.ok) throw Object.assign(new Error(j.message || '服务器暂时不可用，请稍后再试。'), { code: j.error || 'http' });
@@ -89,6 +93,11 @@
   async function liveBoot() {
     if (!LIVE) return;
     const i = info();
+    // 1.30: a reinstalled app on a phone that already used its trial: take the recorded trial over, so the
+    // 「免费试用」 button goes away (and an unfinished trial carries on to its original end)
+    if (!i.trialUsed && !owns() && Date.now() - (i.trialPeekAt || 0) > 864e5) {
+      try { const r = await shopCall('/api/trial', { peek: true }); i.trialPeekAt = Date.now(); persist(); if (r.used) { i.trialUsed = true; i.trialEnds = Number(r.ends) || 0; persist(); endTry(false); applyTheme(); refreshAll(); } } catch {}
+    }
     if (i.owned && !(await readLicence(i.licence))) { Object.assign(i, { owned: false }); delete i.licence; persist(); endTry(false); applyTheme(); refreshAll(); }
     if (i.order && !owns()) { const st = await pollOrder(); if (st === 'paid') API.showToast('付款已确认，Pro 已开通。谢谢支持！'); }
     if (i.owned && i.lid && Date.now() - (i.checkedAt || 0) > 3 * 864e5) {

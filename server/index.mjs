@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
+const TRIAL_DAYS = 3;
 const DATA = path.resolve(process.env.DATA_DIR || path.join(HERE, 'data'));
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 /* Optional: also serve the 碎碎清单 web app (the app/ folder) at / — used by the one-click Windows package. */
@@ -44,6 +45,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS activations (
     id TEXT PRIMARY KEY, code TEXT, order_id TEXT, device TEXT NOT NULL, platform TEXT NOT NULL DEFAULT '',
     app_version TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, revoked_at INTEGER, last_seen INTEGER);
+  CREATE TABLE IF NOT EXISTS trials (hw TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, platform TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '');
   CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '');
   CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at);
@@ -345,6 +347,20 @@ async function publicApi(req, res, url) {
   }
   if (!device) return err('device');
 
+  if (p === '/api/trial') {
+    /* 1.30: one free trial per phone. hw is an id that survives deleting and reinstalling the app (Android's
+       ANDROID_ID hashed, an iPhone Keychain id); the app's own device id does not, which let people reinstall
+       for another 3 days. peek: only report, used on start so a reinstalled app knows the trial is gone. */
+    const hw = cleanDevice(b.hw) || 'dev:' + device;
+    if (limited('trial:' + ip, 60, 60 * 60e3)) return err('rate');
+    const row = q('SELECT started_at, ends_at FROM trials WHERE hw = ?').get(hw);
+    if (row) return out(200, { used: true, startedAt: row.started_at, ends: row.ends_at });
+    if (b.peek) return out(200, { used: false });
+    const start = now(), ends = start + TRIAL_DAYS * 864e5;
+    q('INSERT INTO trials (hw, started_at, ends_at, platform, device, model) VALUES (?, ?, ?, ?, ?, ?)').run(hw, start, ends, platform, device, model);
+    audit('trial', { hw: hw.slice(0, 8), platform, model });
+    return out(200, { used: false, started: true, startedAt: start, ends });
+  }
   if (p === '/api/redeem') {
     // only wrong codes count toward the limit: many phones in China share one public IP
     if (over('redeem-fail:' + ip, 10, 10 * 60e3) || over('redeem-fail:' + device, 6, 10 * 60e3)) return err('rate');

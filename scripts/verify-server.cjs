@@ -134,10 +134,18 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.ok(limited, 'guessing codes gets rate limited (per device)');
     assert.equal((await pub('/api/redeem', { code: made.codes[2], device: 'honest-phone' })).status, 200, 'a right code from the same IP still works');
 
+    // ---- 1.30: one free trial per phone, even after reinstalling (new app device id, same hw)
+    let t = await pub('/api/trial', { device: 'app-1', hw: 'phone-x', peek: true }); assert.equal(t.body.used, false, 'peek before: unused');
+    t = await pub('/api/trial', { device: 'app-1', hw: 'phone-x', platform: 'android' }); assert.equal(t.body.started, true); const ends = t.body.ends;
+    assert.ok(ends - Date.now() > 2.9 * 864e5 && ends - Date.now() < 3.1 * 864e5, '3 days');
+    t = await pub('/api/trial', { device: 'app-2-after-reinstall', hw: 'phone-x' }); assert.equal(t.body.used, true, 'reinstall: already used'); assert.equal(t.body.ends, ends, 'same end date, not 3 new days');
+    t = await pub('/api/trial', { device: 'app-3', hw: 'phone-x', peek: true }); assert.equal(t.body.used, true);
+    t = await pub('/api/trial', { device: 'app-4', hw: 'phone-y' }); assert.equal(t.body.started, true, 'another phone gets its own trial');
+
     // ---- backup download is a SQLite file; password change signs other sessions out
     const bk = await fetch(BASE + '/admin/api/backup', { headers: { cookie } }); assert.equal(bk.status, 200); assert.equal(Buffer.from(await bk.arrayBuffer()).subarray(0, 15).toString(), 'SQLite format 3');
     const old = cookie; assert.equal((await call('/admin/api/password', { method: 'POST', body: { old: 'correct horse battery', password: 'a brand new password' } })).status, 200);
     const stale = await fetch(BASE + '/admin/api/stats', { headers: { cookie: old } }); assert.equal(stale.status, 401, 'old session is signed out');
-    console.log('PASS: server — setup/login/CSRF, codes (redeem, device limit, restore, reset, disable, CSV), QR orders (confirm → licence, reject, refund revokes), afdian guarded, licences verify with WebCrypto, stats, rate limit, backup, password change');
+    console.log('PASS: server — setup/login/CSRF, codes (redeem, device limit, restore, reset, disable, CSV), QR orders (confirm → licence, reject, refund revokes), afdian guarded, licences verify with WebCrypto, stats, rate limit, one trial per phone, backup, password change');
   } catch (e) { console.error(log); throw e; } finally { proc.kill(); fs.rmSync(data, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });

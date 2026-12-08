@@ -335,6 +335,18 @@ open class WebHostActivity : ComponentActivity() {
             runOnUiThread { BrandPages.openLockPermissions(this@WebHostActivity) }
         }
 
+        /**
+         * 1.30: an id for this phone that stays the same when the app is deleted and installed again (ANDROID_ID is
+         * fixed per phone and signing key), hashed so the raw id never leaves the phone. Used only so the free trial
+         * can be started once per phone.
+         */
+        @JavascriptInterface
+        fun hardwareId(): String = runCatching {
+            val raw = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+            if (raw.isEmpty()) "" else java.security.MessageDigest.getInstance("SHA-256")
+                .digest("suisui-trial:$raw".toByteArray()).joinToString("") { "%02x".format(it) }.take(40)
+        }.getOrDefault("")
+
         /** 1.25: the brand's 自启动 page, so a killed app may be brought back by its own keep-alive. */
         @JavascriptInterface
         fun openAutoStart() {

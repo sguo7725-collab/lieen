@@ -42,5 +42,24 @@
   const themeLabel = () => { const id = activeTheme(); if (!id) return ''; return !tryOn && savedTheme() === 'auto' ? `随光 · ${THEMES[id].full}` : THEMES[id].full; };
   function persist() { API.save(); }
   function buy() { info().owned = true; if (!info().via) info().via = payPlatform() === 'ios' ? 'appstore' : 'code'; persist(); endTry(false); applyTheme(); refreshAll(); }
-  function startTrial() { const p = info(); if (p.trialUsed || STORE) return; p.trialUsed = true; p.trialEnds = Date.now() + TRIAL_DAYS * 864e5; persist(); endTry(false); applyTheme(); refreshAll(); API.showToast(`已开始 ${TRIAL_DAYS} 天免费试用，Pro 全部可用`); }
+  function beginTrial(ends) { const p = info(); p.trialUsed = true; p.trialEnds = ends; persist(); endTry(false); applyTheme(); refreshAll(); }
+  /* 1.30: one trial per phone. With the server, the start is recorded against an id that survives reinstalling
+     (see /api/trial); a phone that already used it gets its original end date back (or none left), not 3 new days. */
+  let trialBusy = false;
+  async function startTrial() {
+    const p = info(); if (p.trialUsed || STORE || trialBusy) return;
+    if (!LIVE) { beginTrial(Date.now() + TRIAL_DAYS * 864e5); API.showToast(`已开始 ${TRIAL_DAYS} 天免费试用，Pro 全部可用`); return; }
+    trialBusy = true;
+    try {
+      const r = await shopCall('/api/trial', {});
+      beginTrial(Number(r.ends) || 0);
+      if (!r.used) API.showToast(`已开始 ${TRIAL_DAYS} 天免费试用，Pro 全部可用`);
+      else if (r.ends > Date.now()) API.showToast(`这台手机之前已开始试用，继续试用到 ${new Date(r.ends).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}`);
+      else API.showToast('这台手机已经试用过 Pro 了，喜欢的话可以开通');
+    } catch (e) {
+      // an older server without the trial record: keep the trial working as before
+      if (e.code === 'not-found') { beginTrial(Date.now() + TRIAL_DAYS * 864e5); API.showToast(`已开始 ${TRIAL_DAYS} 天免费试用，Pro 全部可用`); }
+      else API.showToast(e.code === 'offline' ? '开始试用需要联网，连上网络后再点一次' : e.message);
+    } finally { trialBusy = false; }
+  }
   function restore() { API.showToast(owns() ? '已恢复购买' : '没有找到购买记录'); }
