@@ -333,19 +333,19 @@
     $('close-android-setup').addEventListener('click', () => $('android-setup').close());
     $('finish-android-setup').addEventListener('click', () => { state.settings.androidSetupSeen = true; save(); $('android-setup').close(); showToast('设置好了，熄屏后再亮屏看看'); });
     $('android-setup').addEventListener('click', event => {
+      const pageBtn = event.target.closest('[data-phone-page]');
+      if (pageBtn) { const pg = phonePages(androidPermissions()).find(x => x.id === pageBtn.dataset.phonePage); setupOpened.add('phone'); try { pg?.open(); } catch { /* ignore */ } setTimeout(renderAndroidLock, 600); return; }
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
-      if ((step === 'brand' || step === 'autostart' || step === 'recents') && confirmSetupStep(btn, step)) return;
       try {
-        if (step === 'notify') ANDROID.requestNotificationPermission();
-        if (step === 'overlay') ANDROID.openOverlaySettings();
-        if (step === 'brand') ANDROID.openAppPermissions();
-        if (step === 'battery') ANDROID.requestBatteryExemption();
-        if (step === 'fullscreen') ANDROID.openFullScreenSettings();
+        if (step === 'system') nextSystemItem();
+        if (step === 'phone') {
+          if (btn.dataset.confirm) { state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), phone: true }; save(); renderAndroidLock(); showToast('好的，已记下'); }
+          else nextPhonePage();
+        }
         if (step === 'widget') pinWidget();
-        if (step === 'autostart') ANDROID.openAutoStart();
       } catch { /* ignore */ }
     });
-    window.suisuiAndroidResume = () => { try { checkLockKilled(androidPermissions()); } catch { /* ignore */ } renderNotifySetting(); if ($('android-setup').open) renderAndroidLock(); save(); };
+    window.suisuiAndroidResume = () => { try { checkLockKilled(androidPermissions()); } catch { /* ignore */ } renderNotifySetting(); continueSetupChains(); if ($('android-setup').open) renderAndroidLock(); save(); };
   }
   window.suisuiAndroidPermission = granted => { renderNotifySetting(); if (!granted && state.settings.lockNotify) showToast('没有通知权限，锁屏卡片无法显示'); };
   window.suisuiExportDone = ok => showToast(ok ? '已导出待办备份' : '没有导出');

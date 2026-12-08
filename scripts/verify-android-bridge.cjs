@@ -19,7 +19,7 @@ let browser;
       },
       notificationsAllowed: () => true,
       isLockMode: () => false,
-      permissions: () => JSON.stringify({ notifications: true, overlay: false, lockScreenRunning: false, brand: 'xiaomi', battery: false, fullScreen: true, needsFullScreenSetting: true, screenOffs: 10, shown: 6, widget: !!store.widget, widgetPinnable: store.pinnable !== false }),
+      permissions: () => JSON.stringify({ notifications: true, overlay: false, lockScreenRunning: false, brand: 'Google', battery: false, fullScreen: true, needsFullScreenSetting: true, screenOffs: 10, shown: 6, widget: !!store.widget, widgetPinnable: store.pinnable !== false }),
       requestBatteryExemption: () => { store.battery = (store.battery || 0) + 1; },
       openFullScreenSettings: () => {},
       pinWidget: () => { if (store.pinnable === false) return false; store.widget = true; return true; },
@@ -39,7 +39,8 @@ let browser;
 
   // First launch guides through the lock-screen permissions.
   await page.locator('#android-setup[open]').waitFor();
-  assert.equal(await page.locator('#setup-notify').evaluate(li => li.classList.contains('done')), true);
+  assert.match(await page.locator('#setup-system-chips').textContent(), /通知/);
+  assert.equal(await page.locator('#android-setup .setup-steps > li').count(), 2, 'two steps');
   await page.locator('#finish-android-setup').click();
   const first = await page.evaluate(() => JSON.parse(window.__native.raw));
   assert.equal(first.settings.lockScreen, true, 'Lock view starts on in the Android app');
@@ -87,12 +88,13 @@ let browser;
   assert.equal(await page.evaluate(() => window.__native.permissionAsked), 1);
 
   // Lock-screen reliability: battery step, stats in settings.
-  assert.match(await page.locator('#lock-stats').textContent(), /最近 10 次熄屏，碎碎清单锁屏出现了 6 次.*不限制电池/);
+  assert.match(await page.locator('#lock-stats').textContent(), /最近 10 次熄屏，碎碎清单锁屏出现了 6 次.*第 1 步/);
   await page.locator('#open-android-setup').click();
-  assert.equal(await page.locator('#setup-battery').evaluate(li => li.classList.contains('done')), false);
-  await page.locator('[data-setup=battery]').click();
+  assert.equal(await page.locator('#setup-system').evaluate(li => li.classList.contains('done')), false);
+  await page.locator('[data-setup=system]').click(); // overlay first
+  await page.evaluate(() => window.suisuiAndroidResume()); await page.waitForTimeout(700); // then battery
   assert.equal(await page.evaluate(() => window.__native.battery), 1);
-  assert.equal(await page.locator('#setup-fullscreen').isVisible(), true);
+  assert.match(await page.locator('#setup-system-chips').textContent(), /全屏通知/);
   // Home-screen card: one tap asks the launcher to add it; then the step shows it is done
   assert.equal(await page.locator('#setup-widget').isVisible(), true);
   assert.equal((await page.locator('[data-setup=widget]').textContent()).trim(), '放到桌面');

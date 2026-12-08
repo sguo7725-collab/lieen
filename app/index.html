@@ -412,17 +412,12 @@
   <dialog id="android-setup" class="sheet" aria-labelledby="android-setup-title">
     <span class="sheet-grip" aria-hidden="true"></span>
     <div class="dialog-heading"><h2 id="android-setup-title">让碎碎清单出现在锁屏</h2><button class="icon-button" id="close-android-setup" aria-label="关闭"><i data-lucide="x"></i></button></div>
-    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。需要打开下面几项权限，完成后回到这里会自动打勾。</p>
+    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。只要做下面两步。</p>
     <ol class="setup-steps">
-      <li id="setup-notify"><span class="setup-mark"></span><div><strong>通知</strong><p>用来在锁屏常驻待办卡片，并让锁屏服务保持运行。</p></div><button class="secondary-button" data-setup="notify">去开启</button></li>
-      <li id="setup-overlay"><span class="setup-mark"></span><div><strong>显示在其他应用上层</strong><p>熄屏时把碎碎清单放到锁屏前面。</p></div><button class="secondary-button" data-setup="overlay">去开启</button></li>
-      <li id="setup-battery"><span class="setup-mark"></span><div><strong>不限制电池</strong><p>让系统不要在后台关掉碎碎清单，否则熄屏后经常不出现。</p></div><button class="secondary-button" data-setup="battery">去开启</button></li>
-      <li id="setup-fullscreen" hidden><span class="setup-mark"></span><div><strong>全屏通知</strong><p>第二种调出锁屏的方式（闹钟类 App 用的同一种），直接启动被系统拦下时由它补上。</p></div><button class="secondary-button" data-setup="fullscreen">去开启</button></li>
-      <li id="setup-brand"><span class="setup-mark manual"></span><div><strong>锁屏显示、后台弹出界面、省电无限制</strong><p id="setup-brand-copy">小米、红米、OPPO、vivo、荣耀等手机还需要手动打开：在打开的页面里找到「锁屏显示」和「后台弹出界面」，都选「允许」。</p></div><button class="secondary-button" data-setup="brand">打开权限页</button></li>
-      <li id="setup-autostart" hidden><span class="setup-mark manual"></span><div><strong>自启动</strong><p>被系统清掉后能自己恢复锁屏。在打开的页面里找到碎碎清单，打开开关。</p></div><button class="secondary-button" data-setup="autostart">去开启</button></li>
-      <li id="setup-recents" hidden><span class="setup-mark manual"></span><div><strong>锁定后台</strong><p id="setup-recents-copy">手机清理后台时会把碎碎清单一起清掉，锁屏就变回原来的样子。把它在「最近任务」里锁住就不会被清。</p></div><button class="secondary-button" data-setup="recents">我已锁定</button></li>
-      <li id="setup-widget" hidden><span class="setup-mark"></span><div><strong>桌面待办卡片</strong><p id="setup-widget-copy">把今天的待办放到桌面上，不用打开 App 就能看，点圆圈直接完成。</p></div><button class="secondary-button" data-setup="widget">放到桌面</button></li>
+      <li id="setup-system"><span class="setup-mark"></span><div><strong>第 1 步：系统权限</strong><p id="setup-system-copy">点一下，会依次带你去打开还没开的几项，每项打开后返回就行。</p><div class="setup-chips" id="setup-system-chips"></div></div><button class="secondary-button" data-setup="system">一键去开</button></li>
+      <li id="setup-phone"><span class="setup-mark manual"></span><div><strong>第 2 步：手机自带的限制</strong><p id="setup-phone-copy">手机会拦住锁屏、清掉后台，下面几项要手动打开一次。</p><ol class="setup-todo" id="setup-phone-list"></ol></div><button class="secondary-button" data-setup="phone">去设置</button></li>
     </ol>
+    <div class="setup-extra" id="setup-widget" hidden><span class="setup-mark"></span><div><strong>可选：桌面待办卡片</strong><p id="setup-widget-copy">把今天的待办放到桌面上，不用打开 App 就能看。</p></div><button class="secondary-button" data-setup="widget">放到桌面</button></div>
     <div class="dialog-actions"><button class="primary-button" id="finish-android-setup">完成</button></div>
   </dialog>
   <dialog id="ios-setup" class="sheet" aria-labelledby="ios-setup-title">

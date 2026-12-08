@@ -24,25 +24,6 @@ let browser;
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
 
-  // --- Android guide
-  await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.getElementById('open-android-setup').click(); });
-  await page.waitForSelector('#android-setup[open]');
-  assert.equal(await page.isVisible('#setup-autostart'), true, '自启动 row shows on Xiaomi');
-  assert.match(await page.textContent('#setup-brand-copy'), /还没打开：锁屏显示/);
-  assert.equal(await page.evaluate(() => document.getElementById('setup-brand').classList.contains('done')), false);
-  await page.click('#setup-autostart button');
-  assert.equal(await page.evaluate(() => window.__native.auto), 1, 'autostart page opened');
-  await page.click('#setup-brand button');
-  await page.evaluate(() => window.suisuiAndroidResume());
-  assert.equal(await page.evaluate(() => document.getElementById('setup-brand').classList.contains('done')), true, 'brand row ticks once both switches are on');
-  // widget: accepted but never added -> by-hand steps after a few seconds
-  await page.evaluate(() => { document.getElementById('setup-widget').hidden = false; });
-  await page.click('#setup-widget button');
-  await page.waitForTimeout(4300);
-  assert.match(await page.textContent('#setup-widget-copy'), /没弹出添加框/);
-  assert.equal(await page.textContent('#setup-widget button'), '再试一次');
-  await page.evaluate(() => document.getElementById('android-setup').close());
-
   // --- group drag
   await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
   await page.locator('.nav-button[data-view=settings]').click(); await page.locator('[data-settings-page=list]').click();

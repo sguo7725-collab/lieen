@@ -26,7 +26,7 @@ const SUITES = [
   ['v118', 'verify-v118.cjs'],
   ['v125-fixes', 'verify-v125.cjs'],          // group drag reorder, Android guide brand/autostart/widget
   ['lock-add', 'verify-lock-add.cjs'],
-  ['v127-setup', 'verify-v127.cjs'],         // undetectable permission steps confirmed by hand; vivo widget steps        // add a to-do on the lock view without unlocking
+  ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment
   ['pay', 'verify-pay.cjs'],                  // checkout against a local order server; Pro stays with the phone that paid

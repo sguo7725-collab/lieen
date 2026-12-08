@@ -1326,3 +1326,21 @@ html[data-style=paper] .fx-glint:before,html[data-pro-skin=day] .fx-glint:before
 .lock-time svg{width:1em;height:1em;stroke-width:2.4}
 body.lock-mode .lock-task:has(.lock-time){min-height:46px;padding-top:6px!important;padding-bottom:6px!important}
 body.lock-mode .lock-time{font-size:12.5px;margin-top:3px}
+/* 1.29: two-step Android guide */
+.setup-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.setup-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:999px;font-size:11px;color:var(--ink);border:1px dashed var(--muted)}
+.setup-chip.ok{border:1px solid transparent;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--muted)}
+.setup-chip svg{width:12px;height:12px}
+.setup-todo{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;counter-reset:todo}
+.setup-todo li{display:grid!important;grid-template-columns:18px 1fr auto!important;align-items:start;gap:6px!important;padding:0!important;border:0!important;font-size:11.5px;line-height:1.55;color:var(--ink);counter-increment:todo}
+.setup-todo li:before{content:counter(todo);display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:50%;font-size:10px;background:var(--line);color:var(--ink)}
+.setup-todo li.ok:before{content:"✓";background:var(--accent);color:#fff}
+.setup-todo li svg{display:none}
+.setup-todo li em{grid-column:2;font-style:normal;color:#d0453a;font-size:11px}
+.setup-todo .text-button{font-size:11.5px;padding:0 2px;min-height:0;white-space:nowrap}
+.setup-extra{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:8px}
+.setup-extra strong{font-size:13px;color:var(--ink)}
+.setup-extra p{margin:3px 0 0;font-size:11px;line-height:1.6}
+.setup-extra .secondary-button{min-height:32px;padding:6px 10px;font-size:11px;white-space:nowrap}
+.setup-extra.done .setup-mark{background:var(--accent);border-color:var(--accent)}
+.setup-extra.done .setup-mark:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
