@@ -565,3 +565,7 @@ body.lock-mode .lock-add:not([hidden]){display:grid;gap:10px;margin:10px 4px 0;p
 .lock-add-row input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:14px;border:0;font-size:16px;color:#111;background:rgba(255,255,255,.94)}
 .lock-add-row button{flex:none;height:44px;padding:0 18px;border-radius:14px;color:#111;font-weight:700;font-size:15px;background:#fff}
 .lock-add-row input:focus{outline:2px solid rgba(255,255,255,.7);outline-offset:1px}
+/* 1.29: long-press drag the home group tabs */
+.filter-tabs button[data-filter]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.filter-tabs.is-sorting{overflow:visible!important}
+.filter-tabs button.is-dragging{position:relative;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.18)!important;transition:none!important}

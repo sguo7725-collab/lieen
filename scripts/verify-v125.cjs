@@ -26,6 +26,7 @@ let browser;
 
   // --- group drag
   await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
+  await page.waitForTimeout(800); await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await page.locator('.nav-button[data-view=settings]').click(); await page.locator('[data-settings-page=list]').click();
   await page.waitForSelector('.group-row');
   const before = await page.$$eval('.group-row', rs => rs.map(r => r.dataset.groupId));

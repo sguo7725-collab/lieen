@@ -2403,6 +2403,55 @@
     if (!name) { input.value = g.name; return; }
     g.name = name; input.blur(); save(); render();
   });
+  /* 1.29: the group tabs on the home page (全部 / 工作 / 生活 …) reorder the same way: long-press a group tab and drag
+     it left or right. 全部 and 重复 stay where they are. */
+  (() => {
+    const bar = $('filter-tabs');
+    let timer = 0, drag = null, swallow = false;
+    const tabs = () => [...bar.querySelectorAll('button[data-filter]')].filter(b => state.groups.some(g => g.id === b.dataset.filter));
+    bar.addEventListener('pointerdown', event => {
+      const tab = event.target.closest('button[data-filter]');
+      if (!tab || !tabs().includes(tab) || event.button > 0 || state.groups.length < 2) return;
+      const x0 = event.clientX, y0 = event.clientY, pid = event.pointerId;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = 0;
+        const r = tab.getBoundingClientRect();
+        drag = { tab, pid, x0, left: r.left, w: r.width };
+        tab.classList.add('is-dragging'); bar.classList.add('is-sorting');
+        try { tab.setPointerCapture(pid); } catch { /* ignore */ }
+        try { navigator.vibrate?.(15); } catch { /* ignore */ }
+      }, 380);
+      const early = e => { if (!drag && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) { clearTimeout(timer); timer = 0; bar.removeEventListener('pointermove', early); } };
+      bar.addEventListener('pointermove', early);
+    });
+    bar.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.pid) return;
+      event.preventDefault();
+      const all = tabs(), i = all.indexOf(drag.tab), dx = event.clientX - drag.x0;
+      drag.tab.style.transform = `translateX(${dx}px)`;
+      const mid = drag.left + dx + drag.w / 2, centre = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+      const next = all[i + 1], prev = all[i - 1];
+      if (next && mid > centre(next)) { const w = next.getBoundingClientRect().width + parseFloat(getComputedStyle(bar).columnGap || getComputedStyle(bar).gap || 0); bar.insertBefore(next, drag.tab); drag.x0 += w; drag.left += w; }
+      else if (prev && mid < centre(prev)) { const w = prev.getBoundingClientRect().width + parseFloat(getComputedStyle(bar).columnGap || getComputedStyle(bar).gap || 0); bar.insertBefore(drag.tab, prev); drag.x0 -= w; drag.left -= w; }
+      else return;
+      drag.tab.style.transform = `translateX(${event.clientX - drag.x0}px)`;
+    }, { passive: false });
+    bar.addEventListener('touchmove', event => { if (drag) event.preventDefault(); }, { passive: false });
+    const end = () => {
+      clearTimeout(timer); timer = 0;
+      if (!drag) return;
+      drag.tab.classList.remove('is-dragging'); bar.classList.remove('is-sorting'); drag.tab.style.transform = '';
+      const order = tabs().map(b => b.dataset.filter), before = state.groups.map(g => g.id).join();
+      state.groups.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      drag = null; swallow = true; setTimeout(() => { swallow = false; }, 250);
+      if (state.groups.map(g => g.id).join() !== before) { save(); render(); showToast('分组顺序已更新'); }
+    };
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
+    bar.addEventListener('click', event => { if (swallow) { event.stopImmediatePropagation(); event.preventDefault(); swallow = false; } }, true);
+    bar.addEventListener('contextmenu', event => { if (event.target.closest('button[data-filter]')) event.preventDefault(); });
+  })();
   /* 1.25: long-press a group and drag it to a new place (users had to delete and re-create groups to reorder them,
      losing their daily repeating to-dos). The order is state.groups, which the list, chips and lock cards all follow. */
   (() => {

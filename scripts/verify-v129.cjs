@@ -51,7 +51,21 @@ let browser;
   await page.click('#setup-widget button');
   assert.equal((await page.evaluate(() => window.__native.opened)).includes('pin'), false);
   await page.screenshot({ path: '/tmp/g2.png' });
+  // home group tabs: long-press drag to reorder
+  await page.evaluate(() => document.getElementById('android-setup').close());
+  const ids = await page.$$eval('#filter-tabs button[data-filter]', bs => bs.map(b => b.dataset.filter));
+  const g = ids.filter(i => i !== 'all' && i !== 'repeat');
+  const a = await page.locator(`#filter-tabs [data-filter="${g[0]}"]`).boundingBox(), b = await page.locator(`#filter-tabs [data-filter="${g[1]}"]`).boundingBox();
+  const x = a.x + a.width / 2, y = a.y + a.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(500);
+  for (let i = 1; i <= 10; i++) { await page.mouse.move(x + (b.x + b.width - x + 6) * i / 10, y); await page.waitForTimeout(16); }
+  await page.mouse.up(); await page.waitForTimeout(450);
+  const after = await page.$$eval('#filter-tabs button[data-filter]', bs => bs.map(b => b.dataset.filter).filter(i => i !== 'all' && i !== 'repeat'));
+  assert.deepEqual(after.slice(0, 2), [g[1], g[0]], 'tabs swapped');
+  assert.deepEqual(JSON.parse(await page.evaluate(() => window.__native.raw)).groups.map(x => x.id).slice(0, 2), [g[1], g[0]], 'order saved');
+  await page.locator(`#filter-tabs [data-filter="${g[1]}"]`).click();
+  assert.equal(await page.locator(`#filter-tabs [data-filter="${g[1]}"]`).evaluate(e => e.classList.contains('active')), true, 'tap still filters');
   assert.deepEqual(errors, []);
-  console.log('v1.29 guide ok');
+  console.log('v1.29 guide + tab drag ok');
   await browser.close();
 })().catch(async e => { console.error(e); await browser?.close(); process.exit(1); });
