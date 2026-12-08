@@ -11,7 +11,7 @@ let browser;
     window.SuiSuiAndroid = {
       load: () => store.raw, save: json => { store.raw = json; sessionStorage.setItem('native', json); return true; },
       notificationsAllowed: () => true, isLockMode: () => false,
-      permissions: () => JSON.stringify({ notifications: true, overlay: true, brand: 'vivo', battery: true, fullScreen: true, widget: false, widgetPinnable: true }),
+      permissions: () => JSON.stringify({ killedAt: store.killedAt || 0, notifications: true, overlay: true, brand: 'vivo', battery: true, fullScreen: true, widget: false, widgetPinnable: true }),
       requestBatteryExemption: () => {}, openFullScreenSettings: () => {}, openOverlaySettings: () => {},
       pinWidget: () => { store.pins++; return true; },
       openAppPermissions: () => { store.perms++; }, openAutoStart: () => { store.auto++; },
@@ -45,7 +45,22 @@ let browser;
   await page.click('#setup-widget button');
   assert.equal(await page.evaluate(() => window.__native.pins), 0);
   assert.match(await page.textContent('#setup-widget-copy'), /长按/);
+  // 1.28: 锁定后台 step with vivo instructions, confirmed by hand
+  assert.match(await page.textContent('#setup-recents-copy'), /往下拉/);
+  await page.click('#setup-recents button');
+  assert.equal(await page.evaluate(() => document.getElementById('setup-recents').classList.contains('done')), true, 'recents ticked');
+  // the phone killed the lock view: a notice once (lock view on), and the step asks again
+  await page.evaluate(() => { document.getElementById('android-setup').close(); document.getElementById('toast').hidden = true; window.__native.killedAt = Date.now(); });
+  const lockOn = await page.evaluate(() => JSON.parse(window.__native.raw).settings.lockScreen);
+  if (!lockOn) await page.evaluate(() => document.getElementById('lockscreen-toggle').click());
+  await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.getElementById('toast').hidden = true; window.suisuiAndroidResume(); });
+  assert.match(await page.textContent('#toast-message'), /清掉/, 'kill notice');
+  assert.equal(await page.textContent('#undo-button'), '去设置');
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; window.suisuiAndroidResume(); });
+  assert.equal(await page.isVisible('#toast'), false, 'notice only once');
+  await page.evaluate(() => document.getElementById('open-android-setup').click());
+  assert.equal(await page.evaluate(() => document.getElementById('setup-recents').classList.contains('done')), false, 'recents asks again');
   assert.deepEqual(errors, []);
-  console.log('v1.27 setup ok');
+  console.log('v1.27/1.28 setup ok');
   await browser.close();
 })().catch(async e => { console.error(e); await browser?.close(); process.exit(1); });

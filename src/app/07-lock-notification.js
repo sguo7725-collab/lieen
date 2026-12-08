@@ -123,6 +123,7 @@
     $('setup-fullscreen').hidden = !p.needsFullScreenSetting;
     renderWidgetStep(p);
     renderBrandStep(p);
+    renderRecentsStep(p);
     const stats = $('lock-stats');
     stats.hidden = !(state.settings.lockScreen && p.screenOffs > 0);
     if (!stats.hidden) {
@@ -182,6 +183,33 @@
     btn.dataset.confirm = !confirmed && setupOpened.has(id) ? id : '';
     btn.textContent = confirmed ? '重新打开' : setupOpened.has(id) ? '我已打开' : '去开启';
     if (copyEl) copyEl.textContent = confirmed ? baseCopy : `${baseCopy}${MANUAL_NOTE}`;
+  }
+  /* 1.28: 锁定后台 — the reliable way to stop the phone clearing 碎碎清单 (and with it the lock view).
+     There is no settings page for it, so the step explains the gesture for the phone's brand and is confirmed by hand. */
+  const RECENTS_HOW = {
+    xiaomi: '打开「最近任务」（从屏幕底部上滑停住），长按碎碎清单的卡片，点「锁」图标，卡片上出现小锁就好了。',
+    vivo: '打开「最近任务」，把碎碎清单的卡片往下拉一下（或长按卡片点「锁定」），卡片上出现小锁就好了。',
+    oppo: '打开「最近任务」，点碎碎清单卡片右上角的「⋮」，选「锁定」，卡片上出现小锁就好了。',
+    huawei: '打开「最近任务」，把碎碎清单的卡片往下拉一下，卡片上出现小锁就好了。',
+    '': '打开「最近任务」，长按或下拉碎碎清单的卡片，选「锁定」（有的手机叫「保持打开」），出现小锁就好了。'
+  };
+  function renderRecentsStep(p) {
+    const li = $('setup-recents'); if (!li) return;
+    li.hidden = false;
+    const done = !!(state.settings.setupConfirmed || {}).recents;
+    li.classList.toggle('done', done);
+    const btn = li.querySelector('button');
+    btn.dataset.confirm = done ? '' : 'recents';
+    btn.textContent = done ? '已锁定' : '我已锁定';
+    btn.disabled = done;
+    $('setup-recents-copy').textContent = (done ? '' : '手机清理后台时会把碎碎清单一起清掉，锁屏就变回原来的样子。') + (RECENTS_HOW[brandKey(p.brand)] || RECENTS_HOW['']);
+  }
+  /* 1.28: tell the user once when the phone has killed the lock view since we last looked, and offer the guide. */
+  function checkLockKilled(p) {
+    if (!state.settings.lockScreen || !p.killedAt || p.killedAt <= (state.settings.killSeenAt || 0)) return;
+    state.settings.killSeenAt = p.killedAt; save();
+    state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), recents: false };
+    showToast('锁屏刚才被手机清掉过：按提示锁定后台就不会再这样', () => openAndroidSetup(), '去设置', 8000);
   }
   function renderBrandStep(p) {
     const key = brandKey(p.brand), li = $('setup-brand'), auto = $('setup-autostart');

@@ -254,6 +254,8 @@ open class WebHostActivity : ComponentActivity() {
             .put("battery", LockLauncher.batteryUnrestricted(ctx))
             .put("fullScreen", LockLauncher.fullScreenAllowed(ctx))
             .put("needsFullScreenSetting", Build.VERSION.SDK_INT >= 34)
+            .put("killedAt", ScreenService.killedAt(ctx))
+            .put("killedCount", ScreenService.killedCount(ctx))
             .put("screenOffs", LockLauncher.stats(ctx).first)
             .put("shown", LockLauncher.stats(ctx).second)
             .put("brand", (Build.MANUFACTURER ?: "").lowercase())

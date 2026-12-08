@@ -334,7 +334,7 @@
     $('finish-android-setup').addEventListener('click', () => { state.settings.androidSetupSeen = true; save(); $('android-setup').close(); showToast('设置好了，熄屏后再亮屏看看'); });
     $('android-setup').addEventListener('click', event => {
       const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
-      if ((step === 'brand' || step === 'autostart') && confirmSetupStep(btn, step)) return;
+      if ((step === 'brand' || step === 'autostart' || step === 'recents') && confirmSetupStep(btn, step)) return;
       try {
         if (step === 'notify') ANDROID.requestNotificationPermission();
         if (step === 'overlay') ANDROID.openOverlaySettings();
@@ -345,7 +345,7 @@
         if (step === 'autostart') ANDROID.openAutoStart();
       } catch { /* ignore */ }
     });
-    window.suisuiAndroidResume = () => { renderNotifySetting(); if ($('android-setup').open) renderAndroidLock(); save(); };
+    window.suisuiAndroidResume = () => { try { checkLockKilled(androidPermissions()); } catch { /* ignore */ } renderNotifySetting(); if ($('android-setup').open) renderAndroidLock(); save(); };
   }
   window.suisuiAndroidPermission = granted => { renderNotifySetting(); if (!granted && state.settings.lockNotify) showToast('没有通知权限，锁屏卡片无法显示'); };
   window.suisuiExportDone = ok => showToast(ok ? '已导出待办备份' : '没有导出');
@@ -473,6 +473,7 @@
   placeChrome(); phoneQuery.addEventListener?.('change', placeChrome);
   setView(LOCK_MODE ? 'tasks' : params.get('view')); if (params.get('page')) openSettingsPage(params.get('page')); render(); applySettings(); clock(); save(); renderInstallBanner();
   if (ANDROID && !LOCK_MODE && state.settings.lockScreen && !state.settings.androidSetupSeen) setTimeout(openAndroidSetup, 600);
+  if (ANDROID && !LOCK_MODE) setTimeout(() => { try { if (!document.querySelector('dialog[open]')) checkLockKilled(androidPermissions()); } catch { /* ignore */ } }, 1500);
   if (!LOCK_MODE) {
     const addFromLock = () => {
       let at = 0; try { at = Number(localStorage.getItem('suisui-open-add')) || 0; localStorage.removeItem('suisui-open-add'); } catch { /* ignore */ }

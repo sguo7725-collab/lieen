@@ -36,6 +36,7 @@ class ScreenService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
+        alive(this, true)
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
@@ -62,6 +63,7 @@ class ScreenService : Service() {
         // Keep the to-do card notification when the service stops.
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
         running = false
+        alive(this, false) // a normal stop; a killed process never gets here
         super.onDestroy()
     }
 
@@ -77,10 +79,22 @@ class ScreenService : Service() {
             return s.optJSONObject("settings")?.optBoolean("lockScreen", false) == true && Settings.canDrawOverlays(ctx)
         }
 
+        /*
+         * 1.28: notice when the phone killed the lock view. "alive" is set while the service runs and cleared on a
+         * normal stop, so finding it still set with no service running means the process was killed. The app shows
+         * this once (permissions().killedAt) and points to 「锁定后台」.
+         */
+        private const val PREFS = "suisui_keepalive"
+        private fun alive(ctx: Context, on: Boolean) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("alive", on).apply()
+        fun killedAt(ctx: Context): Long = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("killedAt", 0)
+        fun killedCount(ctx: Context): Int = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("killed", 0)
+
         fun sync(ctx: Context) {
             val on = enabled(ctx)
             KeepAlive.ensure(ctx)
             if (on && !running) {
+                val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                if (prefs.getBoolean("alive", false)) prefs.edit().putLong("killedAt", System.currentTimeMillis()).putInt("killed", prefs.getInt("killed", 0) + 1).putBoolean("alive", false).apply()
                 runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, ScreenService::class.java)) }
             } else if (!on && running) {
                 ctx.stopService(Intent(ctx, ScreenService::class.java))

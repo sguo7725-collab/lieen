@@ -18,7 +18,7 @@ import android.os.SystemClock
  * back as soon as they open the app): the phone killed the process, and with it the screen-off listener.
  * Three independent ways bring ScreenService back without the user opening the app:
  *  1. a periodic JobScheduler job (the system keeps it across process death and reboots),
- *  2. a self-renewing alarm every 15 minutes,
+ *  2. a self-renewing alarm every 5 minutes,
  *  3. a quick restart alarm when the app is swiped away from recents (ScreenService.onTaskRemoved).
  * Each only calls ScreenService.sync(), which does nothing when the lock view is off or already running.
  */
@@ -26,7 +26,8 @@ object KeepAlive {
     private const val JOB_ID = 4101
     private const val ALARM_RC = 4102
     private const val RESTART_RC = 4103
-    private const val PERIOD = 15 * 60_000L
+    private const val PERIOD = 15 * 60_000L       // JobScheduler's shortest period
+    private const val ALARM_EVERY = 5 * 60_000L   // 1.28: the alarm checks more often, so a killed lock view is back sooner
 
     fun ensure(ctx: Context) {
         if (!ScreenService.enabled(ctx)) { cancel(ctx); return }
@@ -37,7 +38,7 @@ object KeepAlive {
                     .setPeriodic(PERIOD).setPersisted(true).build())
             }
         }
-        alarm(ctx, PERIOD, ALARM_RC)
+        alarm(ctx, ALARM_EVERY, ALARM_RC)
     }
 
     /** Swiped away from recents: come back in a moment. */
