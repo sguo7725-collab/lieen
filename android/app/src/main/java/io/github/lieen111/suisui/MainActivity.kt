@@ -259,8 +259,8 @@ open class WebHostActivity : ComponentActivity() {
             .put("brand", (Build.MANUFACTURER ?: "").lowercase())
             .put("widget", SuiSuiWidget.placed(ctx))
             .put("widgetPinnable", SuiSuiWidget.pinSupported(ctx))
-            .put("miuiLockShow", BrandPages.miuiOp(ctx, 10020))
-            .put("miuiBgStart", BrandPages.miuiOp(ctx, 10021))
+            .put("miuiLockShow", BrandPages.lockShow(ctx))
+            .put("miuiBgStart", BrandPages.bgStart(ctx))
             .toString()
 
         @JavascriptInterface

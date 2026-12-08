@@ -333,7 +333,8 @@
     $('close-android-setup').addEventListener('click', () => $('android-setup').close());
     $('finish-android-setup').addEventListener('click', () => { state.settings.androidSetupSeen = true; save(); $('android-setup').close(); showToast('设置好了，熄屏后再亮屏看看'); });
     $('android-setup').addEventListener('click', event => {
-      const step = event.target.closest('[data-setup]')?.dataset.setup;
+      const btn = event.target.closest('[data-setup]'), step = btn?.dataset.setup;
+      if ((step === 'brand' || step === 'autostart') && confirmSetupStep(btn, step)) return;
       try {
         if (step === 'notify') ANDROID.requestNotificationPermission();
         if (step === 'overlay') ANDROID.openOverlaySettings();

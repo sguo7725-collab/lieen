@@ -140,6 +140,8 @@
   /* The home-screen card: Android 8+ launchers can add it with their own 「添加」 dialog (SuiSuiWidget.requestPin);
      launchers that can't get the steps to add it by hand. Shells without the bridge method hide the step. */
   const WIDGET_HAND = '这个桌面不支持一键添加：在桌面空白处长按，点「小组件」（有的手机叫「窗口小工具」或「服务卡片」），找到碎碎清单，拖到桌面上。';
+  // 1.27: launchers that say they can add a card but never show the 「添加」 dialog (vivo/iQOO reports)
+  const NO_PIN_DIALOG = /vivo|iqoo/i;
   function renderWidgetStep(p) {
     const li = $('setup-widget'); if (!li) return;
     li.hidden = p.widget === undefined;
@@ -147,8 +149,9 @@
     const btn = li.querySelector('button');
     li.classList.toggle('done', !!p.widget);
     btn.disabled = !!p.widget;
-    btn.textContent = p.widget ? '已放好' : p.widgetPinnable ? '放到桌面' : '怎么添加';
-    if (!p.widget && !p.widgetPinnable) $('setup-widget-copy').textContent = WIDGET_HAND;
+    const pinnable = p.widgetPinnable && !NO_PIN_DIALOG.test(String(p.brand || ''));
+    btn.textContent = p.widget ? '已放好' : pinnable ? '放到桌面' : '怎么添加';
+    if (!p.widget && !pinnable) $('setup-widget-copy').textContent = WIDGET_HAND.replace('这个桌面不支持一键添加：', '这个手机的桌面要手动添加：');
   }
   /* 1.25: 「锁屏显示/后台弹出界面」 — on Xiaomi phones the app can read both switches, so the row ticks itself;
      elsewhere it stays a manual step. The 自启动 row shows on brands that have that page. */
@@ -166,24 +169,55 @@
     if (/huawei|honor/.test(b)) return 'huawei';
     return '';
   }
+  /* 1.27: on phones that don't let an app read these switches (vivo users turned everything on and the dashed
+     circle never filled), the step can be confirmed by hand: after the settings page has been opened once, the
+     button becomes 「我已打开」 and a tap ticks it (kept in settings). Readable phones still tick by themselves. */
+  const setupOpened = new Set();
+  const MANUAL_NOTE = '这一项手机不让 App 检测，打开后回来点「我已打开」。';
+  function manualStep(li, id, copyEl, baseCopy) {
+    const confirmed = !!(state.settings.setupConfirmed || {})[id];
+    li.classList.toggle('done', confirmed);
+    const btn = li.querySelector('button');
+    btn.disabled = false;
+    btn.dataset.confirm = !confirmed && setupOpened.has(id) ? id : '';
+    btn.textContent = confirmed ? '重新打开' : setupOpened.has(id) ? '我已打开' : '去开启';
+    if (copyEl) copyEl.textContent = confirmed ? baseCopy : `${baseCopy}${MANUAL_NOTE}`;
+  }
   function renderBrandStep(p) {
     const key = brandKey(p.brand), li = $('setup-brand'), auto = $('setup-autostart');
-    if (auto) auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
+    if (auto) {
+      auto.hidden = !key || typeof ANDROID.openAutoStart !== 'function';
+      if (!auto.hidden) manualStep(auto, 'autostart', auto.querySelector('p'), '被系统清掉后能自己恢复锁屏。在打开的页面里找到碎碎清单，打开开关。');
+    }
     if (!li) return;
-    if (BRAND_HINT[key]) $('setup-brand-copy').textContent = BRAND_HINT[key];
+    const base = BRAND_HINT[key] || '在打开的页面里找到「锁屏显示」和「后台弹出界面」，都打开。';
     const known = typeof p.miuiLockShow === 'boolean' && typeof p.miuiBgStart === 'boolean';
-    const ok = known && p.miuiLockShow && p.miuiBgStart;
     li.querySelector('.setup-mark').classList.toggle('manual', !known);
+    if (!known) { manualStep(li, 'brand', $('setup-brand-copy'), base); return; }
+    const ok = p.miuiLockShow && p.miuiBgStart;
     li.classList.toggle('done', ok);
     const btn = li.querySelector('button');
+    btn.dataset.confirm = '';
     btn.textContent = ok ? '已开启' : '去开启';
     btn.disabled = ok;
-    if (known && !ok) $('setup-brand-copy').textContent = `还没打开：${[!p.miuiLockShow && '锁屏显示', !p.miuiBgStart && '后台弹出界面'].filter(Boolean).join('、')}。点「去开启」，在页面里都选「允许」。`;
+    $('setup-brand-copy').textContent = ok ? base : `还没打开：${[!p.miuiLockShow && '锁屏显示', !p.miuiBgStart && '后台弹出界面'].filter(Boolean).join('、')}。点「去开启」，在页面里都打开。`;
+  }
+  // called by the setup click handler: true when the tap was a 「我已打开」 confirmation
+  function confirmSetupStep(btn, step) {
+    if (btn?.dataset.confirm) {
+      state.settings.setupConfirmed = { ...(state.settings.setupConfirmed || {}), [btn.dataset.confirm]: true };
+      save(); renderAndroidLock(); showToast('好的，已记下');
+      return true;
+    }
+    setupOpened.add(step);
+    setTimeout(() => { if ($('android-setup').open) renderAndroidLock(); }, 800);
+    return false;
   }
   /* 1.25: users tapped 「放到桌面」 and nothing happened — some launchers (MIUI/HyperOS among them) accept the request
      but never show the dialog, or need their own 「桌面快捷方式」 permission. So: if the card isn't on the home screen
      a few seconds later, the row switches to the by-hand steps and says so. */
   function pinWidget() {
+    if (NO_PIN_DIALOG.test(String(androidPermissions().brand || ''))) { $('setup-widget-copy').textContent = WIDGET_HAND.replace('这个桌面不支持一键添加：', '这个手机的桌面要手动添加：'); showToast('请回到桌面，长按空白处添加'); return; }
     let ok = false;
     try { ok = !!ANDROID.pinWidget(); } catch { /* old shell */ }
     if (ok) showToast('在弹出的框里点「添加」；没弹出就按下面的说明手动添加');

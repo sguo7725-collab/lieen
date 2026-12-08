@@ -79,6 +79,24 @@ object BrandPages {
      * when they can be read, or null on other phones / when the check is not available, so the guide can show
      * a tick instead of asking the user to guess.
      */
+    /**
+     * 1.27: vivo / iQOO keep 锁屏显示 and 后台弹出界面 in their permission manager's provider (currentstate 0 = allowed).
+     * Returns null when this phone isn't vivo or the provider can't be read.
+     */
+    fun vivoState(ctx: Context, table: String): Boolean? {
+        if (!(brand.contains("vivo") || brand.contains("iqoo"))) return null
+        return runCatching {
+            ctx.contentResolver.query(Uri.parse("content://com.vivo.permissionmanager.provider.permission/$table"), null, "pkgname = ?", arrayOf(ctx.packageName), null)?.use { c ->
+                if (!c.moveToFirst()) return@use null
+                val i = c.getColumnIndex("currentstate"); if (i < 0) null else c.getInt(i) == 0
+            }
+        }.getOrNull()
+    }
+
+    /** 锁屏显示 / 后台弹出界面, on the brands where they can be read; null elsewhere. */
+    fun lockShow(ctx: Context): Boolean? = miuiOp(ctx, 10020) ?: vivoState(ctx, "control_locked_screen_action")
+    fun bgStart(ctx: Context): Boolean? = miuiOp(ctx, 10021) ?: vivoState(ctx, "start_bg_activity")
+
     fun miuiOp(ctx: Context, op: Int): Boolean? {
         if (!(brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco"))) return null
         return runCatching {
