@@ -61,7 +61,7 @@
   const CUTE = ['kai', 'round', 'kuaile', 'huangyou', 'shouxie'];
   function ensureCuteFonts() { if (document.getElementById('cute-fonts')) return; const l = document.createElement('link'); l.id = 'cute-fonts'; l.rel = 'stylesheet'; l.href = 'fonts-cute.css'; document.head.append(l); }
   const TEXT_SIZES = [['小', .9], ['标准', 1], ['大', 1.12], ['特大', 1.26]];
-  const defaults = { widgetStyle: 'card', lockAddGroup: '', setupConfirmed: {}, killSeenAt: 0, font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
+  const defaults = { widgetStyle: 'card', lockAddGroup: '', setupConfirmed: {}, killSeenAt: 0, exitHintShows: 0, font: 'system', textSize: 1, tipsSeen: false, wallpaperPicked: false, accent: 'ink', palette2: true, uiStyle: 'glass', lang: 'zh', density: 'comfortable', wallpaper: 'lake', photo: '', motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, intensity: 2, cardMaterial: 'frosted', cardColor: '#1c1c1e', cardTransparency: 18, cardText: 'auto', autoArchive: true, lockNotify: false, lockScreen: false, lockPrivacy: false, installDismissed: false, androidSetupSeen: false, lastBackup: 0, backupNudged: 0, firstUse: 0 };
   const examples = () => [
     { id: 'seed-1', title: '把锁屏待办的想法做出来', group: 'work', pinned: true },
     { id: 'seed-2', title: '整理今天的拍摄素材', group: 'work' },
@@ -187,7 +187,7 @@
     if (!palette[s.accent]) s.accent = defaults.accent;
     if (!UI_STYLES[s.uiStyle]) s.uiStyle = defaults.uiStyle;
     if (!['zh', 'en'].includes(s.lang)) s.lang = defaults.lang;
-    if (!['compact', 'comfortable'].includes(s.density)) s.density = defaults.density;
+    if (!['compact', 'comfortable', 'fit'].includes(s.density)) s.density = defaults.density;
     if (!['system', 'custom'].includes(s.wallpaper) && !WALLPAPERS.some(w => w.id === s.wallpaper)) s.wallpaper = 'lake';
     if (typeof s.photo !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(s.photo)) s.photo = '';
     if (s.wallpaper === 'custom' && !s.photo) s.wallpaper = 'lake';
@@ -826,15 +826,28 @@
       return `<section class="lock-group" data-lock-group="${esc(g.id)}"><header class="lock-group-head">${g.icon ? `<span class="lock-group-icon" aria-hidden="true">${icon(g.icon)}</span>` : ''}<b>${esc(g.name)}</b><span class="lock-group-count">${done}/${mine.length}</span></header>${mine.map(t => lockRow(t, lockButton(t)) + subs(t)).join('')}</section>`;
     }).join('');
   }
+  /* 1.35 「全部显示」: on the lock screen, shrink row height, text and gaps step by step until every to-do fits
+     without scrolling (down to a floor that stays readable; past it the list scrolls as before). */
+  function fitLockList() {
+    const act = $('activity'), list = $('activity-list');
+    ['--fit'].forEach(v => act.style.removeProperty(v));
+    if (!LOCK_MODE || state.settings.density !== 'fit' || !list.clientHeight) return;
+    let s = 1;
+    act.style.setProperty('--fit', '1');
+    for (let i = 0; i < 14 && list.scrollHeight > list.clientHeight + 1 && s > 0.5; i++) { s = Math.max(0.5, s - 0.04); act.style.setProperty('--fit', String(s)); }
+  }
+  window.addEventListener('resize', () => { if (LOCK_MODE) fitLockList(); });
   // A lock-card row with a duration gets its own start button next to it (buttons cannot nest).
   function lockRow(t, button) { const pill = timerPill(t, 'lock-timer'); return pill ? `<div class="lock-row">${button}${pill}</div>` : button; }
   function renderPreview() {
     const todo = pending(), done = doneList().length;
     const list = $('activity-list'), scrollTop = list.scrollTop;
     const items = cardTasks();
-    const max = state.settings.density === 'compact' ? 4 : 3;
+    const fit = state.settings.density === 'fit';
+    const max = state.settings.density === 'compact' || fit ? 4 : 3;
     const total = todo.length + done;
     $('activity').classList.toggle('compact', max === 4);
+    $('activity').classList.toggle('fit', fit);
     $('activity-count').textContent = `${done}/${total}`;
     const hide = LOCK_MODE && state.settings.lockPrivacy;
     $('activity').classList.toggle('is-private', hide);
@@ -843,6 +856,7 @@
       : LOCK_MODE && items.length ? lockGroups(items)
       : items.length ? items.map(t => lockRow(t, `<button class="lock-task${t.done ? ' is-done' : ''}${completing.has(t.id) ? ' is-completing' : ''}" data-action="${t.done ? 'restore' : 'complete'}" data-id="${esc(t.id)}" aria-label="${t.done ? '恢复' : '完成'}：${esc(t.title)}" aria-pressed="${t.done}"><span class="check-circle">${t.done ? icon('check') : ''}</span><span class="lock-task-label">${t.done ? `<s class="completed-title">${esc(t.title)}</s>` : esc(t.title)}${lockTime(t)}</span>${t.repeat !== 'none' ? `<span class="lock-repeat" title="${repeatLabel(t)}">${icon('repeat')}</span>` : ''}</button>`)).join('') : `<div class="lock-empty">${icon('circle-check')}<span>今天，留一点空白。</span></div>`;
     list.scrollTop = scrollTop;
+    fitLockList();
     $('remaining-label').textContent = todo.length ? `剩余 ${todo.length} 项 · 已完成 ${done} 项` : (done ? `全部完成 · ${done} 项` : '暂无待办');
     $('preview-footer-copy').textContent = `碎碎清单 · ${todo.length} 项待完成`;
     document.querySelectorAll('[data-action="complete"]').forEach(b => { b.disabled = completing.has(b.dataset.id); });
@@ -2683,6 +2697,9 @@
   if (LOCK_MODE) {
     document.body.classList.add('lock-mode');
     $('lock-exit').hidden = false;
+    // 1.35: 「上滑或轻点进入手机」 shows the first 3 times; after that only the bar stays (the guide explains it too)
+    const exitHint = () => document.body.classList.toggle('exit-hint-off', (state.settings.exitHintShows || 0) >= 3);
+    exitHint();
     const leave = openApp => { try { ANDROID.unlock(openApp); } catch { /* ignore */ } };
     $('lock-exit').addEventListener('click', () => leave(false));
     ['see-all', 'preview-list-button'].forEach(id => $(id).addEventListener('click', event => { event.stopImmediatePropagation(); leave(true); }, true));
@@ -2699,6 +2716,8 @@
     const lockForm = $('lock-add'), lockInput = $('lock-add-input'), lockOpen = $('lock-add-open');
     const lockOpt = { group: '', when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false };
     lockOpen.hidden = false;
+    // 1.35: a small ＋ at the end of the 「今天的待办」 line instead of a big button over the list
+    $('activity').querySelector('.activity-heading')?.append(lockOpen);
     const chip = (attr, v, label, on) => `<button type="button" class="lock-chip${on ? ' on' : ''}" ${attr}="${esc(String(v))}">${label}</button>`;
     const TIMES = ['09:00', '12:00', '18:00', '21:00'], DURS = [[15, '15分钟'], [25, '25分钟'], [30, '30分钟'], [45, '45分钟'], [60, '1小时']];
     const drawLockAdd = () => {
@@ -2777,7 +2796,7 @@
     // touches inside the panel must not count as the swipe-up that leaves the lock view
     ['touchstart', 'touchend'].forEach(t => [lockForm, lockOpen].forEach(el => el.addEventListener(t, event => event.stopPropagation(), { passive: true })));
     // the lock view stays loaded between screen-offs (Android keeps it in the background): catch up on a new day too
-    window.suisuiLockShown = () => { if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; document.body.classList.remove('lock-adding'); } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
+    window.suisuiLockShown = () => { state.settings.exitHintShows = (state.settings.exitHintShows || 0) + 1; save(); document.body.classList.toggle('exit-hint-off', state.settings.exitHintShows > 3); setTimeout(fitLockList, 60); if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; document.body.classList.remove('lock-adding'); } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
   }
   let booted = false;
   rollover({ announce: false });

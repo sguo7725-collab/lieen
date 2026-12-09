@@ -477,6 +477,9 @@
   if (LOCK_MODE) {
     document.body.classList.add('lock-mode');
     $('lock-exit').hidden = false;
+    // 1.35: 「上滑或轻点进入手机」 shows the first 3 times; after that only the bar stays (the guide explains it too)
+    const exitHint = () => document.body.classList.toggle('exit-hint-off', (state.settings.exitHintShows || 0) >= 3);
+    exitHint();
     const leave = openApp => { try { ANDROID.unlock(openApp); } catch { /* ignore */ } };
     $('lock-exit').addEventListener('click', () => leave(false));
     ['see-all', 'preview-list-button'].forEach(id => $(id).addEventListener('click', event => { event.stopImmediatePropagation(); leave(true); }, true));
@@ -493,6 +496,8 @@
     const lockForm = $('lock-add'), lockInput = $('lock-add-input'), lockOpen = $('lock-add-open');
     const lockOpt = { group: '', when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false };
     lockOpen.hidden = false;
+    // 1.35: a small ＋ at the end of the 「今天的待办」 line instead of a big button over the list
+    $('activity').querySelector('.activity-heading')?.append(lockOpen);
     const chip = (attr, v, label, on) => `<button type="button" class="lock-chip${on ? ' on' : ''}" ${attr}="${esc(String(v))}">${label}</button>`;
     const TIMES = ['09:00', '12:00', '18:00', '21:00'], DURS = [[15, '15分钟'], [25, '25分钟'], [30, '30分钟'], [45, '45分钟'], [60, '1小时']];
     const drawLockAdd = () => {
@@ -571,7 +576,7 @@
     // touches inside the panel must not count as the swipe-up that leaves the lock view
     ['touchstart', 'touchend'].forEach(t => [lockForm, lockOpen].forEach(el => el.addEventListener(t, event => event.stopPropagation(), { passive: true })));
     // the lock view stays loaded between screen-offs (Android keeps it in the background): catch up on a new day too
-    window.suisuiLockShown = () => { if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; document.body.classList.remove('lock-adding'); } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
+    window.suisuiLockShown = () => { state.settings.exitHintShows = (state.settings.exitHintShows || 0) + 1; save(); document.body.classList.toggle('exit-hint-off', state.settings.exitHintShows > 3); setTimeout(fitLockList, 60); if (!$('lock-add').hidden) { $('lock-add').hidden = true; $('lock-add-open').hidden = false; document.body.classList.remove('lock-adding'); } rollover({ announce: false }); $('activity-list').scrollTop = 0; clock(); };
   }
   let booted = false;
   rollover({ announce: false });

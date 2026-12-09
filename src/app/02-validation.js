@@ -66,7 +66,7 @@
     if (!palette[s.accent]) s.accent = defaults.accent;
     if (!UI_STYLES[s.uiStyle]) s.uiStyle = defaults.uiStyle;
     if (!['zh', 'en'].includes(s.lang)) s.lang = defaults.lang;
-    if (!['compact', 'comfortable'].includes(s.density)) s.density = defaults.density;
+    if (!['compact', 'comfortable', 'fit'].includes(s.density)) s.density = defaults.density;
     if (!['system', 'custom'].includes(s.wallpaper) && !WALLPAPERS.some(w => w.id === s.wallpaper)) s.wallpaper = 'lake';
     if (typeof s.photo !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(s.photo)) s.photo = '';
     if (s.wallpaper === 'custom' && !s.photo) s.wallpaper = 'lake';

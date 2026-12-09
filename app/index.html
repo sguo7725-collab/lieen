@@ -251,8 +251,8 @@
               <div class="wallpaper-library" id="wallpaper-library" role="group" aria-label="壁纸库"></div>
               <label class="wallpaper-upload" for="wallpaper-file"><i data-lucide="image-plus"></i><span>用自己的照片</span><input type="file" id="wallpaper-file" accept="image/jpeg,image/png,image/webp"></label>
               <p class="form-error" id="wallpaper-error" role="alert"></p></fieldset>
-            <fieldset><legend>锁屏显示条数</legend><p class="section-hint">卡片里一眼看到几条，其余的上下滑动。</p><div class="segmented" role="group" aria-label="锁屏清单密度">
-              <button data-density="comfortable"><span class="density-demo" aria-hidden="true"><i></i><i></i><i></i></span>舒适 · 3 条</button><button data-density="compact"><span class="density-demo compact" aria-hidden="true"><i></i><i></i><i></i><i></i></span>紧凑 · 4 条</button>
+            <fieldset><legend>锁屏显示条数</legend><p class="section-hint" id="density-hint">卡片里一眼看到几条，其余的上下滑动。选「全部显示」会按待办多少自动排紧，一屏看全。</p><div class="segmented" role="group" aria-label="锁屏清单密度">
+              <button data-density="comfortable"><span class="density-demo" aria-hidden="true"><i></i><i></i><i></i></span>舒适 · 3 条</button><button data-density="compact"><span class="density-demo compact" aria-hidden="true"><i></i><i></i><i></i><i></i></span>紧凑 · 4 条</button><button data-density="fit"><span class="density-demo fit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>全部显示</button>
             </div></fieldset>
             <fieldset id="widget-style-fieldset" hidden><legend>桌面小组件</legend><p class="section-hint">桌面上「今天的待办」小组件的颜色。</p>
               <div class="pill-segment widget-styles" role="group" aria-label="桌面小组件颜色">
@@ -331,7 +331,7 @@
                 <div class="lock-add-opts" id="lock-add-opts"></div>
                 <button type="button" class="lock-add-cancel" id="lock-add-cancel">收起</button>
               </form>
-              <button type="button" class="lock-add-open" id="lock-add-open" hidden><i data-lucide="plus"></i>加一件</button>
+              <button type="button" class="lock-add-open" id="lock-add-open" hidden aria-label="加一件待办"><i data-lucide="plus"></i></button>
             </div>
             <button class="lock-exit" id="lock-exit" hidden><span class="lock-exit-bar"></span><span>上滑或轻点进入手机</span></button>
           </div>
@@ -413,7 +413,7 @@
   <dialog id="android-setup" class="sheet" aria-labelledby="android-setup-title">
     <span class="sheet-grip" aria-hidden="true"></span>
     <div class="dialog-heading"><h2 id="android-setup-title">让碎碎清单出现在锁屏</h2><button class="icon-button" id="close-android-setup" aria-label="关闭"><i data-lucide="x"></i></button></div>
-    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。先开「必开」，「选开」看需要。</p>
+    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。先开「必开」，「选开」看需要。开好后熄屏再亮屏就能看到；在锁屏上往上滑，或点底部横条，就能进入手机。</p>
     <section class="setup-group" id="setup-required">
       <div class="setup-group-head"><div><h3>必开</h3><p id="setup-required-copy">开了这几项，锁屏才会出现。</p></div><button class="primary-button" data-setup="walk">一键依次开启</button></div>
       <ol class="setup-items">

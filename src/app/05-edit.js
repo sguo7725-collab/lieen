@@ -218,15 +218,28 @@
       return `<section class="lock-group" data-lock-group="${esc(g.id)}"><header class="lock-group-head">${g.icon ? `<span class="lock-group-icon" aria-hidden="true">${icon(g.icon)}</span>` : ''}<b>${esc(g.name)}</b><span class="lock-group-count">${done}/${mine.length}</span></header>${mine.map(t => lockRow(t, lockButton(t)) + subs(t)).join('')}</section>`;
     }).join('');
   }
+  /* 1.35 「全部显示」: on the lock screen, shrink row height, text and gaps step by step until every to-do fits
+     without scrolling (down to a floor that stays readable; past it the list scrolls as before). */
+  function fitLockList() {
+    const act = $('activity'), list = $('activity-list');
+    ['--fit'].forEach(v => act.style.removeProperty(v));
+    if (!LOCK_MODE || state.settings.density !== 'fit' || !list.clientHeight) return;
+    let s = 1;
+    act.style.setProperty('--fit', '1');
+    for (let i = 0; i < 14 && list.scrollHeight > list.clientHeight + 1 && s > 0.5; i++) { s = Math.max(0.5, s - 0.04); act.style.setProperty('--fit', String(s)); }
+  }
+  window.addEventListener('resize', () => { if (LOCK_MODE) fitLockList(); });
   // A lock-card row with a duration gets its own start button next to it (buttons cannot nest).
   function lockRow(t, button) { const pill = timerPill(t, 'lock-timer'); return pill ? `<div class="lock-row">${button}${pill}</div>` : button; }
   function renderPreview() {
     const todo = pending(), done = doneList().length;
     const list = $('activity-list'), scrollTop = list.scrollTop;
     const items = cardTasks();
-    const max = state.settings.density === 'compact' ? 4 : 3;
+    const fit = state.settings.density === 'fit';
+    const max = state.settings.density === 'compact' || fit ? 4 : 3;
     const total = todo.length + done;
     $('activity').classList.toggle('compact', max === 4);
+    $('activity').classList.toggle('fit', fit);
     $('activity-count').textContent = `${done}/${total}`;
     const hide = LOCK_MODE && state.settings.lockPrivacy;
     $('activity').classList.toggle('is-private', hide);
@@ -235,6 +248,7 @@
       : LOCK_MODE && items.length ? lockGroups(items)
       : items.length ? items.map(t => lockRow(t, `<button class="lock-task${t.done ? ' is-done' : ''}${completing.has(t.id) ? ' is-completing' : ''}" data-action="${t.done ? 'restore' : 'complete'}" data-id="${esc(t.id)}" aria-label="${t.done ? '恢复' : '完成'}：${esc(t.title)}" aria-pressed="${t.done}"><span class="check-circle">${t.done ? icon('check') : ''}</span><span class="lock-task-label">${t.done ? `<s class="completed-title">${esc(t.title)}</s>` : esc(t.title)}${lockTime(t)}</span>${t.repeat !== 'none' ? `<span class="lock-repeat" title="${repeatLabel(t)}">${icon('repeat')}</span>` : ''}</button>`)).join('') : `<div class="lock-empty">${icon('circle-check')}<span>今天，留一点空白。</span></div>`;
     list.scrollTop = scrollTop;
+    fitLockList();
     $('remaining-label').textContent = todo.length ? `剩余 ${todo.length} 项 · 已完成 ${done} 项` : (done ? `全部完成 · ${done} 项` : '暂无待办');
     $('preview-footer-copy').textContent = `碎碎清单 · ${todo.length} 项待完成`;
     document.querySelectorAll('[data-action="complete"]').forEach(b => { b.disabled = completing.has(b.dataset.id); });

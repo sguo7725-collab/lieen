@@ -618,3 +618,26 @@ body.lock-mode .lock-add-open{color:var(--lk-ink,var(--card-ink))!important;-web
 .lock-add .lock-add-opt>span{opacity:.62}
 .lock-add .lock-chip.on{background:color-mix(in srgb,var(--lk-ink,currentColor) 14%,transparent);border-color:color-mix(in srgb,var(--lk-ink,currentColor) 55%,transparent)}
 .lock-add .lock-chip:not(.on){background:color-mix(in srgb,var(--lk-ink,currentColor) 6%,transparent)}
+/* 1.35: small ＋ at the end of 「今天的待办」 */
+body.lock-mode .activity-heading{align-items:center}
+body.lock-mode .activity-heading #activity-count{margin-left:auto}
+body.lock-mode .activity-heading .lock-add-open:not([hidden]){display:grid!important;place-items:center;flex:none;width:30px;height:30px;padding:0!important;margin:0 0 0 12px!important;border-radius:50%!important;letter-spacing:0;gap:0}
+body.lock-mode .activity-heading .lock-add-open svg{width:17px!important;height:17px!important;opacity:.9!important;stroke-width:2.2}
+/* 「上滑或轻点进入手机」 only the first few times */
+body.lock-mode.exit-hint-off .lock-exit span:last-child{display:none}
+body.lock-mode.exit-hint-off .activity-position{bottom:44px}
+/* 1.35 「全部显示」: everything scales with --fit (1 → 0.5), set by fitLockList */
+body.lock-mode .activity.fit{--fit:1}
+body.lock-mode .activity.fit #activity-list{gap:calc(10px * var(--fit))}
+body.lock-mode .activity.fit .lock-group{padding-top:calc(2px * var(--fit));padding-bottom:calc(7px * var(--fit))}
+body.lock-mode .activity.fit .lock-group-head{height:max(26px,calc(36px * var(--fit)))!important}
+body.lock-mode .activity.fit .lock-group-head b{font-size:calc(15px * var(--ts) * max(.82,var(--fit)))!important}
+body.lock-mode .activity.fit .lock-group .lock-task{height:max(26px,calc(44px * var(--fit)))!important;font-size:calc(15px * var(--ts) * max(.8,var(--fit)))!important;gap:calc(11px * max(.7,var(--fit)))!important}
+body.lock-mode .activity.fit .lock-group .lock-task .check-circle{width:calc(22px * max(.72,var(--fit)))!important;height:calc(22px * max(.72,var(--fit)))!important}
+body.lock-mode .activity.fit .lock-sub{min-height:max(22px,calc(36px * var(--fit)))!important;font-size:calc(14px * var(--ts) * max(.8,var(--fit)))!important}
+/* settings demo for 全部显示 */
+.density-demo.fit{gap:2px}
+.density-demo.fit i{height:4px}
+.density-demo.fit i:before{width:4px;height:4px}
+#settings-panel .segmented .density-demo.fit{gap:3px}
+#settings-panel .segmented .density-demo.fit i{height:4px!important}
