@@ -26,7 +26,8 @@ const SUITES = [
   ['v118', 'verify-v118.cjs'],
   ['v125-fixes', 'verify-v125.cjs'],          // group drag reorder, Android guide brand/autostart/widget
   ['lock-add', 'verify-lock-add.cjs'],
-  ['fit', 'verify-fit.cjs'],                  // 锁屏「全部显示」: rows shrink until every to-do fits
+  ['fit', 'verify-fit.cjs'],
+  ['autobackup', 'verify-autobackup.cjs'],    // list copied to 下载/碎碎清单; fresh install offers to restore                  // 锁屏「全部显示」: rows shrink until every to-do fits
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

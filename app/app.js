@@ -1453,6 +1453,23 @@
     showToast(mode === 'replace' ? '已用备份替换清单' : '已合并备份', () => { state = before; save(); render(); applySettings(); });
   }
 
+
+  /* 1.37: keep a copy of the list in the phone's 「下载/碎碎清单」 folder (Android 10+), written when the app goes to the
+     background and the list changed, at most every few minutes. Deleting the app leaves that file; after reinstalling,
+     「导入备份」 brings everything back. */
+  let autoHash = '', autoAt = 0;
+  function autoBackupNow(force) {
+    if (!NATIVE || typeof NATIVE.autoBackup !== 'function' || LOCK_MODE || DEMO) return;
+    if (!state.tasks.length && !state.archive.length) return;
+    const json = JSON.stringify(backupPayload(), null, 1);
+    let h = 0; for (let i = 0; i < json.length; i += 7) h = (h * 31 + json.charCodeAt(i)) | 0;
+    const hash = json.length + ':' + h;
+    if (hash === autoHash || (!force && Date.now() - autoAt < 3 * 60e3)) return;
+    try { if (NATIVE.autoBackup(json)) { autoHash = hash; autoAt = Date.now(); } } catch { /* ignore */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoBackupNow(true); });
+  window.addEventListener('pagehide', () => autoBackupNow(true));
+  setInterval(() => autoBackupNow(false), 5 * 60e3);
   /* ---------- Install guidance: the web app only becomes durable and notifiable from the Home Screen ---------- */
   function renderInstallBanner() {
     const show = !PREVIEW && !NATIVE && !state.settings.installDismissed && !isStandalone() && (isIOS() || !!installPrompt);
@@ -2808,6 +2825,11 @@
   setView(LOCK_MODE ? 'tasks' : params.get('view')); if (params.get('page')) openSettingsPage(params.get('page')); render(); applySettings(); clock(); save(); renderInstallBanner();
   if (ANDROID && !LOCK_MODE && state.settings.lockScreen && !state.settings.androidSetupSeen) setTimeout(openAndroidSetup, 600);
   if (ANDROID && !LOCK_MODE) setTimeout(() => { try { if (!document.querySelector('dialog[open]')) checkLockKilled(androidPermissions()); } catch { /* ignore */ } }, 1500);
+  // 1.37: a brand-new install (nothing saved yet) on Android: offer to bring back the list from the automatic backup
+  if (ANDROID && !LOCK_MODE && !DEMO && !hadSaved && typeof NATIVE?.autoBackup === 'function') setTimeout(() => {
+    if (state.tasks.length || state.archive.length) return;
+    showToast('以前用过碎碎清单？可以从「下载/碎碎清单」里的自动备份恢复待办', () => $('import-file').click(), '导入备份', 10000);
+  }, 2600);
   if (!LOCK_MODE) {
     const addFromLock = () => {
       let at = 0; try { at = Number(localStorage.getItem('suisui-open-add')) || 0; localStorage.removeItem('suisui-open-add'); } catch { /* ignore */ }

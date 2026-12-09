@@ -26,9 +26,9 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     const { publicKey } = await admin('/admin/api/app-config');
     const release = { freeForTesters: false, server: SERVER, publicKey };
 
-    const device = async () => {
+    const device = async (hw = '') => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-      await ctx.addInitScript(cfg => { window.SUISUI_PRO_CONFIG = cfg; }, release);
+      await ctx.addInitScript(([cfg, hw]) => { window.SUISUI_PRO_CONFIG = cfg; if (hw) window.__suisuiTestHw = hw; }, [release, hw]);
       const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(url + '/?view=settings', { waitUntil: 'networkidle' });
       return { ctx, page, errors };
@@ -36,7 +36,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     const isPro = page => page.evaluate(() => window.SuiSuiPro.isPro());
 
     // ---- phone A pays by QR
-    const A = await device();
+    const A = await device('phone-A-hw');
     assert.equal(await isPro(A.page), false, 'release build starts without Pro');
     await A.page.evaluate(() => window.SuiSuiPro.open()); await A.page.locator('#pro-buy').waitFor();
     assert.match(await A.page.locator('#pro-buy').textContent(), /^开通 Pro · ¥6\.90?$/, 'with a monthly plan the button leads with the monthly price');
@@ -70,6 +70,12 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     await A.page.reload({ waitUntil: 'networkidle' }); await A.page.waitForTimeout(400);
     assert.equal(await isPro(A.page), true, 'Pro survives a restart (licence verified on the device)');
 
+    // ---- 1.37: the app deleted and installed again on phone A (all app data gone, new device id, same phone): Pro comes back
+    const reinstalled = await device('phone-A-hw');
+    await reinstalled.page.waitForTimeout(1500);
+    assert.equal(await isPro(reinstalled.page), true, 'reinstall on the same phone restores Pro by itself');
+    await reinstalled.ctx.close();
+    await A.page.reload({ waitUntil: 'networkidle' }); await A.page.waitForTimeout(800);
     // ---- 1.22 (user's rule): Pro belongs to the phone that paid, not to the install package or the data.
     // phone 'copied' installs the same package and even gets ALL of A's stored data (as if copied over): still no Pro
     const aData = await A.page.evaluate(() => localStorage.getItem('suisui-locktodo-v1'));
@@ -98,7 +104,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-pay-'));
     await A.page.reload({ waitUntil: 'networkidle' }); await A.page.waitForTimeout(600);
     assert.equal(await isPro(A.page), false, 'a tampered licence does not unlock Pro');
     // owned:true without any licence is not Pro either
-    await A.page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('suisui-locktodo-v1')); raw.settings.pro = { owned: true }; localStorage.setItem('suisui-locktodo-v1', JSON.stringify(raw)); });
+    await A.page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('suisui-locktodo-v1')); raw.settings.pro = { owned: true, restoreAt: Date.now(), trialPeekAt: Date.now() }; localStorage.setItem('suisui-locktodo-v1', JSON.stringify(raw)); });
     await A.page.reload({ waitUntil: 'networkidle' }); assert.equal(await isPro(A.page), false, 'owned:true alone is not enough');
     // the same code brings it back on the same phone (restore)
     await A.page.evaluate(() => window.SuiSuiPro.openPay());

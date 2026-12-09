@@ -134,6 +134,21 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.ok(limited, 'guessing codes gets rate limited (per device)');
     assert.equal((await pub('/api/redeem', { code: made.codes[2], device: 'honest-phone' })).status, 200, 'a right code from the same IP still works');
 
+    // 1.37: Pro survives deleting and reinstalling the app (same phone = same hw, new app device id)
+    const rmade = (await call('/admin/api/codes', { method: 'POST', body: { count: 2, maxDevices: 2, batch: '重装测试' } })).body; const c3 = rmade.codes[0];
+    r = await pub('/api/redeem', { code: c3, device: 'inst-1', hw: 'phone-p', platform: 'android' }); assert.equal(r.status, 200);
+    let rs = await pub('/api/restore', { device: 'inst-2', hw: 'phone-p', platform: 'android' });
+    assert.equal(rs.body.found, true, 'reinstall finds its Pro'); const lic2 = await verify(rs.body.licence); assert.equal(lic2.dev, 'inst-2', 'licence now names the new install');
+    assert.equal((await pub('/api/check', { lid: lic2.lid, device: 'inst-2' })).body.ok, true);
+    assert.equal((await pub('/api/restore', { device: 'x', hw: 'other-phone' })).body.found, false, 'another phone gets nothing');
+    assert.equal((await pub('/api/restore', { device: 'x' })).body.found, false, 'no hw, no restore');
+    // re-entering the code after a reinstall moves the seat instead of using another (max 2 devices)
+    await pub('/api/redeem', { code: c3, device: 'inst-3', hw: 'phone-p' }); await pub('/api/redeem', { code: c3, device: 'inst-4', hw: 'phone-p' });
+    assert.equal((await pub('/api/redeem', { code: c3, device: 'other', hw: 'phone-q' })).status, 200, 'a second phone still fits');
+    // an older unlock without hw gets it filled in by /api/check, then restores
+    r = await pub('/api/redeem', { code: rmade.codes[1], device: 'old-dev', platform: 'android' }); const lo = await verify(r.body.licence);
+    await pub('/api/check', { lid: lo.lid, device: 'old-dev', hw: 'phone-old' });
+    assert.equal((await pub('/api/restore', { device: 'new-dev', hw: 'phone-old' })).body.found, true, 'backfilled hw restores');
     // ---- 1.30: one free trial per phone, even after reinstalling (new app device id, same hw)
     let t = await pub('/api/trial', { device: 'app-1', hw: 'phone-x', peek: true }); assert.equal(t.body.used, false, 'peek before: unused');
     t = await pub('/api/trial', { device: 'app-1', hw: 'phone-x', platform: 'android' }); assert.equal(t.body.started, true); const ends = t.body.ends;
@@ -146,6 +161,6 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     const bk = await fetch(BASE + '/admin/api/backup', { headers: { cookie } }); assert.equal(bk.status, 200); assert.equal(Buffer.from(await bk.arrayBuffer()).subarray(0, 15).toString(), 'SQLite format 3');
     const old = cookie; assert.equal((await call('/admin/api/password', { method: 'POST', body: { old: 'correct horse battery', password: 'a brand new password' } })).status, 200);
     const stale = await fetch(BASE + '/admin/api/stats', { headers: { cookie: old } }); assert.equal(stale.status, 401, 'old session is signed out');
-    console.log('PASS: server — setup/login/CSRF, codes (redeem, device limit, restore, reset, disable, CSV), QR orders (confirm → licence, reject, refund revokes), afdian guarded, licences verify with WebCrypto, stats, rate limit, one trial per phone, backup, password change');
+    console.log('PASS: server — setup/login/CSRF, codes (redeem, device limit, restore, reset, disable, CSV), QR orders (confirm → licence, reject, refund revokes), afdian guarded, licences verify with WebCrypto, stats, rate limit, one trial per phone, Pro restore after reinstall, backup, password change');
   } catch (e) { console.error(log); throw e; } finally { proc.kill(); fs.rmSync(data, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });

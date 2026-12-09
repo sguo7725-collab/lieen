@@ -3,12 +3,15 @@ package io.github.lieen111.suisui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
+import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -363,6 +366,29 @@ open class WebHostActivity : ComponentActivity() {
             pendingExport = json
             runOnUiThread { createDocument.launch(fileName) }
         }
+
+        /**
+         * 1.37: a copy of the to-dos in the phone's own 「下载/碎碎清单」 folder, kept up to date by the app, so that
+         * deleting the app does not take the list with it (files there stay; after reinstalling, 「导入备份」 picks it).
+         * Android 10+ only (MediaStore, no storage permission needed). Returns false when it could not be written.
+         */
+        @JavascriptInterface
+        fun autoBackup(json: String): Boolean = runCatching {
+            if (Build.VERSION.SDK_INT < 29) return@runCatching false
+            val prefs = getSharedPreferences("suisui_backup", MODE_PRIVATE)
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            fun write(u: Uri) = contentResolver.openOutputStream(u, "wt")!!.use { it.write(bytes) }
+            prefs.getString("uri", null)?.let { saved -> if (runCatching { write(Uri.parse(saved)) }.isSuccess) return@runCatching true }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "碎碎清单-自动备份.json")
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/碎碎清单")
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+            write(uri)
+            prefs.edit().putString("uri", uri.toString()).apply()
+            true
+        }.getOrDefault(false)
 
         /** Short system haptic: "tick" when a swipe arms, "done" when a task is finished. */
         @JavascriptInterface

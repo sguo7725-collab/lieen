@@ -588,6 +588,11 @@
   setView(LOCK_MODE ? 'tasks' : params.get('view')); if (params.get('page')) openSettingsPage(params.get('page')); render(); applySettings(); clock(); save(); renderInstallBanner();
   if (ANDROID && !LOCK_MODE && state.settings.lockScreen && !state.settings.androidSetupSeen) setTimeout(openAndroidSetup, 600);
   if (ANDROID && !LOCK_MODE) setTimeout(() => { try { if (!document.querySelector('dialog[open]')) checkLockKilled(androidPermissions()); } catch { /* ignore */ } }, 1500);
+  // 1.37: a brand-new install (nothing saved yet) on Android: offer to bring back the list from the automatic backup
+  if (ANDROID && !LOCK_MODE && !DEMO && !hadSaved && typeof NATIVE?.autoBackup === 'function') setTimeout(() => {
+    if (state.tasks.length || state.archive.length) return;
+    showToast('以前用过碎碎清单？可以从「下载/碎碎清单」里的自动备份恢复待办', () => $('import-file').click(), '导入备份', 10000);
+  }, 2600);
   if (!LOCK_MODE) {
     const addFromLock = () => {
       let at = 0; try { at = Number(localStorage.getItem('suisui-open-add')) || 0; localStorage.removeItem('suisui-open-add'); } catch { /* ignore */ }

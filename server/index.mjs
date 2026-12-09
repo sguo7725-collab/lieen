@@ -54,7 +54,7 @@ db.exec(`
 `);
 /* 1.23: a code can unlock Pro for a number of days (15 / 30 / 60) instead of for good (0). The days start when a device
    redeems it; that device's end time is stored on its activation and signed into its licence (exp). */
-for (const [table, col, def] of [['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"], ['orders', 'months', 'INTEGER NOT NULL DEFAULT 1'], ['activations', 'model', "TEXT NOT NULL DEFAULT ''"], ['orders', 'model', "TEXT NOT NULL DEFAULT ''"]]) {
+for (const [table, col, def] of [['activations', 'hw', "TEXT NOT NULL DEFAULT ''"], ['codes', 'pro_days', 'INTEGER NOT NULL DEFAULT 0'], ['activations', 'exp', 'INTEGER'], ['orders', 'claimed_at', 'INTEGER'], ['orders', 'plan', "TEXT NOT NULL DEFAULT 'life'"], ['orders', 'months', 'INTEGER NOT NULL DEFAULT 1'], ['activations', 'model', "TEXT NOT NULL DEFAULT ''"], ['orders', 'model', "TEXT NOT NULL DEFAULT ''"]]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
 const q = sql => db.prepare(sql);
@@ -106,7 +106,10 @@ const cleanDevice = v => String(v || '').replace(/[^\w-]/g, '').slice(0, 64);
 const cleanText = (v, n = 80) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
 /** Unlock `device` with a code (or reuse its earlier unlock of the same code). Returns { act } or { error }. */
-function activate({ code, orderId = null, device, platform, version, model = '' }) {
+/* 1.37: hw is an id for the phone that survives deleting and reinstalling the app (Android ANDROID_ID hashed /
+   iPhone Keychain). It is kept on each activation so a reinstalled app gets its Pro back (/api/restore) and
+   re-entering the same code on the same phone moves the seat instead of using up another one. */
+function activate({ code, orderId = null, device, platform, version, model = '', hw = '' }) {
   return tx(() => {
     const row = q('SELECT * FROM codes WHERE code = ?').get(code);
     if (!row) return { error: 'bad' };
@@ -114,15 +117,19 @@ function activate({ code, orderId = null, device, platform, version, model = '' 
     if (row.expires_at && row.expires_at < now()) return { error: 'expired' };
     const mine = q('SELECT * FROM activations WHERE code = ? AND device = ? AND revoked_at IS NULL').get(code, device);
     if (mine) { q("UPDATE activations SET last_seen = ?, model = CASE WHEN ? != '' THEN ? ELSE model END WHERE id = ?").run(now(), model, model, mine.id); return { act: mine, code: row }; }
+    if (hw) { // same phone, app reinstalled: its seat moves to the new install
+      const again = q('SELECT * FROM activations WHERE code = ? AND hw = ? AND revoked_at IS NULL ORDER BY created_at DESC').get(code, hw);
+      if (again) { q('UPDATE activations SET device = ?, last_seen = ?, platform = ?, app_version = ? WHERE id = ?').run(device, now(), platform, version, again.id); return { act: { ...again, device }, code: row }; }
+    }
     const used = q('SELECT COUNT(*) n FROM activations WHERE code = ? AND revoked_at IS NULL').get(code).n;
     if (used >= row.max_devices) return { error: 'full', max: row.max_devices };
     const t = now(), days = Number(row.pro_days) || 0;
     // buying another month (or redeeming another timed code) before the current one ends adds on to its end
     const still = days ? q('SELECT MAX(exp) e FROM activations WHERE device = ? AND revoked_at IS NULL AND exp > ?').get(device, t)?.e : 0;
     const start = still && still > t ? still : t;
-    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? start + days * 864e5 : null };
-    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp, model) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp, model);
+    const act = { id: newId(), code, order_id: orderId || row.order_id || null, device, platform, app_version: version, created_at: t, exp: days ? start + days * 864e5 : null, hw };
+    q('INSERT INTO activations(id, code, order_id, device, platform, app_version, created_at, last_seen, exp, model, hw) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(act.id, act.code, act.order_id, act.device, act.platform, act.app_version, act.created_at, act.created_at, act.exp, model, hw);
     return { act, code: row };
   });
 }
@@ -136,9 +143,9 @@ function codeForOrder(order) {
   q('UPDATE orders SET code = ? WHERE id = ?').run(code, order.id);
   return code;
 }
-function unlockForOrder(order, device, platform, version, model = '') {
+function unlockForOrder(order, device, platform, version, model = '', hw = '') {
   const code = codeForOrder(order);
-  const r = activate({ code, orderId: order.id, device, platform, version, model });
+  const r = activate({ code, orderId: order.id, device, platform, version, model, hw });
   return r.error ? r : { licence: licence(r.act), code: showCode(code) };
 }
 
@@ -365,7 +372,7 @@ async function publicApi(req, res, url) {
     // only wrong codes count toward the limit: many phones in China share one public IP
     if (over('redeem-fail:' + ip, 10, 10 * 60e3) || over('redeem-fail:' + device, 6, 10 * 60e3)) return err('rate');
     const code = normCode(b.code); if (code.length !== 12) { limited('redeem-fail:' + ip, 1e9, 10 * 60e3); limited('redeem-fail:' + device, 1e9, 10 * 60e3); return err('bad'); }
-    const r = activate({ code, device, platform, version, model });
+    const r = activate({ code, device, platform, version, model, hw: cleanDevice(b.hw) });
     if (r.error) { if (r.error === 'bad') { limited('redeem-fail:' + ip, 1e9, 10 * 60e3); limited('redeem-fail:' + device, 1e9, 10 * 60e3); } audit('redeem.fail', { code: code.slice(0, 4) + '…', error: r.error }); return err(r.error, r.max ? { max: r.max } : {}); }
     audit('redeem', { code: showCode(code), device: device.slice(0, 8), platform });
     return out(200, { licence: licence(r.act), code: showCode(code) });
@@ -416,7 +423,7 @@ async function publicApi(req, res, url) {
     // 「我已付款」: the time the buyer says they paid, so the admin can match it with the 收款记录 (no payment note needed)
     if (b.claim && order.status === 'pending' && !order.claimed_at) { q('UPDATE orders SET claimed_at = ? WHERE id = ?').run(now(), order.id); audit('order.claim', { order: order.id }); }
     if (order.status !== 'paid') return out(200, { id: order.id, status: order.status });
-    const r = unlockForOrder(order, device, platform, version, model);
+    const r = unlockForOrder(order, device, platform, version, model, cleanDevice(b.hw));
     return r.error ? err(r.error) : out(200, { id: order.id, status: 'paid', ...r });
   }
   if (p === '/api/afdian/claim') { // the buyer pastes the afdian order number; it is checked with afdian itself
@@ -427,16 +434,27 @@ async function publicApi(req, res, url) {
     if (!order) { const a = await afdianOrder(trade); if (a.error) return a.error === 'not-found' ? miss(a.error) : err(a.error); const u = upsertAfdian(a.order); if (u.error) return err(u.error); order = u.order; }
     if (order.status !== 'paid') return err(order.status === 'refunded' ? 'disabled' : 'unpaid');
     if (!order.device) q('UPDATE orders SET device = ?, platform = ?, model = ? WHERE id = ?').run(device, platform, model, order.id);
-    const r = unlockForOrder(q('SELECT * FROM orders WHERE id = ?').get(order.id), device, platform, version, model);
+    const r = unlockForOrder(q('SELECT * FROM orders WHERE id = ?').get(order.id), device, platform, version, model, cleanDevice(b.hw));
     if (r.error) return err(r.error);
     audit('afdian.claim', { order: order.id, device: device.slice(0, 8) });
     return out(200, { status: 'paid', ...r });
+  }
+  if (p === '/api/restore') {
+    /* 1.37: the app was deleted and installed again on the same phone — give its Pro back to the new install.
+       Only an unlock that is still valid (not revoked, not ended) and was recorded for this phone. */
+    const hw = cleanDevice(b.hw);
+    if (!hw || limited('restore:' + ip, 60, 60 * 60e3)) return out(200, { found: false });
+    const a = q('SELECT * FROM activations WHERE hw = ? AND revoked_at IS NULL AND (exp IS NULL OR exp > ?) ORDER BY COALESCE(exp, 9e15) DESC, created_at DESC').get(hw, now());
+    if (!a) return out(200, { found: false });
+    if (a.device !== device) q('UPDATE activations SET device = ?, last_seen = ?, platform = ?, app_version = ? WHERE id = ?').run(device, now(), platform, version, a.id);
+    audit('restore', { lid: a.id.slice(0, 8), platform });
+    return out(200, { found: true, licence: licence({ ...a, device }), code: showCode(a.code) });
   }
   if (p === '/api/check') { // the app asks now and then whether its unlock still stands (refunds)
     if (limited('check:' + device, 30, 60 * 60e3)) return err('rate');
     const lid = cleanText(b.lid, 40); const a = q('SELECT * FROM activations WHERE id = ?').get(lid);
     if (!a || a.device !== device) return out(200, { ok: false });
-    q('UPDATE activations SET last_seen = ? WHERE id = ?').run(now(), lid);
+    q("UPDATE activations SET last_seen = ?, hw = CASE WHEN hw = '' THEN ? ELSE hw END WHERE id = ?").run(now(), cleanDevice(b.hw), lid);
     return out(200, { ok: !a.revoked_at });
   }
   return out(404, { error: 'not-found' });
