@@ -589,6 +589,13 @@
   if (ANDROID && !LOCK_MODE && state.settings.lockScreen && !state.settings.androidSetupSeen) setTimeout(openAndroidSetup, 600);
   if (ANDROID && !LOCK_MODE) setTimeout(() => { try { if (!document.querySelector('dialog[open]')) checkLockKilled(androidPermissions()); } catch { /* ignore */ } }, 1500);
   // 1.37: a brand-new install (nothing saved yet) on Android: offer to bring back the list from the automatic backup
+  // 1.39: a running timer on a lock card is a solid pill in the card's ink, its text white or near-black — whichever reads
+  const inkTimers = () => document.querySelectorAll('#activity-list .lock-group').forEach(card => {
+    const c = getComputedStyle(card).color, v = (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number);
+    const lum = (0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) / (c.startsWith('color(') ? 1 : 255);
+    card.style.setProperty('--tm-ink', c); card.style.setProperty('--tm-on', lum > .55 ? '#16161a' : '#fff');
+  });
+  if (LOCK_MODE && $('activity-list')) { inkTimers(); new MutationObserver(inkTimers).observe($('activity-list'), { childList: true }); }
   // 1.39: the app opened with an empty list: if the phone still has an automatic backup, ask right away (no file hunting).
   // Once 「不用了」 is tapped it does not ask again until there is a newer backup.
   if (ANDROID && !LOCK_MODE && !DEMO) {

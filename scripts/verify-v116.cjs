@@ -136,8 +136,17 @@ let browser;
     const ratio = await pill.evaluate(el => {
       const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.append(x); const v = getComputedStyle(x).color.match(/[\d.]+/g).map(Number); x.remove(); return v; };
       const lum = ([r, g, b]) => [r, g, b].reduce((s, v, i) => { v /= 255; return s + (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][i]; }, 0);
-      const cs = getComputedStyle(el), bg = rgb(cs.backgroundColor), fg = rgb(cs.color);
-      if (bg.length > 3 && bg[3] < .9) return 0; // a see-through pill is what made it unreadable
+      const cs = getComputedStyle(el), fg = rgb(cs.color);
+      // 1.38: the pill is a light tint of the card's own text colour, so read it against the card under it
+      // (composite every see-through layer up to the first solid one; none solid = unreadable, as in 1.16.0).
+      const layers = []; let solid = null;
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const c = rgb(getComputedStyle(n).backgroundColor); const al = c.length > 3 ? c[3] : 1;
+        if (al >= .9) { solid = c.slice(0, 3); break; }
+        if (al > 0) layers.push([c, al]);
+      }
+      if (!solid) return 0;
+      const bg = layers.reverse().reduce((acc, [c, al]) => acc.map((v, i) => v * (1 - al) + c[i] * al), solid);
       const a = lum(bg), b = lum(fg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     });
     assert.ok(ratio >= 7, `Running timer text is readable on a ${cardText}-text card (contrast ${ratio.toFixed(1)})`);
