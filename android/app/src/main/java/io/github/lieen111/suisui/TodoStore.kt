@@ -40,9 +40,29 @@ object TodoStore {
         return true
     }
 
+    private const val SAFE = "suisui-data.safe.json"
+
+    /** Number of to-dos plus history lines in a record (0 when it cannot be read). */
+    private fun size(json: String?): Int = runCatching {
+        val o = JSONObject(json ?: return 0)
+        (o.optJSONArray("tasks")?.length() ?: 0) + (o.optJSONArray("archive")?.length() ?: 0)
+    }.getOrDefault(0)
+
+    /** 1.39: the record that was there before a save emptied the list (time, text), or null. */
+    @Synchronized
+    fun safeCopy(ctx: Context): Pair<Long, String>? {
+        val f = File(ctx.filesDir, SAFE)
+        return if (f.exists()) f.lastModified() to f.readText() else null
+    }
+
     @Synchronized
     fun write(ctx: Context, json: String) {
         val target = file(ctx)
+        // 1.39: never lose a list silently — if this save leaves nothing where there was something, keep the old one.
+        runCatching {
+            val before = read(ctx)
+            if (size(before) > 0 && size(json) == 0) File(ctx.filesDir, SAFE).writeText(before!!)
+        }
         val tmp = File(target.parentFile, "$FILE.tmp")
         tmp.writeText(json)
         if (!tmp.renameTo(target)) {

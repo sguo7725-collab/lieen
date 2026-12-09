@@ -589,10 +589,31 @@
   if (ANDROID && !LOCK_MODE && state.settings.lockScreen && !state.settings.androidSetupSeen) setTimeout(openAndroidSetup, 600);
   if (ANDROID && !LOCK_MODE) setTimeout(() => { try { if (!document.querySelector('dialog[open]')) checkLockKilled(androidPermissions()); } catch { /* ignore */ } }, 1500);
   // 1.37: a brand-new install (nothing saved yet) on Android: offer to bring back the list from the automatic backup
-  if (ANDROID && !LOCK_MODE && !DEMO && !hadSaved && typeof NATIVE?.autoBackup === 'function') setTimeout(() => {
-    if (state.tasks.length || state.archive.length) return;
-    showToast('以前用过碎碎清单？可以从「下载/碎碎清单」里的自动备份恢复待办', () => $('import-file').click(), '导入备份', 10000);
-  }, 2600);
+  // 1.39: the app opened with an empty list: if the phone still has an automatic backup, ask right away (no file hunting).
+  // Once 「不用了」 is tapped it does not ask again until there is a newer backup.
+  if (ANDROID && !LOCK_MODE && !DEMO) {
+    const list = (state.tasks.length || state.archive.length) ? [] : readAutoBackups();
+    let skipped = 0; try { skipped = Number(localStorage.getItem('suisui-restore-skip')) || 0; } catch { /* ignore */ }
+    if (!list.length) {
+      if (!hadSaved && typeof NATIVE?.autoBackup === 'function') setTimeout(() => {
+        if (!state.tasks.length && !state.archive.length) showToast('以前用过碎碎清单？可以从「下载/碎碎清单」里的自动备份恢复待办', () => $('import-file').click(), '导入备份', 10000);
+      }, 2600);
+    } else if (!(list[0].at && list[0].at <= skipped)) {
+      // wait until the first-run permission guide (or any other sheet) is closed, then ask
+      let tries = 0;
+      const ask = () => {
+        if (state.tasks.length || state.archive.length) return;
+        if (document.querySelector('dialog[open]')) { if (++tries < 200) setTimeout(ask, 1500); return; }
+        openRestore(list, true);
+      };
+      setTimeout(ask, 1800);
+    }
+  }
+  if (ANDROID && typeof NATIVE?.listBackups === 'function') $('restore-auto-button').hidden = false;
+  $('restore-auto-button').addEventListener('click', () => openRestore(readAutoBackups(), false));
+  const skipRestore = () => { try { const l = readAutoBackups(); localStorage.setItem('suisui-restore-skip', String(l[0]?.at || Date.now())); } catch { /* ignore */ } $('restore-dialog').close(); };
+  $('restore-skip').addEventListener('click', skipRestore);
+  $('restore-cancel').addEventListener('click', skipRestore);
   if (!LOCK_MODE) {
     const addFromLock = () => {
       let at = 0; try { at = Number(localStorage.getItem('suisui-open-add')) || 0; localStorage.removeItem('suisui-open-add'); } catch { /* ignore */ }

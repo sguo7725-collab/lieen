@@ -388,7 +388,53 @@ open class WebHostActivity : ComponentActivity() {
             write(uri)
             prefs.edit().putString("uri", uri.toString()).apply()
             true
-        }.getOrDefault(false)
+        }.getOrDefault(false).also { ok -> if (ok) weekdayBackup(json) }
+
+        /** 1.39: one more copy per weekday (碎碎清单-备份-周一.json …), so a new list never overwrites last week's. */
+        private fun weekdayBackup(json: String) {
+            runCatching {
+                val days = arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
+                val day = days[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1]
+                val prefs = getSharedPreferences("suisui_backup", MODE_PRIVATE)
+                val key = "uri_$day"
+                val bytes = json.toByteArray(Charsets.UTF_8)
+                fun write(u: Uri) = contentResolver.openOutputStream(u, "wt")!!.use { it.write(bytes) }
+                prefs.getString(key, null)?.let { saved -> if (runCatching { write(Uri.parse(saved)) }.isSuccess) return }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "碎碎清单-备份-$day.json")
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/碎碎清单")
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+                write(uri)
+                prefs.edit().putString(key, uri.toString()).apply()
+            }
+        }
+
+        /**
+         * 1.39: every backup this app can read without asking: the copies in 「下载/碎碎清单」 that this install wrote,
+         * plus the safety copy TodoStore keeps when a list was about to become empty. JSON array of
+         * {name, at (ms), text}; newest first.
+         */
+        @JavascriptInterface
+        fun listBackups(): String {
+            val out = org.json.JSONArray()
+            runCatching { TodoStore.safeCopy(ctx)?.let { (at, text) -> out.put(JSONObject().put("name", "App 内保留的副本").put("at", at).put("text", text)) } }
+            if (Build.VERSION.SDK_INT >= 29) runCatching {
+                val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE)
+                contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cols,
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+                    arrayOf(Environment.DIRECTORY_DOWNLOADS + "/碎碎清单%", "碎碎清单%.json"), null)?.use { c ->
+                    while (c.moveToNext() && out.length() < 12) {
+                        if (c.getLong(3) > 2L * 1024 * 1024) continue
+                        val uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0))
+                        val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() ?: continue
+                        out.put(JSONObject().put("name", c.getString(1)).put("at", c.getLong(2) * 1000).put("text", text))
+                    }
+                }
+            }
+            return out.toString()
+        }
 
         /** Short system haptic: "tick" when a swipe arms, "done" when a task is finished. */
         @JavascriptInterface

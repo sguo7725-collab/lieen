@@ -661,3 +661,10 @@ body.adding .icp-footer{display:none}
 #settings-panel .pill-segment.widget-styles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;height:auto!important;min-height:0!important;padding:4px!important}
 #settings-panel .pill-segment.widget-styles button{height:42px!important;min-height:42px!important;font-size:14px!important;padding:0 10px!important;border-radius:14px!important}
 #settings-panel #widget-style-note{margin-top:12px!important;clear:both}
+
+/* 1.39 从自动备份恢复 */
+.restore-list{display:grid;gap:8px;margin:12px 0 4px}
+.restore-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:13px 15px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 4%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.restore-row b{font-weight:650}
+.restore-row small{opacity:.7;white-space:nowrap}
+.restore-row:active{transform:scale(.99)}

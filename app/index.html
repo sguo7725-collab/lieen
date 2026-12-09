@@ -304,6 +304,7 @@
                 <div class="button-row">
                   <button class="secondary-button" id="export-button"><i data-lucide="download"></i>导出备份</button>
                   <button class="secondary-button" id="import-button"><i data-lucide="upload"></i>导入备份</button>
+                  <button class="secondary-button" id="restore-auto-button" hidden><i data-lucide="rotate-ccw"></i>从自动备份恢复</button>
                   <button class="secondary-button" id="settings-install"><i data-lucide="square-plus"></i>添加到主屏幕</button>
                 </div>
                 <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -443,6 +444,13 @@
       <li id="ios-setup-widget"><span class="setup-mark manual"></span><div><strong>锁屏小组件</strong><p>回到锁屏，长按屏幕 → 自定 → 锁定屏幕 → 点时间下面的小组件区 → 碎碎清单，选长条那一款。</p></div></li>
     </ol>
     <div class="dialog-actions"><button class="primary-button" id="finish-ios-setup">好了</button></div>
+  </dialog>
+  <dialog id="restore-dialog" class="sheet" aria-labelledby="restore-title">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <div class="dialog-heading"><h2 id="restore-title">找到自动备份</h2><button class="icon-button" id="restore-cancel" aria-label="关闭"><i data-lucide="x"></i></button></div>
+    <p id="restore-copy">手机里有之前自动存的待办，点一份就能恢复。</p>
+    <div id="restore-list" class="restore-list"></div>
+    <div class="dialog-actions"><button class="secondary-button" id="restore-skip">不用了</button></div>
   </dialog>
   <dialog id="import-dialog" class="sheet" aria-labelledby="import-title">
     <span class="sheet-grip" aria-hidden="true"></span>

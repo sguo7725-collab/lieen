@@ -28,6 +28,7 @@ const SUITES = [
   ['lock-add', 'verify-lock-add.cjs'],
   ['fit', 'verify-fit.cjs'],
   ['autobackup', 'verify-autobackup.cjs'],    // list copied to 下载/碎碎清单; fresh install offers to restore                  // 锁屏「全部显示」: rows shrink until every to-do fits
+  ['restore', 'verify-restore.cjs'],          // empty list + backups on the phone → one-tap restore dialog
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

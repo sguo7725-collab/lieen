@@ -111,3 +111,47 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoBackupNow(true); });
   window.addEventListener('pagehide', () => autoBackupNow(true));
   setInterval(() => autoBackupNow(false), 5 * 60e3);
+
+
+  /* 1.39: backups the Android app can read by itself (「下载/碎碎清单」 copies and the in-app safety copy).
+     Offered when the app opens with an empty list, and from 设置 →「从自动备份恢复」. */
+  function readAutoBackups() {
+    if (!ANDROID || typeof NATIVE?.listBackups !== 'function') return [];
+    let list = [];
+    try { list = JSON.parse(NATIVE.listBackups() || '[]'); } catch { return []; }
+    const out = [];
+    for (const b of Array.isArray(list) ? list : []) {
+      try {
+        const data = parseBackup(b.text);
+        const count = data.tasks.length, done = data.archive.length;
+        if (!count && !done) continue;
+        out.push({ name: String(b.name || ''), at: Number(b.at) || 0, count, done, text: b.text });
+      } catch { /* not a backup */ }
+    }
+    // newest first; the same content saved under two names is shown once
+    out.sort((a, b) => b.at - a.at);
+    const seen = new Set();
+    return out.filter(b => { const k = b.count + ':' + b.done + ':' + b.text.length; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  }
+  function backupWhen(at) {
+    if (!at) return '';
+    const d = new Date(at), pad = n => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function openRestore(list, auto) {
+    if (!list.length) { showToast('手机里还没有自动备份'); return false; }
+    const box = $('restore-list'); box.replaceChildren();
+    $('restore-title').textContent = auto ? '待办是空的，要恢复吗？' : '从自动备份恢复';
+    $('restore-copy').textContent = auto ? '手机里有之前自动存的待办，点一份就能恢复（可以选合并或替换）。' : '选一份备份，下一步可以选合并或替换。';
+    list.forEach(b => {
+      const row = document.createElement('button');
+      row.type = 'button'; row.className = 'restore-row';
+      const t = document.createElement('b'); t.textContent = backupWhen(b.at) || b.name;
+      const m = document.createElement('small'); m.textContent = `${b.count} 件待办${b.done ? ` · ${b.done} 条已完成` : ''}`;
+      row.append(t, m);
+      row.addEventListener('click', () => { $('restore-dialog').close(); openImport(new File([b.text], 'suisui-auto-backup.json', { type: 'application/json' })); });
+      box.append(row);
+    });
+    $('restore-dialog').showModal();
+    return true;
+  }
