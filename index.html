@@ -428,6 +428,35 @@ h2{font-family:var(--display)!important;font-weight:900!important;letter-spacing
   .end .only-phone .btn,.gb-btns .btn{background:#fff;color:#0a0c19;box-shadow:0 8px 30px -4px rgba(150,160,255,.7)}
 }
 </style>
+<script>
+/* 手机开了「电脑版/桌面网站」时，页面会按电脑宽度（约 980）排版，看到的是扫码下载。
+   认出是手机后：把手机排版（≤860px / ≤1100px 的样式）直接用上，屏幕宽度单位换成手机真实宽度，
+   再把整页按手机宽度缩放到铺满。 */
+(function () {
+  var ua = navigator.userAgent || '', touch = (navigator.maxTouchPoints || 0) > 0;
+  var short = Math.min(screen.width || 9999, screen.height || 9999);
+  var phone = /Android.+Mobile|iPhone|iPod|Mobile Safari|HarmonyOS|MicroMessenger/i.test(ua) || (touch && short <= 600);
+  if (!phone || innerWidth <= 860) return;
+  var st = document.querySelector('style'); if (!st) return;
+  var css = st.textContent, out = '', k = 0;
+  // unwrap the phone media blocks, drop the big-screen-only one
+  while (k < css.length) {
+    var m = css.slice(k).match(/@media\s*\((max-width:\s*(860|1100)px|min-width:\s*1280px)\)\s*\{/);
+    if (!m) { out += css.slice(k); break; }
+    var start = k + m.index, open = start + m[0].length, depth = 1, p = open;
+    while (p < css.length && depth) { if (css[p] === '{') depth++; else if (css[p] === '}') depth--; p++; }
+    out += css.slice(k, start) + (/min-width/.test(m[1]) ? '' : css.slice(open, p - 1));
+    k = p;
+  }
+  var z = innerWidth / short, h = innerHeight / z;
+  out = out.replace(/(-?\d*\.?\d+)vw\b/g, 'calc($1 * ' + (short / 100) + 'px)')
+           .replace(/(-?\d*\.?\d+)(s|d|l)?vh\b/g, 'calc($1 * ' + (h / 100).toFixed(3) + 'px)');
+  st.textContent = out;
+  var html = document.documentElement;
+  html.classList.add('force-phone');
+  html.style.width = short + 'px'; html.style.zoom = z.toFixed(4); html.style.overflowX = 'hidden';
+})();
+</script>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
