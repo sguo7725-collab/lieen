@@ -1100,3 +1100,7 @@ body.pro-paying .icp-footer{display:none}
 .pro-pay-manual{display:flex;flex-direction:column;gap:12px;margin:6px 0 4px}
 .pro-pay-manual .pro-pay-row button.on{box-shadow:inset 0 0 0 2px var(--accent);font-weight:650}
 .pro-pay-manual input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--white,#fff);font:inherit;color:inherit}
+/* 1.38: running timer — the pause icon always takes the text colour (it vanished on night/tape), and the yellow
+   room pill gets dark text (white on yellow could not be read) */
+.timer-pill.is-on svg,.lock-timer.is-on svg{color:currentColor!important;stroke:currentColor!important;opacity:1!important}
+html[data-pro-skin=room] .timer-pill.is-on{color:#1f2a17!important;-webkit-text-fill-color:#1f2a17!important}

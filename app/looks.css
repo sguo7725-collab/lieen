@@ -641,3 +641,8 @@ body.lock-mode .activity.fit .lock-sub{min-height:max(22px,calc(36px * var(--fit
 .density-demo.fit i:before{width:4px;height:4px}
 #settings-panel .segmented .density-demo.fit{gap:3px}
 #settings-panel .segmented .density-demo.fit i{height:4px!important}
+/* 1.38: a running timer on the lock cards always reads — the card's own ink on a light tint of it (some themes
+   filled it with the ink colour and kept the text the same, so 「15:00」 vanished) */
+body.lock-mode .lock-group .lock-timer.is-on,html body.lock-mode .lock-timer.is-on{color:inherit!important;-webkit-text-fill-color:currentColor!important;background:color-mix(in srgb,currentColor 15%,transparent)!important;border:1px solid color-mix(in srgb,currentColor 45%,transparent)!important;box-shadow:none!important;text-shadow:none!important;font-weight:700}
+body.lock-mode .lock-timer.is-on svg{color:currentColor!important;stroke:currentColor!important}
+body.lock-mode .lock-timer.is-on:before{background:color-mix(in srgb,currentColor 16%,transparent)!important}
