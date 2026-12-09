@@ -73,7 +73,7 @@
   /* ---------- 概览 ---------- */
   let days = 30;
   seg($('range'), 'days', d => { days = Number(d); loadOverview(); });
-  const ACTIONS = { 'order.new': '新的扫码订单', 'order.confirm': '确认收款', 'order.reject': '驳回订单', 'order.refund': '退款', 'afdian.paid': '爱发电收款', 'afdian.claim': '爱发电订单解锁', redeem: '兑换码解锁', 'redeem.fail': '兑换失败', 'codes.create': '生成兑换码', 'code.disable': '停用兑换码', 'code.enable': '启用兑换码', 'code.reset': '清空兑换码的设备', 'unlock.revoke': '撤销设备', settings: '修改设置', 'qr.upload': '上传收款码', 'qr.remove': '移除收款码', 'admin.login': '登录', 'admin.login.fail': '登录失败', 'admin.setup': '设定管理密码', 'admin.password': '修改密码', 'backup.download': '下载备份', 'afdian.webhook': '爱发电通知' };
+  const ACTIONS = { 'order.new': '新的扫码订单', 'order.confirm': '确认收款', 'order.reject': '驳回订单', 'order.refund': '退款', 'afdian.paid': '爱发电收款', 'afdian.claim': '爱发电订单解锁', redeem: '兑换码解锁', 'redeem.fail': '兑换失败', 'codes.create': '生成兑换码', 'code.disable': '停用兑换码', 'code.enable': '启用兑换码', 'code.reset': '清空兑换码的设备', 'unlock.revoke': '撤销设备', settings: '修改设置', 'qr.upload': '上传收款码', 'qr.remove': '移除收款码', 'admin.login': '登录', 'admin.login.fail': '登录失败', 'admin.setup': '设定管理密码', 'admin.password': '修改密码', 'backup.download': '下载备份', 'afdian.webhook': '爱发电通知', 'update.publish': '发布 App 更新提醒' };
   const describe = (action, detail) => { let d = detail; try { const j = JSON.parse(detail); d = j.order || j.code || j.batch && `${j.batch} · ${j.count} 个` || j.trade || Object.values(j).join(' · '); } catch {} return `${ACTIONS[action] || action}${d ? ` <span class="muted">${esc(d)}</span>` : ''}`; };
   async function loadOverview() {
     const s = await api(`/stats?days=${days}`);
@@ -265,6 +265,8 @@
     for (const [k, v] of Object.entries(s)) { const el = f.elements[k]; if (!el) continue;
       if (el instanceof RadioNodeList) { [...el].forEach(r => { r.checked = r.value === v; }); continue; }
       el.value = ['price', 'listPrice', 'monthPrice'].includes(k) ? (v / 100).toFixed(2).replace(/\.00$/, '') : v; }
+    { const u = $('update-form'); u.updVersion.value = s.updVersion || ''; u.updNotes.value = s.updNotes || ''; u.updForce.checked = !!Number(s.updForce); u.updApk.value = s.updApk || ''; u.updIos.value = s.updIos || '';
+      $('update-state').textContent = s.updVersion ? `现在提醒的是 ${s.updVersion}${Number(s.updForce) ? '（必须更新）' : ''}` : '现在没有提醒'; }
     $('qr-img').src = s.hasQr ? `../api/qr?t=${Date.now()}` : ''; $('qr-empty').hidden = !!s.hasQr; $('qr-remove').hidden = !s.hasQr;
     $('qr-img-month').src = s.hasQrMonth ? `../api/qr?plan=month&t=${Date.now()}` : ''; $('qr-empty-month').hidden = !!s.hasQrMonth; $('qr-remove-month').hidden = !s.hasQrMonth;
     $('webhook-url').textContent = cfg.webhook;
@@ -275,6 +277,17 @@
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     const body = { ...f, price: Math.round(Number(f.price) * 100), listPrice: Math.round(Number(f.listPrice || 0) * 100), monthPrice: Math.round(Number(f.monthPrice || 0) * 100), maxDevices: Number(f.maxDevices) };
     try { await api('/settings', { method: 'PUT', body: JSON.stringify(body) }); $('shop-saved').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); toast('设置已保存'); } catch (err) { toast(err.message); }
+  });
+  $('update-form').addEventListener('submit', async e => {
+    e.preventDefault(); const u = e.target;
+    const body = { updVersion: u.updVersion.value.trim(), updNotes: u.updNotes.value, updForce: u.updForce.checked ? 1 : 0, updApk: u.updApk.value.trim(), updIos: u.updIos.value.trim() };
+    if (!body.updVersion) return toast('先填最新版本号');
+    if (!(await confirmBox(`发布 ${body.updVersion} 的更新提醒？用户打开 App 时会弹出提示${body.updForce ? '，而且必须更新才能继续用' : ''}。`, '发布'))) return;
+    try { await api('/settings', { method: 'PUT', body: JSON.stringify(body) }); toast('已发布更新提醒'); $('update-saved').textContent = '已发布 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); loadSettings(); } catch (err) { toast(err.message); }
+  });
+  $('update-withdraw').addEventListener('click', async () => {
+    if (!(await confirmBox('撤回更新提醒？还没看到的用户就不会再弹了。', '撤回'))) return;
+    try { await api('/settings', { method: 'PUT', body: JSON.stringify({ updVersion: '', updForce: 0 }) }); toast('已撤回'); loadSettings(); } catch (err) { toast(err.message); }
   });
   $('qr-file').addEventListener('change', async e => {
     const file = e.target.files[0]; if (!file) return;

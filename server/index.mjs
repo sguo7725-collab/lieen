@@ -73,6 +73,9 @@ const DEFAULTS = {
   // 爱发电: afdianUrl = the 永久版 plan (link or plan_id), afdianMonthUrl = the 月付 plan; afdianPlanId is the pre-1.23 single plan
   afdianUrl: '', afdianMonthUrl: '', afdianUserId: '', afdianToken: '', afdianPlanId: '',
   contact: '', publicUrl: '',
+  // 1.40 App 更新提醒: only what is published here pops up in the App (a new build alone never does).
+  // updVersion '' = no notice; updForce 1 = no 「以后再说」; updApk = the Android download (our site only).
+  updVersion: '', updNotes: '', updForce: 0, updApk: 'https://app.suisuiqingdan.com/suisui.apk', updIos: 'https://app.suisuiqingdan.com/',
 };
 // 1.23: no payment note any more — the old default text that asked for one is replaced by the new default
 if (getSetting('shop.instructions', null) === '付款时在备注里填订单号，我们核对后为你开通。') q("DELETE FROM settings WHERE key = 'shop.instructions'").run();
@@ -336,7 +339,8 @@ async function publicApi(req, res, url) {
     const monthPrice = s.payMode === 'qr' && !(qrMonth && url.searchParams.get('qr') === 'plans') ? 0 : s.monthPrice;
     return out(200, { price: s.price, listPrice: s.listPrice, priceNote: s.priceNote, maxDevices: s.maxDevices, contact: s.contact, monthPrice, monthDays: MONTH_DAYS,
       pay: { mode: s.payMode, qrLabel: s.qrLabel, instructions: s.instructions, hasQr: fs.existsSync(path.join(DATA, 'pay-qr')), afdianUrl: s.afdianUrl,
-        afdianAuto: !!(s.afdianUserId && s.afdianToken && lifePlanId(s)), afdianMonth: !!monthPlanId(s) } });
+        afdianAuto: !!(s.afdianUserId && s.afdianToken && lifePlanId(s)), afdianMonth: !!monthPlanId(s) },
+      update: s.updVersion ? { version: s.updVersion, notes: s.updNotes, force: !!s.updForce, apk: s.updApk || DEFAULTS.updApk, ios: s.updIos || DEFAULTS.updIos, at: Number(getSetting('upd.at', 0)) || 0 } : null });
   }
   if (p === '/api/qr' && req.method === 'GET') {
     const month = url.searchParams.get('plan') === 'month';
@@ -589,12 +593,17 @@ async function adminApi(req, res, url) {
       if (k === 'afdianToken' && (b[k] === '••••••' || b[k] == null)) continue;
       let v = b[k];
       if (typeof d === 'number') { v = Math.round(Number(v)); if (!Number.isFinite(v) || v < 0) return fail(res, 400, 'value', { message: `${k} 不是有效数字` }); }
+      else if (k === 'updNotes') v = String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 400);
       else v = cleanText(v, k === 'instructions' ? 200 : 160);
+      if (k === 'updVersion' && v && !/^\d+(\.\d+){1,3}$/.test(v)) return fail(res, 400, 'value', { message: '版本号写成 1.40 这样的数字' });
+      if (k === 'updForce' && v > 1) v = 1;
+      if ((k === 'updApk' || k === 'updIos') && v && !/^https:\/\/(app\.)?suisuiqingdan\.com\//.test(v)) return fail(res, 400, 'value', { message: '下载地址要用 https://app.suisuiqingdan.com/ 开头' });
       if (k === 'payMode' && !['qr', 'afdian', 'off'].includes(v)) return fail(res, 400, 'value');
       if (k === 'maxDevices' && (v < 1 || v > 10)) return fail(res, 400, 'value', { message: '每个码可用设备 1–10 台' });
       setSetting('shop.' + k, v);
     }
-    audit('settings', Object.keys(b).filter(k => k !== 'afdianToken').join(',')); return ok(res, { ok: true });
+    if ('updVersion' in b) setSetting('upd.at', now());
+    audit(b.updVersion !== undefined ? 'update.publish' : 'settings', b.updVersion !== undefined ? (b.updVersion ? `${b.updVersion}${b.updForce ? '（强制）' : ''}` : '撤回') : Object.keys(b).filter(k => k !== 'afdianToken').join(',')); return ok(res, { ok: true });
   }
   if (p === '/qr' && req.method === 'POST') {
     const type = String(req.headers['content-type'] || ''); if (!/^image\/(png|jpeg|webp)$/.test(type)) return fail(res, 400, 'type', { message: '只支持 PNG / JPG / WebP' });

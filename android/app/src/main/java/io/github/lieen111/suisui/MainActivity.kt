@@ -153,6 +153,7 @@ open class WebHostActivity : ComponentActivity() {
         TodoStore.onChange = { js("window.suisuiNativeChanged && window.suisuiNativeChanged()") }
         LockCard.update(this)
         js("window.suisuiNativeChanged && window.suisuiNativeChanged(); window.suisuiAndroidResume && window.suisuiAndroidResume()")
+        Updater.resume(this)?.let { js("window.suisuiUpdateProgress && window.suisuiUpdateProgress($it)") }
     }
 
     override fun onPause() {
@@ -448,6 +449,12 @@ open class WebHostActivity : ComponentActivity() {
         /** The window shows the phone's wallpaper behind the page (themes.xml). */
         @JavascriptInterface
         fun hasSystemWallpaper(): Boolean = true
+
+        /** 1.40: download the new version from our site and open the installer; progress goes to window.suisuiUpdateProgress. */
+        @JavascriptInterface
+        fun downloadUpdate(url: String) {
+            Updater.start(this@WebHostActivity, url) { p -> js("window.suisuiUpdateProgress && window.suisuiUpdateProgress($p)") }
+        }
 
         @JavascriptInterface
         fun version(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }.getOrDefault("")

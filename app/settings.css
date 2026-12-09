@@ -668,3 +668,13 @@ body.adding .icp-footer{display:none}
 .restore-row b{font-weight:650}
 .restore-row small{opacity:.7;white-space:nowrap}
 .restore-row:active{transform:scale(.99)}
+/* 1.40 更新提醒 */
+.update-notes{margin:10px 0 4px;padding-left:1.2em;display:grid;gap:6px;line-height:1.5}
+.update-keep{opacity:.72;font-size:.92em;margin:8px 0 4px}
+.update-progress{height:6px;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden;margin:12px 0 2px}
+.update-progress i{display:block;height:100%;width:3%;border-radius:inherit;background:currentColor;transition:width .25s}
+.update-status{min-height:1.2em;font-size:.92em;margin:6px 0 0}
+.update-status:empty{display:none}
+.about-update{width:100%;margin:6px 0 10px}
+#sum-about.has-update{font-weight:650}
+#sum-about.has-update:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:6px;vertical-align:middle}

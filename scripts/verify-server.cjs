@@ -128,6 +128,16 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-server-'));
     assert.equal(st.unlocks, 1, 'only dev-c still holds an unlock'); assert.equal(st.codes.total, 10, '15 made, 5 deleted');
     const set = (await call('/admin/api/settings')).body; assert.equal(set.contact, '小红书 @碎碎清单'); assert.equal(set.hasQr, true);
     assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { maxDevices: 99 } })).status, 400);
+    // ---- 1.40 App 更新提醒: nothing until published; publish → /api/config carries it; withdraw → gone
+    assert.equal((await call('/api/config', { admin: false })).body.update, null, 'no update notice by default');
+    assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { updVersion: 'abc' } })).status, 400, 'version must be numbers');
+    assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { updVersion: '1.40', updApk: 'https://evil.example/x.apk' } })).status, 400, 'download only from our site');
+    assert.equal((await call('/admin/api/settings', { method: 'PUT', body: { updVersion: '1.40', updNotes: '1. 一键找回\n2. 看得清', updForce: 0 } })).status, 200);
+    const upd = (await call('/api/config', { admin: false })).body.update;
+    assert.equal(upd.version, '1.40'); assert.equal(upd.notes, '1. 一键找回\n2. 看得清'); assert.equal(upd.force, false); assert.equal(upd.apk, 'https://app.suisuiqingdan.com/suisui.apk');
+    assert.ok((await call('/admin/api/settings')).body.price > 0, 'publishing leaves the prices alone');
+    await call('/admin/api/settings', { method: 'PUT', body: { updVersion: '', updForce: 0 } });
+    assert.equal((await call('/api/config', { admin: false })).body.update, null, 'withdrawn');
 
     // ---- rate limit on redeem guesses
     let limited = false; for (let i = 0; i < 9; i++) { const x = await pub('/api/redeem', { code: 'SUISUI-3333-3333-333' + (i % 8 + 2), device: 'guess' }); if (x.status === 429) { limited = true; break; } }

@@ -96,6 +96,18 @@
       <!-- 设置 -->
       <section class="page" data-page="settings" hidden>
         <header class="page-head"><h1>设置</h1></header>
+        <form class="card form" id="update-form">
+          <div class="card-head"><h2>App 更新提醒</h2><span class="muted" id="update-state"></span></div>
+          <p class="muted">平时改版本、传新安装包，用户都不会被打扰。只有在这里点「发布」，用户打开 App 时才会弹一次更新提示；点了「以后再说」的人，要等你发布更高的版本才会再看到。先把新安装包放到网站上，再来这里发布。</p>
+          <div class="row2">
+            <label>最新版本号<input name="updVersion" placeholder="例如 1.40" maxlength="12" inputmode="decimal"></label>
+            <label class="check"><input type="checkbox" name="updForce" value="1"><span>必须更新<small>不给「以后再说」，修严重问题时才用</small></span></label>
+          </div>
+          <label>更新了什么（用户会看到，每行一条）<textarea name="updNotes" rows="4" maxlength="400" placeholder="1. 待办丢了可以一键找回&#10;2. 计时按钮所有主题都看得清"></textarea></label>
+          <label>安卓安装包地址<input name="updApk" placeholder="https://app.suisuiqingdan.com/suisui.apk"><small>App 里点「立即更新」直接下载这个包并安装，数据和会员都保留。</small></label>
+          <label>苹果用户打开的页面<input name="updIos" placeholder="https://app.suisuiqingdan.com/"></label>
+          <div class="form-foot"><button class="btn primary" type="submit">发布更新提醒</button><button class="btn ghost" type="button" id="update-withdraw">撤回提醒</button><span class="muted" id="update-saved"></span></div>
+        </form>
         <form class="card form" id="shop-form">
           <div class="card-head"><h2>价格</h2></div>
           <div class="row3">

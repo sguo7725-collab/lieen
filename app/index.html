@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.22.0">
+  <meta name="app-version" content="1.40.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -398,7 +398,8 @@
     <p>没有账号，没有服务器，待办只保存在你的手机里。可以在“设置”里开启“锁屏隐藏待办内容”。换手机前请导出备份。<a href="privacy.html" target="_blank" rel="noopener">隐私政策</a></p>
     <h3>意见反馈</h3>
     <p>遇到问题或有想法，欢迎<a href="https://github.com/lieen-111/suisui/issues" target="_blank" rel="noopener">在这里留言</a>。</p>
-    <p class="dialog-meta">碎碎清单 1.22.0 · 湖畔照片来自 Unsplash，其余壁纸为碎碎清单原创<br><a href="https://ifdian.net/a/suisuiqingdan" target="_blank" rel="noopener">碎碎清单的爱发电主页</a> · <a id="about-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">蜀ICP备2026075835号-1</a></p>
+    <button class="primary-button about-update" id="about-update" hidden></button>
+    <p class="dialog-meta"><span id="about-ver">碎碎清单 1.22.0</span> · 湖畔照片来自 Unsplash，其余壁纸为碎碎清单原创<br><a href="https://ifdian.net/a/suisuiqingdan" target="_blank" rel="noopener">碎碎清单的爱发电主页</a> · <a id="about-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">蜀ICP备2026075835号-1</a></p>
   </dialog>
   <dialog id="install-dialog" class="sheet" aria-labelledby="install-title">
     <span class="sheet-grip" aria-hidden="true"></span>
@@ -444,6 +445,15 @@
       <li id="ios-setup-widget"><span class="setup-mark manual"></span><div><strong>锁屏小组件</strong><p>回到锁屏，长按屏幕 → 自定 → 锁定屏幕 → 点时间下面的小组件区 → 碎碎清单，选长条那一款。</p></div></li>
     </ol>
     <div class="dialog-actions"><button class="primary-button" id="finish-ios-setup">好了</button></div>
+  </dialog>
+  <dialog id="update-dialog" class="sheet" aria-labelledby="update-title">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <div class="dialog-heading"><h2 id="update-title">有新版本</h2></div>
+    <ul id="update-notes" class="update-notes"></ul>
+    <p id="update-keep" class="update-keep">直接装在现在的 App 上，待办和会员都会保留。</p>
+    <div id="update-progress" class="update-progress" hidden><i></i></div>
+    <p id="update-status" class="update-status" role="status"></p>
+    <div class="dialog-actions"><button class="secondary-button" id="update-later">以后再说</button><button class="primary-button" id="update-now">立即更新</button></div>
   </dialog>
   <dialog id="restore-dialog" class="sheet" aria-labelledby="restore-title">
     <span class="sheet-grip" aria-hidden="true"></span>

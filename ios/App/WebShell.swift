@@ -114,6 +114,7 @@ final class WebShell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
           window.SuiSuiIOS = {
             status: \(Self.jsonText(status)),
             hwid: \(Self.jsString(DeviceID.value())),
+            appVersion: \(Self.jsString(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")),
             load: () => data,
             save(json) {
               const stored = revOf(data);

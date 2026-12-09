@@ -29,6 +29,8 @@ const SUITES = [
   ['fit', 'verify-fit.cjs'],
   ['autobackup', 'verify-autobackup.cjs'],    // list copied to 下载/碎碎清单; fresh install offers to restore                  // 锁屏「全部显示」: rows shrink until every to-do fits
   ['restore', 'verify-restore.cjs'],          // empty list + backups on the phone → one-tap restore dialog
+  ['update', 'verify-update.cjs'],            // 1.40 更新提醒: only published versions prompt; 以后再说; Android in-app download
+  ['admin-update', 'verify-admin-update.cjs'], // 1.40 admin App 更新提醒 publish / withdraw
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

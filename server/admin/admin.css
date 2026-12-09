@@ -193,3 +193,9 @@ tr.on td{background:var(--tint)}
 @media (max-width:760px){td.pick{order:-1}td.pick::before{content:none}}
 .bulk .btn.danger{background:var(--bad);color:#fff}
 .qr-box{position:relative}.qr-box .qr-cap{position:absolute;left:0;right:0;bottom:0;padding:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;text-align:center}.mode-qr{flex-wrap:wrap;gap:14px}
+
+/* 1.40 App 更新提醒 */
+label.check{flex-direction:row;align-items:center;gap:10px;align-self:end;padding-bottom:10px}
+label.check input{width:18px;height:18px;flex:none}
+label.check span{display:flex;flex-direction:column;gap:2px}
+#update-form textarea{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#ddd);resize:vertical;background:transparent;color:inherit}
