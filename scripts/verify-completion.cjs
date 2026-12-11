@@ -91,7 +91,7 @@ let browser;
   await mp.locator('.lock-task[data-id=seed-6]').click();
   await mp.waitForTimeout(50);
   assert.equal(await mp.locator('.shard').count(), 0);
-  assert.equal(await mp.locator('.lock-task[data-id=seed-6].is-done').count(), 1);
+  assert.equal(await mp.locator('.lock-task[data-id=seed-6]').count(), 0, '1.41: finished on the lock screen → leaves it');
   assert.equal(await mp.locator('.completion-arrival').count(), 0);
   assert.equal(errors.length, 0, errors.join('\n'));
   await context.close(); await mobile.close();

@@ -31,6 +31,7 @@ const SUITES = [
   ['restore', 'verify-restore.cjs'],          // empty list + backups on the phone → one-tap restore dialog
   ['update', 'verify-update.cjs'],            // 1.40 更新提醒: only published versions prompt; 以后再说; Android in-app download
   ['admin-update', 'verify-admin-update.cjs'], // 1.40 admin App 更新提醒 publish / withdraw
+  ['lock-open', 'verify-lock-open.cjs'],      // 1.41 lock screen shows only unfinished to-dos; App unchanged
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

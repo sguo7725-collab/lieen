@@ -130,7 +130,7 @@ const css = (page, name) => page.evaluate(n => getComputedStyle(document.documen
     assert.equal(await page.locator('.lock-group[data-lock-group=work] .lock-group-icon svg').count(), 1, 'Groups carry a line icon (Lucide), not an emoji');
     assert.equal(await page.locator('.activity-heading').isVisible(), true, 'The 今天的待办 heading is still there');
     assert.equal(await page.locator('#see-all').isVisible(), true, 'The remaining/done line with 全部清单 is still there');
-    assert.deepEqual(await page.locator('.lock-group[data-lock-group=work] .lock-task').evaluateAll(b => b.map(e => e.dataset.id)), ['a', 'c'], 'Finished items sit at the bottom of their card');
+    assert.deepEqual(await page.locator('.lock-group[data-lock-group=work] .lock-task').evaluateAll(b => b.map(e => e.dataset.id)), ['a'], '1.41: finished items are not on the lock screen (card count still 1/2)');
     assert.equal(await page.locator('.lock-group[data-lock-group=work] .lock-sub').count(), 1, 'Subtasks are listed under their task');
     await page.locator('.lock-sub').click();
     assert.equal(await page.locator('.lock-sub.is-done').count(), 1, 'A subtask can be ticked on the lock screen');
