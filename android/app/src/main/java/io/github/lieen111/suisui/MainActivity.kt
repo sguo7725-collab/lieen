@@ -150,6 +150,7 @@ open class WebHostActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        stepAsideIfUnlockedBySystem()
         TodoStore.onChange = { js("window.suisuiNativeChanged && window.suisuiNativeChanged()") }
         LockCard.update(this)
         js("window.suisuiNativeChanged && window.suisuiNativeChanged(); window.suisuiAndroidResume && window.suisuiAndroidResume()")
@@ -158,7 +159,36 @@ open class WebHostActivity : ComponentActivity() {
 
     override fun onPause() {
         TodoStore.onChange = null
+        if (lockMode) {
+            // 1.43: remember how the lock view was left, so onResume can tell "the user unlocked through the phone's own
+            // lock screen" (e.g. ColorOS took the swipe up as its home gesture, then face unlock) from a normal screen-off.
+            val km = getSystemService(KeyguardManager::class.java)
+            val pm = getSystemService(android.os.PowerManager::class.java)
+            pausedAt = System.currentTimeMillis()
+            pausedLocked = km?.isKeyguardLocked == true
+            pausedAwake = pm?.isInteractive == true
+            pausedByUs = dismissing
+        }
         super.onPause()
+    }
+    private var pausedAt = 0L
+    private var pausedLocked = false
+    private var pausedAwake = false
+    private var pausedByUs = false
+
+    /**
+     * 1.43: the lock view was interrupted while the screen was on and the phone locked, and comes back with the phone
+     * unlocked — the user went in through the system (its home gesture, the fingerprint key, …). Step aside at once so
+     * they land in the app they were using, not on 碎碎清单. A screen-off pause, our own swipe, or a cancelled password
+     * never count; face unlock on wake does not pause this view, so the lock view still shows then.
+     */
+    private fun stepAsideIfUnlockedBySystem() {
+        if (!lockMode || pausedByUs || !pausedAwake || !pausedLocked) return
+        if (System.currentTimeMillis() - pausedAt > 20_000) return
+        val km = getSystemService(KeyguardManager::class.java) ?: return
+        if (km.isKeyguardLocked) return
+        pausedLocked = false
+        if (!moveTaskToBack(true)) finish()
     }
 
     // The lock view now waits in the background between screen-offs: let its page rest while it is out of sight.
@@ -356,6 +386,17 @@ open class WebHostActivity : ComponentActivity() {
         @JavascriptInterface
         fun openAutoStart() {
             runOnUiThread { BrandPages.openAutoStart(this@WebHostActivity) }
+        }
+
+        /** 1.43: some phones (ColorOS) do not raise the keyboard over the lock screen for a plain focus(). */
+        @JavascriptInterface
+        fun showKeyboard() {
+            runOnUiThread {
+                runCatching {
+                    web.requestFocus()
+                    getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.showSoftInput(web, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
         }
 
         @JavascriptInterface

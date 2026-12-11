@@ -15,7 +15,7 @@ android {
         // (the build moved to another GitHub account), which Android treats as a downgrade (install error -25).
         // Minutes always grow, stay far above any old run number, and fit Android's 2,100,000,000 limit for ~4000 years.
         versionCode = (System.currentTimeMillis() / 60000L).toInt()
-        versionName = "1.42.0"
+        versionName = "1.43.0"
     }
 
     // Release key comes from CI secrets (ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD), never from the repo.

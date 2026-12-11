@@ -550,7 +550,7 @@
     matchCards();
     new MutationObserver(() => { if (lockForm.hidden) matchCards(); }).observe($('activity-list'), { childList: true });
     const closeLockAdd = () => { lockForm.hidden = true; lockOpen.hidden = false; document.body.classList.remove('lock-adding'); lockInput.value = ''; lockInput.blur(); };
-    lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false }); drawLockAdd(); matchCards(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); });
+    lockOpen.addEventListener('click', () => { Object.assign(lockOpt, { when: 'today', date: '', repeat: 'none', time: '', ring: false, duration: 0, durRing: false, customTime: false, customDur: false }); drawLockAdd(); matchCards(); lockForm.hidden = false; lockOpen.hidden = true; document.body.classList.add('lock-adding'); lockInput.focus(); try { ANDROID?.showKeyboard?.(); } catch { /* older app */ } });
     $('lock-add-cancel').addEventListener('click', closeLockAdd);
     lockForm.addEventListener('click', event => {
       const b = event.target.closest('button'); if (!b || !lockForm.contains(b)) return;

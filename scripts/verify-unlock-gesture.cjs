@@ -31,5 +31,6 @@ const rec = JSON.stringify({ schema: 2, rev: 2, day, archive: [], log: [], group
   const list = await p.locator('#activity-list').boundingBox();
   await swipe(195, list.y + list.height / 2, 0, -200); assert.equal(await unlocks(), 0, 'swipe inside the to-do card: no');
   await swipe(195, 790, 0, -220); assert.deepEqual(await p.evaluate(() => window.__unlock), [false], 'real swipe up opens the phone');
+  const bar = await p.locator('#lock-exit').boundingBox(); assert.ok(844 - (bar.y + bar.height) >= 48, '1.43: the bar sits above the system gesture strip'); await p.screenshot({ path: '/tmp/lock-bar.png' });
   assert.deepEqual(errs, []); console.log('PASS: lock screen opens only on a real swipe up'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

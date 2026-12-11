@@ -652,3 +652,8 @@ body.lock-mode .lock-timer.is-on:before{background:color-mix(in srgb,var(--tm-on
 /* 1.42 锁屏底部：「全部完成 · 全部清单」只是一行进度，不再点一下就进手机 */
 body.lock-mode #see-all.lock-static{pointer-events:none;cursor:default}
 body.lock-mode #see-all.lock-static>span:last-child{display:none}
+
+/* 1.43 「上滑进入手机」 sits above the strip at the very bottom where the phone's own swipe-up-to-home gesture starts
+   (a swipe begun there went to the system: window shrinks to its icon, then the app the user was in did not come back) */
+body.lock-mode .lock-exit{bottom:calc(env(safe-area-inset-bottom,0px) + 52px)!important}
+body.lock-mode .activity-position{bottom:calc(env(safe-area-inset-bottom,0px) + 108px)!important}

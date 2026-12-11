@@ -44,6 +44,7 @@
             android:exported="false"
             android:launchMode="singleInstance"
             android:showWhenLocked="true"
+            android:windowSoftInputMode="adjustResize|stateHidden"
             android:taskAffinity="io.github.lieen111.suisui.lock"
             android:theme="@style/Theme.SuiSui.Lock" />
 
