@@ -648,3 +648,7 @@ body.lock-mode .activity.fit .lock-sub{min-height:max(22px,calc(36px * var(--fit
 body.lock-mode .lock-group .lock-timer.is-on,html body.lock-mode .lock-timer.is-on{color:var(--tm-on,#fff)!important;-webkit-text-fill-color:var(--tm-on,#fff)!important;background:var(--tm-ink,#1d1d1f)!important;border:0!important;box-shadow:0 1px 4px #0000002a!important;text-shadow:none!important;font-weight:700}
 body.lock-mode .lock-timer.is-on svg{color:var(--tm-on,#fff)!important;stroke:var(--tm-on,#fff)!important;fill:var(--tm-on,#fff)!important;opacity:1!important}
 body.lock-mode .lock-timer.is-on:before{background:color-mix(in srgb,var(--tm-on,#fff) 20%,transparent)!important}
+
+/* 1.42 锁屏底部：「全部完成 · 全部清单」只是一行进度，不再点一下就进手机 */
+body.lock-mode #see-all.lock-static{pointer-events:none;cursor:default}
+body.lock-mode #see-all.lock-static>span:last-child{display:none}

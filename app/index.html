@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.41.0">
+  <meta name="app-version" content="1.42.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -334,7 +334,7 @@
               </form>
               <button type="button" class="lock-add-open" id="lock-add-open" hidden aria-label="加一件待办"><i data-lucide="plus"></i></button>
             </div>
-            <button class="lock-exit" id="lock-exit" hidden><span class="lock-exit-bar"></span><span>上滑或轻点进入手机</span></button>
+            <button class="lock-exit" id="lock-exit" hidden><span class="lock-exit-bar"></span><span>上滑进入手机</span></button>
           </div>
           <div class="preview-footer"><span id="preview-footer-copy">碎碎清单 · 示例待办</span><button class="text-button" id="preview-list-button">查看全部<i data-lucide="arrow-up-right"></i></button></div>
         </section>
@@ -415,7 +415,7 @@
   <dialog id="android-setup" class="sheet" aria-labelledby="android-setup-title">
     <span class="sheet-grip" aria-hidden="true"></span>
     <div class="dialog-heading"><h2 id="android-setup-title">让碎碎清单出现在锁屏</h2><button class="icon-button" id="close-android-setup" aria-label="关闭"><i data-lucide="x"></i></button></div>
-    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。先开「必开」，「选开」看需要。开好后熄屏再亮屏就能看到；在锁屏上往上滑，或点底部横条，就能进入手机。</p>
+    <p>亮屏时先看到碎碎清单的锁屏：壁纸、时钟和今天的待办，点圆圈直接完成，上滑进入手机。先开「必开」，「选开」看需要。开好后熄屏再亮屏就能看到；在锁屏上往上滑就能进入手机。</p>
     <section class="setup-group" id="setup-required">
       <div class="setup-group-head"><div><h3>必开</h3><p id="setup-required-copy">开了这几项，锁屏才会出现。</p></div><button class="primary-button" data-setup="walk">一键依次开启</button></div>
       <ol class="setup-items">

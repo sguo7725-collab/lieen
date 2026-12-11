@@ -142,8 +142,9 @@ const css = (page, name) => page.evaluate(n => getComputedStyle(document.documen
     assert.ok(gap >= 0 && gap < 16, `The remaining line sits right under the cards (gap ${gap}px)`);
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.lock-group .lock-task')).fontSize)) <= 15.5, 'Lock rows use the smaller type');
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('lock-time')).fontSize)) <= 84);
-    await page.locator('#see-all').click();
-    assert.deepEqual(await page.evaluate(() => window.__unlock), [true], '全部清单 opens the app');
+    // 1.42: on the lock screen the line is progress only — a tap there no longer opens the phone
+    await page.locator('#see-all').click({ force: true });
+    assert.deepEqual(await page.evaluate(() => window.__unlock || []), [], '全部清单 line does not unlock with a tap');
     await context.close();
   }
   /* 1.14 Android settings previews show the same grouped layout as the lock screen */

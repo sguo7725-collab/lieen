@@ -2769,12 +2769,24 @@
     const exitHint = () => document.body.classList.toggle('exit-hint-off', (state.settings.exitHintShows || 0) >= 3);
     exitHint();
     const leave = openApp => { try { ANDROID.unlock(openApp); } catch { /* ignore */ } };
-    $('lock-exit').addEventListener('click', () => leave(false));
-    ['see-all', 'preview-list-button'].forEach(id => $(id).addEventListener('click', event => { event.stopImmediatePropagation(); leave(true); }, true));
+    /* 1.42: a light touch no longer opens the phone. The bottom bar and the 「全部完成 · 全部清单」 line used to open it
+       with one tap — easy to hit by accident, and with face unlock the phone then opened straight away. Now only a
+       real swipe up does it: at least 120px, mostly upward, within a second. 「解锁查看」 (privacy mode) stays a button. */
+    $('see-all').classList.add('lock-static'); $('see-all').tabIndex = -1;
+    $('see-all').addEventListener('click', event => event.stopImmediatePropagation(), true);
+    $('lock-exit').addEventListener('click', event => event.preventDefault());
     $('activity-list').addEventListener('click', event => { if (event.target.closest('#lock-reveal')) leave(true); });
-    let startY = null;
-    $('lockscreen').addEventListener('touchstart', event => { startY = event.target.closest('#activity') ? null : event.touches[0].clientY; }, { passive: true });
-    $('lockscreen').addEventListener('touchend', event => { if (startY !== null && startY - event.changedTouches[0].clientY > 90) leave(false); startY = null; });
+    let swipe = null;
+    $('lockscreen').addEventListener('touchstart', event => {
+      const t = event.touches[0];
+      swipe = event.touches.length > 1 || event.target.closest('#activity, #lock-add') ? null : { x: t.clientX, y: t.clientY, at: Date.now() };
+    }, { passive: true });
+    $('lockscreen').addEventListener('touchend', event => {
+      const s = swipe; swipe = null; if (!s) return;
+      const t = event.changedTouches[0], up = s.y - t.clientY, side = Math.abs(t.clientX - s.x);
+      if (up > 120 && side < up * 0.6 && Date.now() - s.at < 1000) leave(false);
+    });
+    $('lockscreen').addEventListener('touchcancel', () => { swipe = null; });
     /* 1.25: add a to-do right on the lock screen, without unlocking.
        1.30: the panel opens at the top, above the keyboard.
        1.31: every choice the app's add sheet has — date (今天/明天/选日期), time (presets/自定) with 到点响铃, repeat,

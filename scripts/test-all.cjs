@@ -32,6 +32,7 @@ const SUITES = [
   ['update', 'verify-update.cjs'],            // 1.40 更新提醒: only published versions prompt; 以后再说; Android in-app download
   ['admin-update', 'verify-admin-update.cjs'], // 1.40 admin App 更新提醒 publish / withdraw
   ['lock-open', 'verify-lock-open.cjs'],      // 1.41 lock screen shows only unfinished to-dos; App unchanged
+  ['unlock-gesture', 'verify-unlock-gesture.cjs'], // 1.42 only a real swipe up opens the phone; taps on the bottom do not
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

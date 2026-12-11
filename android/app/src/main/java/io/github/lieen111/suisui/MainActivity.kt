@@ -211,7 +211,8 @@ open class WebHostActivity : ComponentActivity() {
                 dismissing = false
                 // The system could not show its verification. Only step aside if it confirms the phone is unlocked
                 // (e.g. within the phone's own "lock after N seconds" window); otherwise stay and let the user retry.
-                if (!km.isDeviceLocked) done()
+                // 1.42: both checks must agree — some ColorOS builds report isDeviceLocked=false while the keyguard is up.
+                if (!km.isDeviceLocked && !km.isKeyguardLocked) done()
             }
         })
     }
