@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.45.0">
+  <meta name="app-version" content="1.46.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,6 +19,48 @@
   <link rel="stylesheet" href="pro.css">
   <link rel="stylesheet" href="fonts-pro.css">
   <link rel="stylesheet" href="settings.css">
+  <script>
+  /* 1.46 startup watchdog — plain old JavaScript on purpose, so it runs on every phone. If the App stops while starting
+     (an error, or far too slow), show what happened instead of a frozen screen: reload, and on the lock screen a way
+     into the phone. Nothing here touches the saved to-dos. */
+  (function () {
+    var errs = [], shown = false, started = Date.now();
+    function show(kind) {
+      if (shown || window.suisuiBooted) return; shown = true;
+      var lock = /mode=lock/.test(location.search), ua = navigator.userAgent || '', m = /Chrome\/(\d+)/.exec(ua);
+      var box = document.createElement('div');
+      box.id = 'boot-fail';
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:32px 28px;background:' + (lock ? '#121216' : '#f5f5f7') + ';color:' + (lock ? '#fff' : '#1d1d1f') + ';font:15px/1.6 system-ui,-apple-system,sans-serif');
+      var t = document.createElement('b'); t.style.fontSize = '20px';
+      t.textContent = kind === 'slow' ? '碎碎清单打开得有点慢' : '碎碎清单没能正常打开';
+      var p = document.createElement('p'); p.style.margin = '0';
+      p.textContent = '你的待办都还在，没有丢。先点「重新打开」试试；还不行就截图这一页发给我们。';
+      var d = document.createElement('p'); d.style.cssText = 'margin:0;opacity:.6;font-size:12px;word-break:break-all';
+      d.textContent = '网页组件 ' + (m ? m[1] : '?') + ' · ' + (errs[0] || (kind === 'slow' ? '启动超过 15 秒' : '未知错误'));
+      var r = document.createElement('button'); r.textContent = '重新打开';
+      r.setAttribute('style', 'padding:13px;border-radius:14px;border:0;font:inherit;font-weight:600;background:' + (lock ? '#fff' : '#1d1d1f') + ';color:' + (lock ? '#1d1d1f' : '#fff'));
+      r.onclick = function () { location.reload(); };
+      box.appendChild(t); box.appendChild(p); box.appendChild(d); box.appendChild(r);
+      if (lock && window.SuiSuiAndroid && window.SuiSuiAndroid.unlock) {
+        var u = document.createElement('button'); u.textContent = '进入手机';
+        u.setAttribute('style', 'padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.5);font:inherit;background:none;color:#fff');
+        u.onclick = function () { try { window.SuiSuiAndroid.unlock(false); } catch (e) {} };
+        box.appendChild(u);
+      }
+      (document.body || document.documentElement).appendChild(box);
+    }
+    window.addEventListener('error', function (e) {
+      if (window.suisuiBooted || !(e instanceof ErrorEvent)) return;  // a missing image or font is not a failed start
+      errs.push(((e && e.message) || 'error') + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
+      // give the rest of the page a moment, then explain
+      setTimeout(function () { if (!window.suisuiBooted) show('error'); }, 1500);
+    }, true);
+    window.suisuiBootOk = function () { var b = document.getElementById('boot-fail'); if (b) b.parentNode.removeChild(b); };
+    window.addEventListener('load', function () { setTimeout(function () { if (!window.suisuiBooted) show('slow'); }, Math.max(0, 15000 - (Date.now() - started))); });
+    window.suisuiBootFail = show;
+  })();
+  </script>
+  <script src="compat.js" defer></script>
   <script src="vendor/anime.umd.min.js" defer></script>
   <script src="vendor/lucide.min.js" defer></script>
   <script src="vendor/icons.js" defer></script>

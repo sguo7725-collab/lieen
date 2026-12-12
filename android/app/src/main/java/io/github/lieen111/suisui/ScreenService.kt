@@ -75,7 +75,7 @@ class ScreenService : Service() {
 
         /** The lock view is on when the user enabled it and the overlay permission is granted. */
         fun enabled(ctx: Context): Boolean {
-            val s = TodoStore.state(ctx) ?: return false
+            val s = TodoStore.view(ctx) ?: return false
             return s.optJSONObject("settings")?.optBoolean("lockScreen", false) == true && Settings.canDrawOverlays(ctx)
         }
 

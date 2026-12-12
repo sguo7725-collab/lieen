@@ -53,7 +53,7 @@ object Reminders {
     private fun intent(ctx: Context) = Intent(ctx, ReminderReceiver::class.java)
 
     fun schedule(ctx: Context) {
-        val s = TodoStore.state(ctx) ?: return
+        val s = TodoStore.view(ctx) ?: return
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val old = prefs.getStringSet("codes", emptySet()) ?: emptySet()
@@ -97,7 +97,7 @@ object Reminders {
     @SuppressLint("MissingPermission")
     fun ring(ctx: Context, id: String, title: String, time: String) {
         // Still open? (It may have been finished or deleted since the alarm was set.)
-        val s = TodoStore.state(ctx) ?: return
+        val s = TodoStore.view(ctx) ?: return
         val tasks = s.optJSONArray("tasks") ?: return
         val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }.any { it.optString("id") == id && !it.optBoolean("done") }
         if (!open || !LockCard.notificationsAllowed(ctx)) return

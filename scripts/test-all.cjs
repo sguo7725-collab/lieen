@@ -34,6 +34,7 @@ const SUITES = [
   ['lock-open', 'verify-lock-open.cjs'],      // 1.41 lock screen shows only unfinished to-dos; App unchanged
   ['unlock-gesture', 'verify-unlock-gesture.cjs'], // 1.42 only a real swipe up opens the phone; taps on the bottom do not
   ['old-webview', 'verify-old-webview.cjs'],  // 1.45 old Android WebView simulation: fallbacks keep lock/home like a current engine
+  ['compat', 'verify-compat.cjs'],            // 1.46 old phones: parse level, missing functions, startup watchdog message
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

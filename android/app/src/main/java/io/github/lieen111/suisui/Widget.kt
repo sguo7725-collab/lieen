@@ -34,7 +34,7 @@ class SuiSuiWidget : AppWidgetProvider() {
         data class Look(val top: Int, val bottom: Int, val ink: Int, val sub: Int, val lightInk: Boolean)
 
         fun look(ctx: Context): Look {
-            val st = TodoStore.state(ctx)?.optJSONObject("settings")
+            val st = TodoStore.view(ctx)?.optJSONObject("settings")
             val white = Color.parseColor("#F5F5F7"); val black = Color.parseColor("#1D1D1F")
             fun light(ink: Boolean) = if (ink) Look(0, 0, white, Color.argb(200, 245, 245, 247), true) else Look(0, 0, black, Color.argb(170, 29, 29, 31), false)
             return when (st?.optString("widgetStyle", "card")) {
@@ -97,7 +97,7 @@ class SuiSuiWidget : AppWidgetProvider() {
         }
 
         private fun draw(ctx: Context, manager: AppWidgetManager, id: Int) {
-            val s = TodoStore.state(ctx)
+            val s = TodoStore.view(ctx)
             val open = s?.let { TodoStore.pending(it) } ?: emptyList()
             val done = s?.let { st -> TodoStore.done(st).count { TodoStore.dueToday(it) } } ?: 0
             val views = RemoteViews(ctx.packageName, R.layout.widget_suisui)
@@ -137,7 +137,7 @@ class WidgetService : RemoteViewsService() {
         override fun onCreate() {}
         override fun onDataSetChanged() {
             look = SuiSuiWidget.look(applicationContext)
-            val s = TodoStore.state(applicationContext)
+            val s = TodoStore.view(applicationContext)
             rows = (s?.let { TodoStore.pending(it) } ?: emptyList()).take(20).map { val t = it.optString("time"); it.optString("id") to (it.optString("title") + (if (Regex("^\\d{2}:\\d{2}$").matches(t)) "  · $t" else "")) }
         }
         override fun onDestroy() {}

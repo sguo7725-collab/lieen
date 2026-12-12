@@ -436,10 +436,10 @@
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     return { list, cx, cy, rx, ry, E, ears, face };
   };
-  const FURP = { get list() { return (furData ||= FUR_BUILD()).list; } };
+  const FURP = { get list() { return (furData || (furData = FUR_BUILD())).list; } };
   /** The pencil sketch the fur grows over: the round body and two ears. */
   function furOutline(ctx) {
-    const { cx, cy, rx, ry, E, ears } = (furData ||= FUR_BUILD()); ctx.beginPath();
+    const { cx, cy, rx, ry, E, ears } = (furData || (furData = FUR_BUILD())); ctx.beginPath();
     for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), k = Math.pow(Math.pow(Math.abs(c), E) + Math.pow(Math.abs(s * (s > 0 ? 1 / .94 : 1)), E), -1 / E), x = cx + rx * c * k, y = cy + ry * s * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ears.forEach(([ex, ey, s]) => { ctx.moveTo(ex - 17, ey + 4); ctx.lineTo(ex + s * 7, ey - 28); ctx.lineTo(ex + 17, ey + 4); });
   }
@@ -452,7 +452,7 @@
   }
   /** Fur strokes from..to (indexes into the shuffled list) onto a context already scaled to the 180 × 172 drawing. */
   function furStrokes(ctx, from, to) {
-    const { list } = (furData ||= FUR_BUILD()); ctx.lineCap = 'round';
+    const { list } = (furData || (furData = FUR_BUILD())); ctx.lineCap = 'round';
     for (const pass of [0, 1]) for (let i = from; i < to; i++) { const [x, y, a, L, al, bend, light] = list[i]; if (light !== pass) continue;
       const ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, mx = (x + ex) / 2 - Math.sin(a) * bend * L / 8, my = (y + ey) / 2 + Math.cos(a) * bend * L / 8;
       ctx.strokeStyle = pass ? `rgba(248,247,244,${al * .8})` : `rgba(20,20,22,${al})`; ctx.lineWidth = pass ? .45 : .5;
@@ -460,7 +460,7 @@
   }
   /** Eyes (open = 0 asleep … 1 wide open, for blinking) and the nose. */
   function furFace(ctx, p, open) {
-    const { cx, cy } = (furData ||= FUR_BUILD()), ey = cy - 6;
+    const { cx, cy } = (furData || (furData = FUR_BUILD())), ey = cy - 6;
     [cx - 21, cx + 21].forEach(ex => {
       if (open > 0) {
         ctx.save(); ctx.translate(ex, ey); ctx.scale(1, Math.max(.08, open));
@@ -476,7 +476,7 @@
     const key = `${Math.round(p * 60)}:${open}`;
     if (furCanvases.has(key)) return furCanvases.get(key);
     const k = 2, c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const ctx = c.getContext('2d'); ctx.scale(k, k);
-    const { list, cx, cy } = (furData ||= FUR_BUILD()), n = furCount(p);
+    const { list, cx, cy } = (furData || (furData = FUR_BUILD())), n = furCount(p);
     // the pencil sketch shows through until the fur covers it
     furOutlineDraw(ctx, .6 * (1 - p * .9));
     if (p <= 0) { // the pencil sketch still has a face: two closed eyes

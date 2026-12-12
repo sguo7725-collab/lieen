@@ -55,9 +55,20 @@ object LockCard {
 
     /** Redraws the card (and starts/stops the lock view service) from the current data. */
     @SuppressLint("MissingPermission")
+    /*
+     * 1.46: refresh the lock card, widget and reminders off the threads the App needs to respond (main thread, page
+     * bridge). Calls that arrive while one is waiting are merged into it.
+     */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val queued = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun updateSoon(ctx: Context) {
+        val app = ctx.applicationContext
+        if (queued.compareAndSet(false, true)) worker.execute { queued.set(false); runCatching { update(app) } }
+    }
+
     fun update(ctx: Context) {
         val nm = NotificationManagerCompat.from(ctx)
-        val s = TodoStore.state(ctx)
+        val s = TodoStore.view(ctx)
         ScreenService.sync(ctx)
         // Reminders, the home-screen widget and the midnight refresh work whether or not the lock card is on.
         runCatching { Reminders.schedule(ctx) }
@@ -72,7 +83,7 @@ object LockCard {
 
     fun current(ctx: Context): android.app.Notification {
         ensureChannel(ctx)
-        val s = TodoStore.state(ctx)
+        val s = TodoStore.view(ctx)
         val openApp = PendingIntent.getActivity(
             ctx, 0,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),

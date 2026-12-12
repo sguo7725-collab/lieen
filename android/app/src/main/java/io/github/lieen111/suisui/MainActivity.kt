@@ -152,7 +152,7 @@ open class WebHostActivity : ComponentActivity() {
         super.onResume()
         placeLockView()
         TodoStore.onChange = { js("window.suisuiNativeChanged && window.suisuiNativeChanged()") }
-        LockCard.update(this)
+        LockCard.updateSoon(this)
         js("window.suisuiNativeChanged && window.suisuiNativeChanged(); window.suisuiAndroidResume && window.suisuiAndroidResume()")
         Updater.resume(this)?.let { js("window.suisuiUpdateProgress && window.suisuiUpdateProgress($it)") }
     }
@@ -274,9 +274,11 @@ open class WebHostActivity : ComponentActivity() {
         /** false = rejected because the stored copy is newer; the page reloads it. */
         @JavascriptInterface
         fun save(json: String): Boolean {
-            if (runCatching { JSONObject(json) }.isFailure) return true
+            // the page always sends a whole JSON object; a full parse here only made each save slower (1.46)
+            val t = json.trim()
+            if (!t.startsWith("{") || !t.endsWith("}")) return true
             if (!TodoStore.writeFromPage(ctx, json)) return false
-            LockCard.update(ctx)
+            LockCard.updateSoon(ctx)
             return true
         }
 
@@ -484,8 +486,8 @@ open class WebHostActivity : ComponentActivity() {
                 val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE)
                 contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cols,
                     "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
-                    arrayOf(Environment.DIRECTORY_DOWNLOADS + "/碎碎清单%", "碎碎清单%.json"), null)?.use { c ->
-                    while (c.moveToNext() && out.length() < 12) {
+                    arrayOf(Environment.DIRECTORY_DOWNLOADS + "/碎碎清单%", "碎碎清单%.json"), "${MediaStore.MediaColumns.DATE_MODIFIED} DESC")?.use { c ->
+                    while (c.moveToNext() && out.length() < 8) {
                         if (c.getLong(3) > 2L * 1024 * 1024) continue
                         val uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0))
                         val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() ?: continue

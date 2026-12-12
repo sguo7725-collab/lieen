@@ -3017,4 +3017,8 @@
     try { build(); update(); } catch (e) { console.error(e); }
     return { build, update };
   })();
+
+  // 1.46: every part of the App ran — tell the startup watchdog in index.html (it shows a clear message otherwise)
+  window.suisuiBooted = true;
+  if (window.suisuiBootOk) window.suisuiBootOk();
 })();

@@ -22,11 +22,45 @@ object TodoStore {
 
     private fun file(ctx: Context) = File(ctx.filesDir, FILE)
 
+    /*
+     * 1.46: the saved record is read and parsed by many parts (lock card, widget, reminders, the screen service and
+     * every translated text). With a long history that was the same large file parsed many times on each change —
+     * on older phones seconds of work, partly on the main thread (「点进去卡死」). Now the text is kept in memory
+     * until the file really changes, and read-only parts share one parsed copy (view()).
+     */
+    private var cacheKey = ""
+    private var cacheRaw: String? = null
+    private var cacheView: JSONObject? = null
+    private fun keyOf(f: File) = if (f.exists()) "${f.lastModified()}:${f.length()}" else ""
+
     @Synchronized
-    fun read(ctx: Context): String? = file(ctx).takeIf { it.exists() }?.readText()
+    fun read(ctx: Context): String? {
+        val f = file(ctx)
+        val key = keyOf(f)
+        if (key.isEmpty()) { cacheKey = ""; cacheRaw = null; cacheView = null; return null }
+        if (key != cacheKey || cacheRaw == null) { cacheRaw = f.readText(); cacheKey = key; cacheView = null }
+        return cacheRaw
+    }
+
+    /** Today's state for READ-ONLY use (do not change it): parsed once per saved version. Mutators use state(). */
+    @Synchronized
+    fun view(ctx: Context): JSONObject? {
+        read(ctx) ?: return null
+        cacheView?.let { return it }
+        // state() applies the new-day rules (and saves them, which refreshes the cached text to match s)
+        val s = state(ctx) ?: return null
+        cacheView = s
+        return s
+    }
 
     /** Revision of a saved record; every writer bumps it so an older copy cannot overwrite a newer one. */
-    fun rev(json: String?): Long = runCatching { JSONObject(json ?: return 0L).optLong("rev", 0L) }.getOrDefault(0L)
+    fun rev(json: String?): Long {
+        if (json == null) return 0L
+        // 1.46: read just the number instead of parsing the whole record (only tasks' parent has "rev")
+        REV.find(json)?.let { return it.groupValues[1].toLongOrNull() ?: 0L }
+        return runCatching { JSONObject(json).optLong("rev", 0L) }.getOrDefault(0L)
+    }
+    private val REV = Regex("\"rev\"\\s*:\\s*(\\d+)")
 
     /**
      * Saves a record from a web page unless it is older than what is stored (a page that stayed open in the
@@ -41,6 +75,7 @@ object TodoStore {
     }
 
     private const val SAFE = "suisui-data.safe.json"
+    private val EMPTY_TASKS = Regex("\"tasks\"\\s*:\\s*\\[\\s*\\]")
 
     /** Number of to-dos plus history lines in a record (0 when it cannot be read). */
     private fun size(json: String?): Int = runCatching {
@@ -59,9 +94,12 @@ object TodoStore {
     fun write(ctx: Context, json: String) {
         val target = file(ctx)
         // 1.39: never lose a list silently — if this save leaves nothing where there was something, keep the old one.
+        // (1.46: only parse when the new list looks empty — a full parse of both on every save made each tap slower)
         runCatching {
-            val before = read(ctx)
-            if (size(before) > 0 && size(json) == 0) File(ctx.filesDir, SAFE).writeText(before!!)
+            if (EMPTY_TASKS.containsMatchIn(json)) {
+                val before = read(ctx)
+                if (size(before) > 0 && size(json) == 0) File(ctx.filesDir, SAFE).writeText(before!!)
+            }
         }
         val tmp = File(target.parentFile, "$FILE.tmp")
         tmp.writeText(json)
@@ -69,6 +107,7 @@ object TodoStore {
             target.writeText(json)
             tmp.delete()
         }
+        cacheRaw = json; cacheKey = keyOf(target); cacheView = null
     }
 
     /** Current state with the new-day rules applied (and persisted if they changed anything). */
