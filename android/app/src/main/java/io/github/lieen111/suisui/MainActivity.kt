@@ -150,7 +150,7 @@ open class WebHostActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        stepAsideIfUnlockedBySystem()
+        placeLockView()
         TodoStore.onChange = { js("window.suisuiNativeChanged && window.suisuiNativeChanged()") }
         LockCard.update(this)
         js("window.suisuiNativeChanged && window.suisuiNativeChanged(); window.suisuiAndroidResume && window.suisuiAndroidResume()")
@@ -160,14 +160,16 @@ open class WebHostActivity : ComponentActivity() {
     override fun onPause() {
         TodoStore.onChange = null
         if (lockMode) {
-            // 1.43: remember how the lock view was left, so onResume can tell "the user unlocked through the phone's own
-            // lock screen" (e.g. ColorOS took the swipe up as its home gesture, then face unlock) from a normal screen-off.
+            // Remember how the lock view was left, so onResume can tell a lock-screen moment from the lock view being
+            // brought forward while the phone is in use (see placeLockView).
             val km = getSystemService(KeyguardManager::class.java)
             val pm = getSystemService(android.os.PowerManager::class.java)
             pausedAt = System.currentTimeMillis()
             pausedLocked = km?.isKeyguardLocked == true
             pausedAwake = pm?.isInteractive == true
             pausedByUs = dismissing
+            // left while the phone was in use: it is no longer waiting for a wake-up
+            if (pausedAwake && !pausedLocked) armed = false
         }
         super.onPause()
     }
@@ -175,19 +177,34 @@ open class WebHostActivity : ComponentActivity() {
     private var pausedLocked = false
     private var pausedAwake = false
     private var pausedByUs = false
+    private var leaveHintAt = 0L
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        leaveHintAt = System.currentTimeMillis()
+    }
+    /** Set when ScreenService puts the lock view up for the next wake-up; cleared once the phone is in use. */
+    protected var armed = false
 
     /**
-     * 1.43: the lock view was interrupted while the screen was on and the phone locked, and comes back with the phone
-     * unlocked — the user went in through the system (its home gesture, the fingerprint key, …). Step aside at once so
-     * they land in the app they were using, not on 碎碎清单. A screen-off pause, our own swipe, or a cancelled password
-     * never count; face unlock on wake does not pause this view, so the lock view still shows then.
+     * 1.44: the lock view is only for the lock screen. When it comes forward while the phone is unlocked and in use,
+     * something else brought it there:
+     *  - the phone's own unlock right after its home gesture took the swipe (paused awake and locked, back within 4 s):
+     *    step aside so the user lands in the app they were using (1.43);
+     *  - the launcher icon or recents (ColorOS can bring up the most recent 碎碎清单 window, which may be this one):
+     *    open the App itself instead — before, tapping the icon showed nothing or the lock view.
+     * A wake-up (also with face unlock) or a still-locked phone keeps the lock view as it is.
      */
-    private fun stepAsideIfUnlockedBySystem() {
-        if (!lockMode || pausedByUs || !pausedAwake || !pausedLocked) return
-        if (System.currentTimeMillis() - pausedAt > 20_000) return
+    private fun placeLockView() {
+        if (!lockMode) return
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return
         val km = getSystemService(KeyguardManager::class.java) ?: return
-        if (km.isKeyguardLocked) return
-        pausedLocked = false
+        if (!pm.isInteractive || km.isKeyguardLocked) return
+        // only when the user really made the system's leave gesture (home) — not a pause/resume some phones do while unlocking by face
+        val systemTookIt = pausedAwake && pausedLocked && !pausedByUs && System.currentTimeMillis() - leaveHintAt < 6_000
+        val quick = System.currentTimeMillis() - pausedAt < 4_000
+        if (!systemTookIt && armed) return
+        pausedLocked = false; armed = false
+        if (!(systemTookIt && quick)) runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         if (!moveTaskToBack(true)) finish()
     }
 
@@ -527,11 +544,13 @@ class LockActivity : WebHostActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        armed = savedInstanceState == null
         super.onCreate(savedInstanceState)
         LockLauncher.shown(this)
     }
 
     override fun onNewIntent(intent: Intent) {
+        armed = true
         super.onNewIntent(intent)
         LockLauncher.shown(this)
         js("window.suisuiNativeChanged && window.suisuiNativeChanged(); window.suisuiLockShown && window.suisuiLockShown()")
