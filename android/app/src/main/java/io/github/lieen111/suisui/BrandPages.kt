@@ -38,7 +38,9 @@ object BrandPages {
                 comp("com.coloros.securitypermission", "com.coloros.securitypermission.permission.PermissionAppAllPermissionActivity").putExtra("packageName", pkg)
             )
             brand.contains("huawei") || brand.contains("honor") -> listOf(
-                comp("com.huawei.systemmanager", "com.huawei.permissionmanager.ui.MainActivity")
+                comp("com.huawei.systemmanager", "com.huawei.permissionmanager.ui.MainActivity"),
+                // newer 荣耀 phones (MagicOS 7+) moved the phone manager to its own package
+                comp("com.hihonor.systemmanager", "com.hihonor.permissionmanager.ui.MainActivity")
             )
             else -> emptyList()
         }
