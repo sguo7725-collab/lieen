@@ -117,7 +117,7 @@ html[data-style=night] .task-row .check-circle{border-radius:8px;width:24px;heig
 html[data-style=night] .timer-pill{border-radius:9px;background:var(--accent);color:var(--on-accent)!important;font-weight:650}
 html[data-style=night] .timer-pill svg{color:var(--on-accent)}
 html[data-style=night] .meta-repeat{color:var(--accent)}
-html[data-style=night] .nav-add{border-radius:22px!important;width:64px!important;height:64px!important;box-shadow:0 12px 34px -8px color-mix(in srgb,var(--accent) 55%,transparent)!important}
+html[data-style=night] .nav-add{border-radius:22px!important;width:64px!important;height:64px!important;box-shadow:0 12px 34px -8px var(--accent)!important/*fb*/;box-shadow:0 12px 34px -8px color-mix(in srgb,var(--accent) 55%,transparent)!important}
 html[data-style=night] .add-form,html[data-style=night] dialog.sheet{background:#141416!important}
 html[data-style=night] .add-input-line{background:transparent!important}
 html[data-style=night] .settings-page fieldset,html[data-style=night] .settings-list,html[data-style=night] .review-card,html[data-style=night] .ag,html[data-style=night] .more-appearance{background:#141416!important;border-color:#1f1f21!important;box-shadow:none!important}
@@ -126,7 +126,7 @@ html[data-style=night] .review-stats>div:first-child span{color:var(--on-accent)
 html[data-style=night] .focus-bar{background:#18181b;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 34px -14px #000}
 html[data-style=night] .focus-ring{background:conic-gradient(var(--accent) calc(var(--p) * 360deg),#ffffff1f 0)}
 html[data-style=night] .focus-ring span{background:#18181b}
-html[data-style=night] .check-task:hover .check-circle{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+html[data-style=night] .check-task:hover .check-circle{background:rgba(128,128,128,0.15)/*fb*/;background:color-mix(in srgb,var(--accent) 15%,transparent)}
 html[data-style=night] .edit-field .chip{background:#232325!important}
 html[data-style=night] .edit-field .chip.active{background:var(--accent)!important}
 
@@ -185,7 +185,7 @@ html[data-style=lock] .settings-home-hero{display:none}
 #home-card-rows{display:block}
 #home-card-rows>span{display:flex}
 html[data-style=paper] .today-meter{margin-bottom:20px}
-html[data-style=night] .task-row .check-circle{border-color:color-mix(in srgb,var(--g,#555) 80%,#555)}
+html[data-style=night] .task-row .check-circle{border-color:var(--g,#555)/*fb*/;border-color:color-mix(in srgb,var(--g,#555) 80%,#555)}
 #home-card-rows:before{display:none!important}
 /* English: CSS-drawn words and wider row labels */
 html[lang=en] .settings-top>.nav-button[data-view=tasks]:after{content:"Done"}
@@ -209,12 +209,12 @@ html[data-style=paper] .filter-tabs button.active{background:none!important;colo
 .font-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:14px!important}
 
 /* ================= 1.11 lock screen (Android lock view): one frosted card per group ================= */
-body.lock-mode .lock-clock{padding-top:max(56px,8svh)}
+body.lock-mode .lock-clock{padding-top:max(56px,8vh)/*fb*/;padding-top:max(56px,8svh)}
 body.lock-mode #lock-date{font-size:18px;font-weight:600;letter-spacing:.02em;opacity:.95}
 body.lock-mode #lock-time{font:650 98px/1.02 Geist,var(--font-system);letter-spacing:-3px;color:#ffffffeb;text-shadow:0 2px 30px #0000002e}
-body.lock-mode .activity-position{top:calc(max(56px,8svh) + 158px);bottom:122px;left:16px;right:16px;display:flex;flex-direction:column}
-body.lock-mode.has-focus .activity-position{top:calc(max(56px,8svh) + 244px)}
-body.lock-mode.has-focus .focus-bar{top:calc(max(56px,8svh) + 150px)}
+body.lock-mode .activity-position{top:calc(max(56px,8vh) + 158px)/*fb*/;top:calc(max(56px,8svh) + 158px);bottom:122px;left:16px;right:16px;display:flex;flex-direction:column}
+body.lock-mode.has-focus .activity-position{top:calc(max(56px,8vh) + 244px)/*fb*/;top:calc(max(56px,8svh) + 244px)}
+body.lock-mode.has-focus .focus-bar{top:calc(max(56px,8vh) + 150px)/*fb*/;top:calc(max(56px,8svh) + 150px)}
 body.lock-mode .activity{flex:1;min-height:0;height:auto!important;padding:0!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;overflow:visible}
 body.lock-mode .activity:before,body.lock-mode .activity:after{display:none!important}
 body.lock-mode .activity-heading,body.lock-mode .activity-footer{display:none!important}
@@ -227,15 +227,15 @@ body.lock-mode #activity-list::-webkit-scrollbar{display:none}
 .lock-group-head b{flex:1;min-width:0;font-size:calc(22px * var(--ts));font-weight:750;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock-group-emoji{font-size:24px;line-height:1}
 .lock-group-head .dot{width:11px;height:11px}
-.lock-group-count{flex:none;font:600 14px Geist,var(--font-system);padding:3px 12px;border-radius:999px;border:1.6px solid color-mix(in srgb,var(--card-ink) 50%,transparent);font-feature-settings:"tnum"}
+.lock-group-count{flex:none;font:600 14px Geist,var(--font-system);padding:3px 12px;border-radius:999px;border:1.6px solid var(--card-ink)/*fb*/;border:1.6px solid color-mix(in srgb,var(--card-ink) 50%,transparent);font-feature-settings:"tnum"}
 body.lock-mode .lock-group .lock-task{height:48px;font-size:calc(18px * var(--ts));gap:13px}
-body.lock-mode .lock-group .lock-task .check-circle{width:24px;height:24px;border-width:2px;border-color:color-mix(in srgb,var(--card-ink) 85%,transparent)}
+body.lock-mode .lock-group .lock-task .check-circle{width:24px;height:24px;border-width:2px;border-color:var(--card-ink)/*fb*/;border-color:color-mix(in srgb,var(--card-ink) 85%,transparent)}
 body.lock-mode .lock-group .lock-task.is-done .check-circle{background:#34c759;border-color:#34c759;color:#fff}
 body.lock-mode .lock-group .lock-task.is-done .check-circle svg{width:14px;height:14px;stroke-width:3}
 body.lock-mode .lock-group .lock-task.is-done .lock-task-label{opacity:.6}
 .lock-subs{padding-left:38px}
 .lock-sub{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0;text-align:left;color:inherit;font-size:calc(17px * var(--ts))}
-.lock-sub .check-circle{width:22px;height:22px;flex:none;border:1.8px solid color-mix(in srgb,var(--card-ink) 80%,transparent);border-radius:50%;display:grid;place-items:center}
+.lock-sub .check-circle{width:22px;height:22px;flex:none;border:1.8px solid var(--card-ink)/*fb*/;border:1.8px solid color-mix(in srgb,var(--card-ink) 80%,transparent);border-radius:50%;display:grid;place-items:center}
 .lock-sub.is-done .check-circle{background:#34c759;border-color:#34c759;color:#fff}
 .lock-sub.is-done .lock-task-label{opacity:.6;text-decoration:line-through}
 .lock-sub .check-circle svg{width:12px;height:12px;stroke-width:3}
@@ -253,7 +253,7 @@ body.lock-mode .lock-exit span:last-child{position:static;width:auto;height:auto
 body.lock-mode .lock-exit{bottom:22px;gap:0}
 /* group line icons (settings picker + lock card titles) */
 .group-row{flex-wrap:wrap}
-.group-icon-btn{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--g);background:color-mix(in srgb,var(--g) 13%,transparent)}
+.group-icon-btn{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--g);background:rgba(128,128,128,0.13)/*fb*/;background:color-mix(in srgb,var(--g) 13%,transparent)}
 .group-icon-btn svg{width:19px;height:19px;stroke-width:1.8}
 .group-icon-btn .dot{width:10px;height:10px;background:var(--g)}
 .group-icons{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;padding:10px 0 4px}
@@ -271,12 +271,12 @@ body.lock-mode .activity-footer{margin:4px 6px 0}
 
 /* 1.14 lock screen: quieter type (smaller, lighter, like the old single card), the remaining/done line sits right
    under the last card instead of at the bottom, and no ✓ / + buttons — just the swipe hint. */
-body.lock-mode .lock-clock{padding-top:max(52px,7svh)}
+body.lock-mode .lock-clock{padding-top:max(52px,7vh)/*fb*/;padding-top:max(52px,7svh)}
 body.lock-mode #lock-date{font-size:15px;font-weight:550;letter-spacing:.03em;opacity:.92}
 body.lock-mode #lock-time{font-size:84px;font-weight:600;letter-spacing:-2.5px;line-height:1}
-body.lock-mode .activity-position{top:calc(max(52px,7svh) + 132px);bottom:64px}
-body.lock-mode.has-focus .activity-position{top:calc(max(52px,7svh) + 214px)}
-body.lock-mode.has-focus .focus-bar{top:calc(max(52px,7svh) + 126px)}
+body.lock-mode .activity-position{top:calc(max(52px,7vh) + 132px)/*fb*/;top:calc(max(52px,7svh) + 132px);bottom:64px}
+body.lock-mode.has-focus .activity-position{top:calc(max(52px,7vh) + 214px)/*fb*/;top:calc(max(52px,7svh) + 214px)}
+body.lock-mode.has-focus .focus-bar{top:calc(max(52px,7vh) + 126px)/*fb*/;top:calc(max(52px,7svh) + 126px)}
 body.lock-mode #activity-list{flex:0 1 auto;gap:10px;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
 body.lock-mode .activity-heading{font-size:13px;font-weight:550;margin:0 6px 9px}
 body.lock-mode .activity-heading svg{width:15px;height:15px}
@@ -306,9 +306,9 @@ body.lock-mode .lock-exit span:last-child{margin-top:8px;font-size:12px}
 .mini-group-head{display:flex;align-items:center;gap:5px;height:22px;font-size:10.5px}
 .mini-group-head svg{width:11px;height:11px;stroke-width:1.9;flex:none}
 .mini-group-head b{flex:1;min-width:0;font-weight:650;letter-spacing:.02em}
-.mini-group-head span{font:550 9px Geist,var(--font-system);padding:0 6px;border-radius:9px;border:1px solid color-mix(in srgb,var(--card-ink) 45%,transparent)}
+.mini-group-head span{font:550 9px Geist,var(--font-system);padding:0 6px;border-radius:9px;border:1px solid rgba(128,128,128,0.45)/*fb*/;border:1px solid color-mix(in srgb,var(--card-ink) 45%,transparent)}
 .mini-group .mini-row{height:22px!important;font-size:calc(11px * var(--ts))!important;gap:7px}
-.mini-group .mini-row .check-circle{width:12px;height:12px;border-color:color-mix(in srgb,var(--card-ink) 85%,transparent)}
+.mini-group .mini-row .check-circle{width:12px;height:12px;border-color:var(--card-ink)/*fb*/;border-color:color-mix(in srgb,var(--card-ink) 85%,transparent)}
 .mini-group .mini-row.is-done{opacity:1}
 .mini-group .mini-row.is-done .check-circle{background:#34c759;border-color:#34c759;color:#fff}
 .mini-group .mini-row.is-done .mini-row-label{opacity:.6}
@@ -326,7 +326,7 @@ body.lock-mode .lock-exit span:last-child{margin-top:8px;font-size:12px}
 .settings-home-hero .hero-card.grouped .mini-group-head{height:24px;font-size:11.5px}
 .settings-home-hero .hero-card.grouped .mini-group .mini-row{height:24px!important;font-size:12px!important}
 .hero-foot{font-size:10.5px;margin:0 3px;opacity:.95;text-shadow:0 1px 2px #0006,0 0 14px #0005}
-.settings-home-hero:has(.hero-card.grouped){height:258px}
+.settings-home-hero:has(.hero-card.grouped){height:258px}/*fb-has*/@supports not selector(:has(a)){.settings-home-hero.has-1{height:258px}}/*fb-end*/
 .settings-home-hero .hero-card.grouped{top:58px;max-height:calc(100% - 64px)}
 
 /* ================= 1.15 motion layer (with app/motion.js) ================= */
@@ -372,7 +372,7 @@ html[data-style=night] .settings-home{--tile-bg:#141416;--tile-line:#222225;--ti
 .hero-clock small{font-size:11px;font-weight:550;letter-spacing:.03em;opacity:.92}
 .hero-clock b{font:600 46px/1.05 Geist,var(--font-system);letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
 .settings-home .settings-home-hero .hero-card{bottom:46px}
-.settings-home .settings-home-hero .hero-card.grouped,.settings-home-hero:has(.hero-card.grouped) .hero-card.grouped{top:96px;bottom:auto;max-height:calc(100% - 140px);-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
+.settings-home .settings-home-hero .hero-card.grouped,.settings-home-hero:has(.hero-card.grouped) .hero-card.grouped{top:96px;bottom:auto;max-height:calc(100% - 140px);-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}/*fb-has*/@supports not selector(:has(a)){.settings-home .settings-home-hero .hero-card.grouped,.settings-home-hero.has-1 .hero-card.grouped{top:96px;bottom:auto;max-height:calc(100% - 140px);-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}}/*fb-end*/
 .settings-home .settings-home-hero:has(.hero-card.grouped){height:312px}
 .settings-home .settings-home-hero .hero-tag{top:auto;left:14px;bottom:13px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:6px 11px 6px 9px;font-size:12px;background:#ffffff2e;border:1px solid #ffffff3a}
 .settings-home-hero .hero-tag svg{width:13px;height:13px}
@@ -402,16 +402,17 @@ html[data-style] .settings-home .settings-list{border-radius:var(--tile-r)!impor
 .settings-home .settings-list .row-label{flex:1;font-weight:500}
 .settings-home .settings-list .row-value{color:var(--tile-sub);font-size:14px}
 .settings-home .settings-list .row-chev{width:16px;height:16px;color:var(--tile-sub);opacity:.6}
-html[data-motion=on] .settings-home .settings-list>button.is-pressed{scale:1;background:color-mix(in srgb,var(--tile-ink) 5%,transparent)}
+html[data-motion=on] .settings-home .settings-list>button.is-pressed{scale:1;background:rgba(128,128,128,0.05)/*fb*/;background:color-mix(in srgb,var(--tile-ink) 5%,transparent)}
 @media(max-width:760px){body[data-view=settings] .app-shell{padding-bottom:0!important}body[data-view=settings] .settings-scroll{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}}
 /* Grouped live preview: start under the 实时预览 tag; the list fades out if it is longer than the space, the remaining line stays */
-.settings-preview:has(.mini-card.grouped) .mini-card.grouped{max-height:calc(100% - 50px)}
+.settings-preview:has(.mini-card.grouped) .mini-card.grouped{max-height:calc(100% - 50px)}/*fb-has*/@supports not selector(:has(a)){the list fades out if it is longer than the space, the remaining line stays */
+.settings-preview.has-2 .mini-card.grouped{max-height:calc(100% - 50px)}}/*fb-end*/
 .mini-card.grouped .mini-list{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),#0000);mask-image:linear-gradient(#000 calc(100% - 18px),#0000)}
 
 /* ================= 1.16 ================= */
 /* 数据: backup state on top, the buttons as rows, quiet links under the box */
 .backup-head{display:flex;gap:12px;align-items:flex-start;padding:2px 0 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.backup-head>svg{flex:none;width:34px;height:34px;padding:8px;border-radius:11px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.backup-head>svg{flex:none;width:34px;height:34px;padding:8px;border-radius:11px;background:rgba(128,128,128,0.08)/*fb*/;background:color-mix(in srgb,currentColor 8%,transparent)}
 .backup-head b{display:block;font-size:15px;font-weight:620}
 #backup-state.is-old{color:#c86a12}
 @media(prefers-color-scheme:dark){#backup-state.is-old{color:#ffb35c}}
@@ -423,17 +424,17 @@ html[data-style=night] #backup-state.is-old{color:#ffb35c}
 .settings-page .data-links{display:flex;justify-content:center;gap:22px;border:0!important;margin:16px 0 0!important;padding:0!important}
 .settings-page .data-links a{font-size:12.5px;color:var(--muted);text-decoration:none}
 /* Add sheet: default choices light, changed choices dark; rows that scroll fade at the right edge */
-#add-form .chip.active.is-default{background:color-mix(in srgb,var(--ink,#1d1d1f) 8%,transparent)!important;color:var(--ink,#1d1d1f)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#1d1d1f) 16%,transparent)!important;font-weight:600}
+#add-form .chip.active.is-default{background:rgba(128,128,128,0.08)!important/*fb*/;background:color-mix(in srgb,var(--ink,#1d1d1f) 8%,transparent)!important;color:var(--ink,#1d1d1f)!important;box-shadow:inset 0 0 0 1px rgba(128,128,128,0.16)!important/*fb*/;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#1d1d1f) 16%,transparent)!important;font-weight:600}
 html[data-style=night] #add-form .chip.active.is-default{background:#ffffff14!important;color:#f5f5f7!important;box-shadow:inset 0 0 0 1px #ffffff24!important}
 @media(prefers-color-scheme:dark){#add-form .chip.active.is-default{background:#ffffff14!important;color:#f5f5f7!important;box-shadow:inset 0 0 0 1px #ffffff24!important}}
 #add-form .add-row .chip-row{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0000);padding-right:28px}
 /* Idle timer = a quiet outline; filled only while it runs or is paused */
-.task-row .timer-pill:not(.is-on):not(.is-paused){height:30px;padding:0 10px 0 8px;background:transparent!important;color:var(--ink,#1d1d1f)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#1d1d1f) 20%,transparent);font-weight:550}
+.task-row .timer-pill:not(.is-on):not(.is-paused){height:30px;padding:0 10px 0 8px;background:transparent!important;color:var(--ink,#1d1d1f)!important;box-shadow:inset 0 0 0 1px rgba(128,128,128,0.2)/*fb*/;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#1d1d1f) 20%,transparent);font-weight:550}
 .task-row .timer-pill:not(.is-on):not(.is-paused) svg{width:11px;height:11px;opacity:.8}
 html[data-style=night] .task-row .timer-pill:not(.is-on):not(.is-paused){color:#e5e5ea!important;box-shadow:inset 0 0 0 1px #ffffff2a}
 @media(prefers-color-scheme:dark){.task-row .timer-pill:not(.is-on):not(.is-paused){color:#e5e5ea!important;box-shadow:inset 0 0 0 1px #ffffff2a}}
 /* 外观 tabs */
-.look-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;margin:6px 0 16px;border-radius:13px;background:color-mix(in srgb,var(--ink,#1d1d1f) 7%,transparent)}
+.look-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;margin:6px 0 16px;border-radius:13px;background:rgba(128,128,128,0.07)/*fb*/;background:color-mix(in srgb,var(--ink,#1d1d1f) 7%,transparent)}
 .look-tabs button{position:relative;z-index:1;height:34px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted);transition:color .25s}
 .look-tabs button[aria-selected=true]{color:var(--ink)}
 .look-tabs-pill{position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:10px;background:var(--surface-strong,#fff);box-shadow:0 1px 3px #0000001f,0 0 0 .5px #0000000d;transition:translate .42s cubic-bezier(.34,1.3,.64,1)}
@@ -467,18 +468,18 @@ html[data-motion=on] .settings-page[data-tab] .look-section{animation:tab-in .34
 .group-row:not(.is-open) .group-editor{height:0;overflow:hidden;visibility:hidden}
 .group-field{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;padding:8px 0}
 .group-field>span{font-size:13px;color:var(--muted)}
-.group-field .group-name{height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:15px;color:var(--ink);width:100%}
+.group-field .group-name{height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:rgba(128,128,128,0.04)/*fb*/;background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:15px;color:var(--ink);width:100%}
 .group-field .group-name:focus{outline:2px solid var(--ink);outline-offset:-1px}
 .group-field .group-colors{display:flex;flex-wrap:wrap;gap:10px}
 .group-field .group-color{width:26px;height:26px;border-radius:50%;background:var(--c);border:0}
 .group-field .group-color.active{outline:2px solid var(--c);outline-offset:3px}
 .group-field .group-icons{padding:0;grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
 .group-field .group-icon-choice{height:38px}
-.group-field .group-icon-choice.active{background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}
+.group-field .group-icon-choice.active{background:rgba(128,128,128,0.16)/*fb*/;background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g)}
 .group-delete{display:inline-flex;align-items:center;gap:6px;margin-top:6px;height:36px;padding:0 4px;font-size:13.5px;color:#d0453a}
 .group-delete svg{width:15px;height:15px}
 #add-group{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 2px;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink);font-size:15.5px;font-weight:560;justify-content:flex-start}
-#add-group svg{width:34px;height:34px;padding:8px;border-radius:11px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#add-group svg{width:34px;height:34px;padding:8px;border-radius:11px;background:rgba(128,128,128,0.07)/*fb*/;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 /* Secondary text a step darker so it reads on bright wallpapers */
 html[data-style=glass]{--muted:#5f6066}
 @media(prefers-color-scheme:dark){html[data-style=glass]{--muted:#a1a1a8}}
@@ -493,12 +494,14 @@ html[data-motion=on] .completed-section summary svg,html[data-motion=on] .more-a
 /* 1.16.1 running timer on the lock card: solid pill in the check colour, text in its opposite (was card-bg = almost clear) */
 .lock-timer.is-on{background:var(--card-check);color:var(--card-on-check,#1d1d1f)!important;font-weight:650;box-shadow:0 1px 6px #0000001f}
 .lock-timer.is-on svg{color:var(--card-on-check,#1d1d1f)}
-.lock-timer.is-on:before{background:color-mix(in srgb,var(--card-on-check,#1d1d1f) 12%,transparent)}
+.lock-timer.is-on:before{background:rgba(128,128,128,0.12)/*fb*/;background:color-mix(in srgb,var(--card-on-check,#1d1d1f) 12%,transparent)}
 .lock-timer.is-paused{opacity:.9}
 
 /* ================= 1.18 settings home: a short preview strip, a slim Pro row, then one grouped list =================
    (the user found the tall preview and the 2×2 tiles crowded) */
-.settings-home .settings-home-hero,.settings-home .settings-home-hero:has(.hero-card.grouped){height:124px;border-radius:20px;margin:2px 0 10px}
+.settings-home .settings-home-hero,.settings-home .settings-home-hero:has(.hero-card.grouped){height:124px;border-radius:20px;margin:2px 0 10px}/*fb-has*/@supports not selector(:has(a)){/* ================= 1.18 settings home: a short preview strip, a slim Pro row, then one grouped list =================
+   (the user found the tall preview and the 2×2 tiles crowded) */
+.settings-home .settings-home-hero,.settings-home .settings-home-hero.has-1{height:124px;border-radius:20px;margin:2px 0 10px}}/*fb-end*/
 .settings-home .settings-home-hero:after{inset:0;height:auto;background:linear-gradient(90deg,#00000085,#00000026 58%,#0000000d)}
 .settings-home .settings-home-hero .hero-clock{left:18px;right:auto;top:auto;bottom:16px;align-items:flex-start;z-index:1}
 .settings-home .hero-clock b{font-size:40px;letter-spacing:-1.2px}
@@ -524,7 +527,7 @@ html[data-style=glass] .settings-home .settings-tiles{-webkit-backdrop-filter:bl
 .settings-home .settings-tiles .row-label{flex:1;min-width:0;font-size:16px;font-weight:500;letter-spacing:0}
 .settings-home .settings-tiles .row-value{flex:none;max-width:46%;font-size:14px}
 .settings-home .settings-tiles .row-chev{width:16px;height:16px;flex:none;color:var(--tile-sub);opacity:.6}
-html[data-motion=on] .settings-home .settings-tiles>button.is-pressed{scale:1;background:color-mix(in srgb,var(--tile-ink) 5%,transparent)!important}
+html[data-motion=on] .settings-home .settings-tiles>button.is-pressed{scale:1;background:rgba(128,128,128,0.05)!important/*fb*/;background:color-mix(in srgb,var(--tile-ink) 5%,transparent)!important}
 /* Pro wallpapers keep their picture at the bottom: show that part in the short strip */
 html[data-pro-wall] .settings-home .settings-home-hero img{object-position:center 88%}
 /* light Pro wallpapers use dark clock ink: give it a light veil instead of the dark one */
@@ -571,7 +574,7 @@ body.lock-mode .lock-add:not([hidden]){display:grid;gap:10px;margin:10px 4px 0;p
 .filter-tabs button.is-dragging{position:relative;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.18)!important;transition:none!important}
 /* 1.30: lock-screen add opens at the top, clear of the keyboard, with the add options */
 body.lock-mode.lock-adding .lock-clock,body.lock-mode.lock-adding #activity,body.lock-mode.lock-adding .completion-note,body.lock-mode.lock-adding #lock-exit{visibility:hidden}
-body.lock-mode.lock-adding .lock-add:not([hidden]){position:fixed;z-index:30;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 44px);margin:0;max-height:calc(100svh - 80px);overflow:auto;background:rgba(24,24,28,.72)}
+body.lock-mode.lock-adding .lock-add:not([hidden]){position:fixed;z-index:30;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 44px);margin:0;max-height:calc(100vh - 80px)/*fb*/;max-height:calc(100svh - 80px);overflow:auto;background:rgba(24,24,28,.72)}
 body.lock-mode .lock-add{gap:12px!important}
 .lock-add-opt{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:8px}
 .lock-add-opt[hidden]{display:none}
@@ -587,13 +590,13 @@ body.lock-mode .lock-add{gap:12px!important}
 body.lock-mode .lock-add-open:not([hidden]){gap:7px;padding:11px 22px;border-radius:999px;font-size:15px;font-weight:650;letter-spacing:.04em;text-shadow:none;background:var(--card-bg);color:var(--card-ink);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 10px 30px -14px rgba(0,0,0,.35)}
 body.lock-mode .lock-add-open svg{width:16px;height:16px;opacity:.75}
 body.lock-mode .lock-add:not([hidden]){background:var(--card-bg);color:var(--card-ink);border-radius:26px;padding:14px;gap:12px!important}
-body.lock-mode.lock-adding .lock-add:not([hidden]){max-height:calc(100svh - 70px);box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
+body.lock-mode.lock-adding .lock-add:not([hidden]){max-height:calc(100vh - 70px)/*fb*/;max-height:calc(100svh - 70px);box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
 .lock-add-opts{display:grid;gap:10px}
 .lock-add .lock-add-opt{grid-template-columns:40px 1fr;align-items:start}
 .lock-add .lock-add-opt>span{color:currentColor;opacity:.55;font-size:12.5px;line-height:32px;letter-spacing:.04em}
 .lock-add .lock-add-pills{gap:6px}
-.lock-chip{position:relative;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;color:inherit;font-size:13.5px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid transparent;white-space:nowrap}
-.lock-chip.on{background:color-mix(in srgb,currentColor 16%,transparent);border-color:color-mix(in srgb,currentColor 38%,transparent);font-weight:650}
+.lock-chip{position:relative;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;color:inherit;font-size:13.5px;background:rgba(128,128,128,0.07)/*fb*/;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid transparent;white-space:nowrap}
+.lock-chip.on{background:rgba(128,128,128,0.16)/*fb*/;background:color-mix(in srgb,currentColor 16%,transparent);border-color:rgba(128,128,128,0.38)/*fb*/;border-color:color-mix(in srgb,currentColor 38%,transparent);font-weight:650}
 .lock-chip svg{width:14px;height:14px;color:var(--g)}
 .lock-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--g)}
 .lock-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color-scheme:light dark}
@@ -602,9 +605,9 @@ body.lock-mode.lock-adding .lock-add:not([hidden]){max-height:calc(100svh - 70px
 .lock-num input::placeholder{color:inherit;opacity:.8}
 .lock-num input::-webkit-inner-spin-button,.lock-num input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lock-num span{opacity:.6;font-size:12.5px}
-.lock-add .lock-add-row input{height:46px;border-radius:15px;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:16px}
+.lock-add .lock-add-row input{height:46px;border-radius:15px;color:inherit;background:rgba(128,128,128,0.08)/*fb*/;background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid rgba(128,128,128,0.14)/*fb*/;border:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:16px}
 .lock-add .lock-add-row input::placeholder{color:inherit;opacity:.45}
-.lock-add .lock-add-row input:focus{outline:0;border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.lock-add .lock-add-row input:focus{outline:0;border-color:rgba(128,128,128,0.4)/*fb*/;border-color:color-mix(in srgb,currentColor 40%,transparent)}
 .lock-add .lock-add-row button{height:46px;padding:0 20px;border-radius:15px;font-weight:700;letter-spacing:.06em;background:var(--lk-ink,var(--card-ink,#1c1c1e));color:var(--lk-on,#fff)}
 .lock-add .lock-add-cancel{color:inherit;opacity:.6;font-size:13.5px}
 .lock-add .lock-add-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
@@ -616,8 +619,8 @@ body.lock-mode.lock-adding .lock-add:not([hidden]){max-height:calc(100svh - 70px
 body.lock-mode .lock-add-open{color:var(--lk-ink,var(--card-ink))!important;-webkit-text-fill-color:var(--lk-ink,var(--card-ink))!important;text-shadow:none!important}
 .lock-add .lock-chip:not(.on){opacity:.82}
 .lock-add .lock-add-opt>span{opacity:.62}
-.lock-add .lock-chip.on{background:color-mix(in srgb,var(--lk-ink,currentColor) 14%,transparent);border-color:color-mix(in srgb,var(--lk-ink,currentColor) 55%,transparent)}
-.lock-add .lock-chip:not(.on){background:color-mix(in srgb,var(--lk-ink,currentColor) 6%,transparent)}
+.lock-add .lock-chip.on{background:rgba(128,128,128,0.14)/*fb*/;background:color-mix(in srgb,var(--lk-ink,currentColor) 14%,transparent);border-color:var(--lk-ink,currentColor)/*fb*/;border-color:color-mix(in srgb,var(--lk-ink,currentColor) 55%,transparent)}
+.lock-add .lock-chip:not(.on){background:rgba(128,128,128,0.06)/*fb*/;background:color-mix(in srgb,var(--lk-ink,currentColor) 6%,transparent)}
 /* 1.35: small ＋ at the end of 「今天的待办」 */
 body.lock-mode .activity-heading{align-items:center}
 body.lock-mode .activity-heading #activity-count{margin-left:auto}
@@ -647,7 +650,7 @@ body.lock-mode .activity.fit .lock-sub{min-height:max(22px,calc(36px * var(--fit
    所以浅卡配白字这种组合下也看得清 */
 body.lock-mode .lock-group .lock-timer.is-on,html body.lock-mode .lock-timer.is-on{color:var(--tm-on,#fff)!important;-webkit-text-fill-color:var(--tm-on,#fff)!important;background:var(--tm-ink,#1d1d1f)!important;border:0!important;box-shadow:0 1px 4px #0000002a!important;text-shadow:none!important;font-weight:700}
 body.lock-mode .lock-timer.is-on svg{color:var(--tm-on,#fff)!important;stroke:var(--tm-on,#fff)!important;fill:var(--tm-on,#fff)!important;opacity:1!important}
-body.lock-mode .lock-timer.is-on:before{background:color-mix(in srgb,var(--tm-on,#fff) 20%,transparent)!important}
+body.lock-mode .lock-timer.is-on:before{background:rgba(128,128,128,0.2)!important/*fb*/;background:color-mix(in srgb,var(--tm-on,#fff) 20%,transparent)!important}
 
 /* 1.42 锁屏底部：「全部完成 · 全部清单」只是一行进度，不再点一下就进手机 */
 body.lock-mode #see-all.lock-static{pointer-events:none;cursor:default}

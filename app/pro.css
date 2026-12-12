@@ -152,7 +152,7 @@ body:has(.pro-tryon:not([hidden])) .nav-add{bottom:calc(84px + env(safe-area-ins
 .pro-jar-sheet[data-light="1"] .primary-button{background:var(--js-ink)!important;color:var(--js-bg)!important}
 .pro-jar-top{position:relative;padding-top:calc(18px + env(safe-area-inset-top));text-align:center}
 .pro-jar-top h1{font-size:17px;font-weight:650;margin:10px 0 0}
-.pro-jar-sheet .pro-close{background:color-mix(in srgb,var(--js-ink) 10%,transparent);color:var(--js-ink)}
+.pro-jar-sheet .pro-close{background:rgba(128,128,128,0.1)/*fb*/;background:color-mix(in srgb,var(--js-ink) 10%,transparent);color:var(--js-ink)}
 .pro-jar-big{text-align:center;padding-top:10px}
 .pro-jar-big canvas{width:220px;height:280px;display:block;margin:0 auto;touch-action:none;cursor:grab}
 .pro-jar-big small{display:block;margin-top:4px;font-size:12px;color:var(--js-muted)}
@@ -181,7 +181,7 @@ body:has(.pro-tryon:not([hidden])) .nav-add{bottom:calc(84px + env(safe-area-ins
 .lock-countdowns .pro-cd b,.lock-countdowns .pro-cd span,.lock-countdowns .pro-cd small{color:#fff}
 
 /* ---------- 清空时刻 ---------- */
-.pro-celebrate{--cel-bg:#070b1f;--cel-ink:#eef6ff;--cel-muted:#8ea3c0;position:fixed;inset:0;z-index:96;display:grid;place-content:center;justify-items:center;text-align:center;background:color-mix(in srgb,var(--cel-bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--cel-ink)}
+.pro-celebrate{--cel-bg:#070b1f;--cel-ink:#eef6ff;--cel-muted:#8ea3c0;position:fixed;inset:0;z-index:96;display:grid;place-content:center;justify-items:center;text-align:center;background:var(--cel-bg)/*fb*/;background:color-mix(in srgb,var(--cel-bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--cel-ink)}
 .pro-celebrate:not([hidden]){animation:pro-fade .35s ease both}
 @keyframes pro-fade{from{opacity:0}to{opacity:1}}
 .pro-celebrate canvas{width:min(100vw,520px);height:360px}
@@ -727,7 +727,7 @@ html[data-motion=off] .ph-bloom{animation:none!important}
 .pro-pay{position:fixed;inset:0;z-index:95;display:grid;align-items:end;justify-items:center;padding:0 8px calc(8px + env(safe-area-inset-bottom));background:#00000038;animation:pro-pay-in .2s ease-out}
 .pro-pay[hidden]{display:none}
 @keyframes pro-pay-in{from{opacity:0}}
-.pro-pay-card{position:relative;width:min(100%,460px);max-height:min(70svh,560px);overflow-y:auto;overscroll-behavior:contain;padding:10px 18px 16px;border-radius:24px;transition:transform .25s cubic-bezier(.2,.9,.2,1);background:#fbfbfc;color:#111114;font-family:Geist,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 24px 60px -18px #0008,0 0 0 .5px #0000001a;outline:0;animation:pro-pay-up .32s cubic-bezier(.2,.9,.2,1)}
+.pro-pay-card{position:relative;width:min(100%,460px);max-height:min(70vh,560px)/*fb*/;max-height:min(70svh,560px);overflow-y:auto;overscroll-behavior:contain;padding:10px 18px 16px;border-radius:24px;transition:transform .25s cubic-bezier(.2,.9,.2,1);background:#fbfbfc;color:#111114;font-family:Geist,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 24px 60px -18px #0008,0 0 0 .5px #0000001a;outline:0;animation:pro-pay-up .32s cubic-bezier(.2,.9,.2,1)}
 @keyframes pro-pay-up{from{transform:translateY(40px);opacity:.4}}
 .pro-pay-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;touch-action:none}
 .pro-pay-head h2{margin:0;font-size:16px;font-weight:650}
@@ -959,7 +959,8 @@ html[data-motion=on] .pro-celebrate:not([hidden]) .pro-cel-text button{animation
 @keyframes pro-cel-in{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.pro-land{display:none}}
 /* the undo toast should not float over the end-of-day picture */
-body:has(#pro-celebrate:not([hidden])) .toast{opacity:0;pointer-events:none}
+body:has(#pro-celebrate:not([hidden])) .toast{opacity:0;pointer-events:none}/*fb-has*/@supports not selector(:has(a)){/* the undo toast should not float over the end-of-day picture */
+body.has-3 .toast{opacity:0;pointer-events:none}}/*fb-end*/
 /* 1.18 finishing moment in each theme's own ink (check fill, tick, ring and sparks) */
 html[data-pro-skin=dawn]{--fx-fill:linear-gradient(140deg,#a99fff,#86dcc6 60%,#ffb99b);--fx-tick:#fff;--fx-ring:#86dcc6}
 html[data-pro-skin=day]{--fx-fill:#b43a2c;--fx-tick:#f5f2ec;--fx-ring:#b43a2c}
@@ -1032,7 +1033,7 @@ html.showcase :is(#toast,.toast,#install-banner,.install-banner,#gesture-tips,.u
 .pro-tcard-shots figcaption{font-size:13px!important}
 
 /* ================= Checkout 1.21: 扫码付款 · 爱发电 · 兑换码 ================= */
-.pro-pay-card{max-height:min(86svh,680px)}
+.pro-pay-card{max-height:min(86vh,680px)/*fb*/;max-height:min(86svh,680px)}
 a.pro-pay-main{text-decoration:none}
 .pro-pay-or{display:flex;align-items:center;gap:12px;margin:18px 2px 0;font-size:12.5px;color:#8a8a90}
 .pro-pay-or::before,.pro-pay-or::after{content:"";flex:1;height:1px;background:#0000001a}
@@ -1072,7 +1073,7 @@ a.pro-pay-main{text-decoration:none}
   .pro-sheet>*{max-width:780px;padding-left:32px;padding-right:32px}
   .pro-themes{margin:0 -32px;padding:2px 32px 6px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
   .pro-pay{align-items:center;padding:24px;background:#000000a6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  .pro-pay-card{width:min(100%,480px);max-height:min(80svh,640px)}
+  .pro-pay-card{width:min(100%,480px);max-height:min(80vh,640px)/*fb*/;max-height:min(80svh,640px)}
 }
 /* 1.23: time left on timed Pro (code with days) or the trial, above the price */
 .pro-left{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 14px;font-size:15px;color:var(--pro-mint,#7fe0c0)}

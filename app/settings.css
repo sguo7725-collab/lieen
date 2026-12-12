@@ -55,8 +55,8 @@ body:not([data-settings-page=index]) #settings-panel .settings-top h1,#review-pa
   position:relative;display:block;box-sizing:border-box;width:100%;margin:0 0 7px!important;border-radius:12px!important;
   box-shadow:inset 0 0 0 1px var(--s-hair)!important;transition:box-shadow .18s ease!important;transform:none!important}
 #settings-panel :is(.style-chip.active .style-demo,.pro-theme-chip.active :is(.pro-mock,.pro-thumb),.font-chip.active .font-sample,.theme-chip.active>span,.segmented>button.active .density-demo,.material-tiles>button.active .mat-demo){
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--s-sel) 85%,transparent)!important}
-#settings-panel :is(.font-chip.active .font-sample,.segmented>button.active .density-demo){background:color-mix(in srgb,var(--s-ink) 12%,transparent)!important}
+  box-shadow:inset 0 0 0 1.5px var(--s-sel)!important/*fb*/;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--s-sel) 85%,transparent)!important}
+#settings-panel :is(.font-chip.active .font-sample,.segmented>button.active .density-demo){background:rgba(128,128,128,0.12)!important/*fb*/;background:color-mix(in srgb,var(--s-ink) 12%,transparent)!important}
 /* labels */
 #settings-panel :is(.style-chip strong,.pro-theme-chip strong,.mat-name){display:block;margin:0!important;padding:0!important;font-size:13px!important;font-weight:500!important;color:var(--s-ink)!important;line-height:1.3}
 #settings-panel :is(.style-chip small,.pro-theme-chip small,.material-tiles small){display:block;margin:1px 0 0!important;padding:0!important;font-size:13px!important;color:var(--s-muted)!important;line-height:1.35}
@@ -68,7 +68,7 @@ body:not([data-settings-page=index]) #settings-panel .settings-top h1,#review-pa
 #settings-panel :is(.style-chip,.pro-theme-chip,.font-chip,.theme-chip,.wallpaper-choice,.segmented>button,.material-tiles>button)::before{
   content:"";position:absolute;z-index:3;top:7px;right:7px;width:18px;height:18px;border-radius:50%;pointer-events:none;
   background:var(--s-sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat;
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--page,#fff) 80%,transparent);opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .22s cubic-bezier(.32,.72,0,1)}
+  box-shadow:0 0 0 2px var(--page,#fff)/*fb*/;box-shadow:0 0 0 2px color-mix(in srgb,var(--page,#fff) 80%,transparent);opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .22s cubic-bezier(.32,.72,0,1)}
 #settings-panel :is(.style-chip,.pro-theme-chip,.font-chip,.theme-chip,.wallpaper-choice,.segmented>button,.material-tiles>button).active::before{opacity:1;transform:none}
 /* font tiles: the check sits on the tile's corner, outside the sample text (it covered 「Aa 碎碎」) */
 #settings-panel .font-chip{position:relative}
@@ -108,7 +108,7 @@ html:is([data-style=night],[data-pro-skin=night]) #settings-panel :is(.style-chi
 /* swatches: the ring sits inside the dot, the label never moves */
 #settings-panel .swatches .swatch{transform:none!important;scale:1!important;animation:none!important}
 #settings-panel .swatches .swatch span{font-size:13px!important;color:var(--s-muted)!important;font-weight:500!important}
-#settings-panel .swatches .swatch:has(input:checked) span{color:var(--s-ink)!important;font-weight:600!important}
+#settings-panel .swatches .swatch:has(input:checked) span{color:var(--s-ink)!important;font-weight:600!important}/*fb-has*/@supports not selector(:has(a)){#settings-panel .swatches .swatch.has-4 span{color:var(--s-ink)!important;font-weight:600!important}}/*fb-end*/
 
 /* ---------- 动效: three clear rows ---------- */
 #settings-panel .motion-settings .ag-switch{display:flex!important;align-items:center;justify-content:space-between;gap:14px;padding:14px 0!important;margin:0!important;border-bottom:1px solid var(--s-hair)}
@@ -151,7 +151,7 @@ html:not([data-pro-skin]) #settings-panel #tile-lock.is-on .row-ico{color:var(--
 #settings-panel .fx-hint{font-size:13px;color:var(--s-muted)}
 #settings-panel .fx-stage{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px;padding:14px 14px 14px 16px;border-radius:14px;background:var(--s-tint);box-shadow:inset 0 0 0 1px var(--s-hair)}
 #settings-panel .fx-sample{display:flex;align-items:center;gap:12px;min-width:0;font-size:16px;font-weight:500;color:var(--s-ink)}
-#settings-panel .fx-sample-check{position:relative;flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--s-ink) 45%,transparent);transition:background .2s ease,box-shadow .2s ease}
+#settings-panel .fx-sample-check{position:relative;flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px rgba(128,128,128,0.45)/*fb*/;box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--s-ink) 45%,transparent);transition:background .2s ease,box-shadow .2s ease}
 #settings-panel .fx-sample-check::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.6 3.6 7.4-8'/%3E%3C/svg%3E") center/14px no-repeat;opacity:0;transform:scale(.5);transition:opacity .15s,transform .3s cubic-bezier(.3,1.6,.5,1)}
 #settings-panel .fx-sample.is-done .fx-sample-check{background:var(--s-ink);box-shadow:none;animation:fx-check-pop .42s cubic-bezier(.3,1.6,.5,1)}
 html:is([data-style=night],[data-pro-skin=night]) #settings-panel .fx-sample-check::after{filter:invert(1)}
@@ -159,7 +159,7 @@ html:is([data-style=night],[data-pro-skin=night]) #settings-panel .fx-sample-che
 #settings-panel .fx-sample.is-back .fx-sample-text{animation:fx-back .35s ease both}
 @keyframes fx-check-pop{0%{transform:scale(.7)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
 @keyframes fx-back{from{opacity:0;transform:translateY(4px)}}
-#settings-panel .fx-replay{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 12px;border-radius:999px;background:color-mix(in srgb,var(--s-ink) 8%,transparent);color:var(--s-ink);font-size:13px;font-weight:600;border:0}
+#settings-panel .fx-replay{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 12px;border-radius:999px;background:rgba(128,128,128,0.08)/*fb*/;background:color-mix(in srgb,var(--s-ink) 8%,transparent);color:var(--s-ink);font-size:13px;font-weight:600;border:0}
 #settings-panel .fx-replay svg{width:14px;height:14px}
 
 /* ---------- settings home: every row says what is inside ---------- */
@@ -177,12 +177,12 @@ svg.ph{stroke:none!important;stroke-width:0!important}
 @media(min-width:761px){.add-form .add-pills{flex-wrap:wrap;overflow:visible}} /* iPad portrait: the list column is narrower than the phone sheet */
 #task-input{text-overflow:ellipsis}
 /* 「+ 新建分组」 after the groups; tapping it turns into a small name field in place */
-#add-group-chips .chip-new-group{border:1px dashed color-mix(in srgb,currentColor 35%,transparent)!important;background:transparent!important;box-shadow:none!important;color:var(--muted);gap:4px}
+#add-group-chips .chip-new-group{border:1px dashed rgba(128,128,128,0.35)!important/*fb*/;border:1px dashed color-mix(in srgb,currentColor 35%,transparent)!important;background:transparent!important;box-shadow:none!important;color:var(--muted);gap:4px}
 #add-group-chips .chip-new-group svg{width:14px;height:14px}
 #add-group-chips .chip-new-group.is-editing{border-style:solid!important;border-color:var(--accent,currentColor)!important;color:inherit;padding-block:0}
 #add-group-chips .chip-new-group input{all:unset;width:6.5em;min-height:32px;font:inherit;color:inherit;caret-color:var(--accent,currentColor)}
 #add-group-chips .chip-new-group input::placeholder{color:var(--muted)}
-.add-pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 10px;border:0;border-radius:11px;background:color-mix(in srgb,var(--ink,#1d1d1f) 6%,transparent);color:var(--muted,#6e6e73);font:500 13.5px/1 var(--ui-face);transition:background .18s ease,color .18s ease}
+.add-pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 10px;border:0;border-radius:11px;background:rgba(128,128,128,0.06)/*fb*/;background:color-mix(in srgb,var(--ink,#1d1d1f) 6%,transparent);color:var(--muted,#6e6e73);font:500 13.5px/1 var(--ui-face);transition:background .18s ease,color .18s ease}
 .add-pill svg{width:16px;height:16px}
 .add-pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .add-pill.is-set{background:var(--ink,#1d1d1f);color:#fff}
@@ -198,7 +198,7 @@ html:is([data-style=night],[data-pro-skin=night]) .add-pill.is-set{background:#f
 /* ================= 1.18 home: fewer things competing — one capsule up top, text tabs, a bar to write in ================= */
 @media(max-width:760px){
   /* search · review · settings in one glass capsule */
-  #header-actions{display:flex;align-items:center;gap:0;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--surface,#fff) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 10%,transparent),0 6px 18px -10px #0003}
+  #header-actions{display:flex;align-items:center;gap:0;padding:3px;border-radius:999px;background:var(--surface,#fff)/*fb*/;background:color-mix(in srgb,var(--surface,#fff) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 0 0 .5px rgba(128,128,128,0.1),0 6px 18px -10px #0003/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 10%,transparent),0 6px 18px -10px #0003}
   #header-actions>:is(button,a){width:38px!important;height:38px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;background:none!important;box-shadow:none!important;border:0!important;display:grid!important;place-items:center;color:var(--ink,#1d1d1f)!important}
   #header-actions>:is(button,a) span,#header-actions .review-entry{font-size:0!important}
   #header-actions svg{width:20px!important;height:20px!important}
@@ -217,7 +217,7 @@ html:is([data-style=night],[data-pro-skin=night]) .add-pill.is-set{background:#f
   html:is([data-style=night],[data-pro-skin=night]) #filter-tabs button.active{color:#f2f2f4!important}
 
   /* the round + becomes a bar along the bottom that reads as “write here” */
-  body[data-view=tasks]:not(.adding) #fab-add#fab-add{left:16px!important;right:16px!important;width:auto!important;height:54px!important;border-radius:18px!important;display:flex!important;align-items:center;justify-content:flex-end;padding:0 7px 0 18px!important;background:color-mix(in srgb,var(--surface,#fff) 82%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 12%,transparent),0 14px 30px -14px #0004!important;color:var(--ink,#1d1d1f)!important;transform:none}
+  body[data-view=tasks]:not(.adding) #fab-add#fab-add{left:16px!important;right:16px!important;width:auto!important;height:54px!important;border-radius:18px!important;display:flex!important;align-items:center;justify-content:flex-end;padding:0 7px 0 18px!important;background:var(--surface,#fff)!important/*fb*/;background:color-mix(in srgb,var(--surface,#fff) 82%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 0 0 .5px rgba(128,128,128,0.12),0 14px 30px -14px #0004!important/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 12%,transparent),0 14px 30px -14px #0004!important;color:var(--ink,#1d1d1f)!important;transform:none}
   body[data-view=tasks]:not(.adding) #fab-add#fab-add::before{content:attr(data-hint);flex:1;text-align:left;font:400 15px/1 var(--ui-face);color:var(--muted,#8b8b92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body[data-view=tasks]:not(.adding) #fab-add#fab-add svg{width:40px!important;height:40px!important;padding:11px;border-radius:13px;background:var(--accent-fill,var(--accent,#1d1d1f));color:var(--on-accent,#fff)!important;box-sizing:border-box}
   html:is([data-style=night],[data-pro-skin=night]) body[data-view=tasks]:not(.adding) #fab-add#fab-add{background:#ffffff14!important;box-shadow:0 0 0 .5px #ffffff26!important}
@@ -225,7 +225,7 @@ html:is([data-style=night],[data-pro-skin=night]) .add-pill.is-set{background:#f
 }
 
 /* ================= 1.18 corner buttons: no words — a glass circle with ‹ to go back, a filled circle with ✓ for 完成 ================= */
-#settings-panel .settings-top .settings-back:not([hidden]),#review-panel .review-back:not([hidden]){width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;background:color-mix(in srgb,var(--surface,#fff) 70%,transparent)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 14%,transparent),0 4px 14px -8px #0003!important;border:0!important;color:var(--ink,#1d1d1f)!important}
+#settings-panel .settings-top .settings-back:not([hidden]),#review-panel .review-back:not([hidden]){width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;background:var(--surface,#fff)!important/*fb*/;background:color-mix(in srgb,var(--surface,#fff) 70%,transparent)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 0 0 .5px rgba(128,128,128,0.14),0 4px 14px -8px #0003!important/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--ink,#1d1d1f) 14%,transparent),0 4px 14px -8px #0003!important;border:0!important;color:var(--ink,#1d1d1f)!important}
 #settings-panel .settings-top .settings-back span,#review-panel .review-back span{display:none!important}
 #settings-panel .settings-top .settings-back svg,#review-panel .review-back svg{width:20px!important;height:20px!important;margin:0!important}
 #settings-panel .settings-top .nav-button[data-view=tasks]{width:40px!important;height:40px!important;min-width:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;font-size:0!important;color:transparent!important;background:var(--ink,#1d1d1f)!important;box-shadow:0 6px 16px -8px #0006!important}
@@ -291,7 +291,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
   #settings-panel .settings-home .settings-tiles{margin-top:16px!important}
 
   /* the live preview on 外观 / 锁屏: a framed screen, the card inset and scaled so nothing meets an edge */
-  #settings-panel .settings-preview{height:224px!important;margin:6px 16px 0!important;padding:18px 22px!important;border-radius:26px!important;align-items:center!important;justify-content:center!important;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 14%,transparent),0 18px 36px -24px #0007!important;position:relative!important;top:auto!important}
+  #settings-panel .settings-preview{height:224px!important;margin:6px 16px 0!important;padding:18px 22px!important;border-radius:26px!important;align-items:center!important;justify-content:center!important;box-shadow:0 0 0 .5px rgba(128,128,128,0.14),0 18px 36px -24px #0007!important/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 14%,transparent),0 18px 36px -24px #0007!important;position:relative!important;top:auto!important}
   #settings-panel .settings-preview .mini-card{width:100%!important;max-width:330px;height:auto!important;max-height:196px!important;border-radius:20px!important;padding:14px 16px 12px!important;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
   #settings-panel .settings-preview .mini-card.grouped{max-height:196px!important;overflow:hidden!important}
   #settings-panel .settings-preview :is(.mini-foot,.mini-card-foot,.hero-foot){padding-left:2px!important;padding-right:2px!important}
@@ -313,7 +313,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
   #header-actions#header-actions>:is(#open-review,.nav-button[data-view=settings]){width:auto!important;height:38px!important;padding:0 14px!important;border-radius:999px!important;display:flex!important;align-items:center;gap:0;font:600 14px/1 var(--ui-face)!important;letter-spacing:.02em}
   #header-actions#header-actions>:is(#open-review,.nav-button[data-view=settings]) svg{display:none!important}
   #header-actions#header-actions>.nav-button[data-view=settings] span,#header-actions#header-actions>#open-review{font-size:14px!important}
-  #header-actions#header-actions>:is(#open-review,.nav-button[data-view=settings])+:is(#open-review,.nav-button[data-view=settings]){box-shadow:-1px 0 0 color-mix(in srgb,currentColor 14%,transparent)!important;border-radius:0 999px 999px 0!important}
+  #header-actions#header-actions>:is(#open-review,.nav-button[data-view=settings])+:is(#open-review,.nav-button[data-view=settings]){box-shadow:-1px 0 0 rgba(128,128,128,0.14)!important/*fb*/;box-shadow:-1px 0 0 color-mix(in srgb,currentColor 14%,transparent)!important;border-radius:0 999px 999px 0!important}
 
   /* the live preview: no box — the screen runs edge to edge and dissolves into the page, so nothing is cut */
   #settings-panel .settings-preview{margin:0!important;border-radius:0!important;height:206px!important;padding:8px 30px 26px!important;box-shadow:none!important;-webkit-mask-image:linear-gradient(#000 64%,transparent 100%);mask-image:linear-gradient(#000 64%,transparent 100%)}
@@ -346,10 +346,10 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
   #settings-panel .style-demo.night i{background:#ffffff1f!important}
 
   /* 锁屏显示条数: a small card with three or four clear rows */
-  #settings-panel .segmented .density-demo{display:flex!important;flex-direction:column;justify-content:center;gap:7px;height:76px!important;padding:12px 16px!important;background:color-mix(in srgb,var(--s-ink) 7%,transparent)!important}
+  #settings-panel .segmented .density-demo{display:flex!important;flex-direction:column;justify-content:center;gap:7px;height:76px!important;padding:12px 16px!important;background:rgba(128,128,128,0.07)!important/*fb*/;background:color-mix(in srgb,var(--s-ink) 7%,transparent)!important}
   #settings-panel .segmented .density-demo.compact{gap:5px}
-  #settings-panel .segmented .density-demo i{position:relative;display:block!important;height:7px!important;width:auto!important;margin:0 0 0 16px!important;border-radius:4px!important;background:color-mix(in srgb,var(--s-ink) 26%,transparent)!important;border:0!important}
-  #settings-panel .segmented .density-demo i::before{content:"";position:absolute;left:-16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--s-ink) 40%,transparent)}
+  #settings-panel .segmented .density-demo i{position:relative;display:block!important;height:7px!important;width:auto!important;margin:0 0 0 16px!important;border-radius:4px!important;background:rgba(128,128,128,0.26)!important/*fb*/;background:color-mix(in srgb,var(--s-ink) 26%,transparent)!important;border:0!important}
+  #settings-panel .segmented .density-demo i::before{content:"";position:absolute;left:-16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-shadow:inset 0 0 0 1.4px rgba(128,128,128,0.4)/*fb*/;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--s-ink) 40%,transparent)}
   #settings-panel .segmented .density-demo i:nth-child(2){width:72%!important}
   #settings-panel .segmented .density-demo i:nth-child(3){width:84%!important}
   #settings-panel .segmented .density-demo.compact i{height:6px!important}
@@ -377,7 +377,8 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
   #settings-panel .accent-settings .swatches{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));justify-items:center;gap:0 6px!important;padding:4px 0 24px!important}
 }
 /* dark looks: dark colour choices keep a quiet edge so they don't sink into the card */
-:is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(:has(input:checked))):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}
+:is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(:has(input:checked))):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}/*fb-has*/@supports not selector(:has(a)){/* dark looks: dark colour choices keep a quiet edge so they don't sink into the card */
+:is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(.has-4)):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}}/*fb-end*/
 
 /* ===================================================================================================
    1.19 — 外观 = pick a theme, then fine-tune. Type scale: 13 / 15 / 17 / 30.
@@ -385,7 +386,8 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
 #settings-panel{--t-cap:13px;--t-sec:15px;--t-body:17px;--t-big:30px}
 @media(max-width:760px){
   /* the preview is the lock card, so it shows where the lock card is set: not above the theme gallery */
-  .settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}
+  .settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}/*fb-has*/@supports not selector(:has(a)){/* the preview is the lock card, so it shows where the lock card is set: not above the theme gallery */
+  .settings-panel.has-5 .settings-preview{display:none!important}}/*fb-end*/
   .settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-scroll{-webkit-mask-image:none!important;mask-image:none!important}
 
   /* 主题: a full-width gallery of real home screens */
@@ -394,7 +396,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
   #settings-panel .theme-rail{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:6px 36px 4px;scroll-padding-inline:36px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   #settings-panel .theme-rail::-webkit-scrollbar{display:none}
   #settings-panel .theme-card{all:unset;position:relative;flex:none;width:96px;display:flex;flex-direction:column;align-items:flex-start;gap:0;scroll-snap-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #settings-panel .theme-card .theme-shot{display:block;width:96px;height:208px;border-radius:17px;overflow:hidden;background:var(--s-tint);box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 16%,transparent),0 12px 24px -16px #0007;transition:box-shadow .2s ease,transform .2s ease}
+  #settings-panel .theme-card .theme-shot{display:block;width:96px;height:208px;border-radius:17px;overflow:hidden;background:var(--s-tint);box-shadow:0 0 0 .5px rgba(128,128,128,0.16),0 12px 24px -16px #0007/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 16%,transparent),0 12px 24px -16px #0007;transition:box-shadow .2s ease,transform .2s ease}
   #settings-panel .theme-card .theme-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
   #settings-panel .theme-card strong{display:block;margin-top:14px!important;font:600 var(--t-sec)/1.25 var(--ui-face)!important;color:var(--s-ink)!important;letter-spacing:0}
   #settings-panel .theme-card small{display:block;margin-top:3px;font:400 var(--t-cap)/1.3 var(--ui-face)!important;color:var(--s-muted)!important}
@@ -485,7 +487,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
 /* 1.19 accessibility pass: every tap target at least 40px, every caption at least 4.5:1 */
 @media(max-width:760px){
   #filter-tabs button{height:40px!important}
-  #filter-tabs button>span:last-child{opacity:1!important;color:color-mix(in srgb,currentColor 72%,transparent)!important}
+  #filter-tabs button>span:last-child{opacity:1!important;color:currentColor!important/*fb*/;color:color-mix(in srgb,currentColor 72%,transparent)!important}
   #settings-panel .look-tabs button,.review-period button{min-height:40px!important}
   #tips-close{width:44px!important;height:44px!important}
   .add-form .add-submit{width:40px!important;height:40px!important}
@@ -523,8 +525,8 @@ body.adding .icp-footer{display:none}
    添加框平时只有一行输入，点进去才展开日期、提醒、重复、时长、分组。 */
 @media (min-width:761px){
   html.tablet-ui body:not(.lock-mode) .preview-panel{display:none!important}
-  html.tablet-ui body:not(.lock-mode) .workspace-body{display:block!important;min-height:100svh}
-  html.tablet-ui body:not(.lock-mode) .app-header:not(:has(#update-chip:not([hidden]))){display:none!important}
+  html.tablet-ui body:not(.lock-mode) .workspace-body{display:block!important;min-height:100vh/*fb*/;min-height:100svh}
+  html.tablet-ui body:not(.lock-mode) .app-header:not(:has(#update-chip:not([hidden]))){display:none!important}/*fb-has*/@supports not selector(:has(a)){html.tablet-ui body:not(.lock-mode) .app-header:not(.has-6){display:none!important}}/*fb-end*/
   html.tablet-ui body:not(.lock-mode) :is(.editor,.review-panel,.settings-panel){width:100%;max-width:840px;margin-left:auto!important;margin-right:auto!important;padding:44px 48px 64px!important;box-sizing:border-box}
   html.tablet-ui body:not(.lock-mode) .review-panel{padding-top:40px!important}
   html.tablet-ui #review-panel .review-back,html.tablet-ui #review-panel .review-back:not([hidden]){display:none!important}
@@ -544,7 +546,7 @@ body.adding .icp-footer{display:none}
   #settings-panel .settings-page fieldset.ui-styles{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   #settings-panel .theme-rail{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:22px 16px;padding:8px 4px 4px}
   #settings-panel .theme-card{all:unset;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #settings-panel .theme-card .theme-shot{display:block;width:100%;aspect-ratio:96/208;height:auto;border-radius:18px;overflow:hidden;background:var(--s-tint);box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 16%,transparent),0 12px 24px -16px #0007;transition:box-shadow .2s ease}
+  #settings-panel .theme-card .theme-shot{display:block;width:100%;aspect-ratio:96/208;height:auto;border-radius:18px;overflow:hidden;background:var(--s-tint);box-shadow:0 0 0 .5px rgba(128,128,128,0.16),0 12px 24px -16px #0007/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink) 16%,transparent),0 12px 24px -16px #0007;transition:box-shadow .2s ease}
   #settings-panel .theme-card .theme-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
   #settings-panel .theme-card strong{display:block;margin-top:12px!important;font:600 15px/1.25 var(--ui-face)!important;color:var(--s-ink)!important}
   #settings-panel .theme-card small{display:block;margin-top:3px;font:400 13px/1.3 var(--ui-face)!important;color:var(--s-muted)!important}
@@ -556,12 +558,15 @@ body.adding .icp-footer{display:none}
 }
 /* 1.24 平板：没有旁边的手机了，改锁屏卡片时在页面顶部显示一张小预览（和手机一样），往下滑时它停在顶上 */
 @media (min-width:761px){
-  html.tablet-ui #settings-panel .settings-preview{display:flex!important;position:sticky!important;top:12px!important;z-index:20;height:230px!important;margin:0 0 26px!important;padding:18px 22px!important;border-radius:26px!important;overflow:hidden;isolation:isolate;align-items:center!important;justify-content:center!important;color:#fff;background:#5a5a5a;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink,#000) 14%,transparent),0 18px 36px -24px #0007!important}
+  html.tablet-ui #settings-panel .settings-preview{display:flex!important;position:sticky!important;top:12px!important;z-index:20;height:230px!important;margin:0 0 26px!important;padding:18px 22px!important;border-radius:26px!important;overflow:hidden;isolation:isolate;align-items:center!important;justify-content:center!important;color:#fff;background:#5a5a5a;box-shadow:0 0 0 .5px rgba(128,128,128,0.14),0 18px 36px -24px #0007!important/*fb*/;box-shadow:0 0 0 .5px color-mix(in srgb,var(--s-ink,#000) 14%,transparent),0 18px 36px -24px #0007!important}
   html.tablet-ui #settings-panel .settings-preview .mini-card{width:100%;max-width:360px}
   html.tablet-ui body[data-settings-page=index] #settings-panel .settings-preview,
   html.tablet-ui body[data-settings-page=list] #settings-panel .settings-preview,
   html.tablet-ui body[data-settings-page=data] #settings-panel .settings-preview,
-  html.tablet-ui #settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}
+  html.tablet-ui #settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}/*fb-has*/@supports not selector(:has(a)){html.tablet-ui body[data-settings-page=index] #settings-panel .settings-preview,
+  html.tablet-ui body[data-settings-page=list] #settings-panel .settings-preview,
+  html.tablet-ui body[data-settings-page=data] #settings-panel .settings-preview,
+  html.tablet-ui #settings-panel.has-7 .settings-preview{display:none!important}}/*fb-end*/
 }
 /* 1.24 平板：画廊里是平板画面（横的），一行三张 */
 @media (min-width:761px){
@@ -606,7 +611,7 @@ body.adding .icp-footer{display:none}
 @media (min-width:1100px){
   html.tablet-ui body:not(.lock-mode)[data-view=tasks] .app-shell{grid-template-columns:236px minmax(0,1fr) 324px!important}
   html.tablet-ui body:not(.lock-mode)[data-view=tasks] .pad-aside{display:block}
-  html.tablet-ui .pad-aside{position:sticky;top:0;height:100svh;overflow-y:auto;box-sizing:border-box;padding:46px 30px 30px;border-left:1px solid var(--pad-hair);color:var(--ink);font-family:var(--ui-face,var(--app-font));background:color-mix(in srgb,var(--surface,#f5f5f7) 35%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2)}
+  html.tablet-ui .pad-aside{position:sticky;top:0;height:100vh/*fb*/;height:100svh;overflow-y:auto;box-sizing:border-box;padding:46px 30px 30px;border-left:1px solid var(--pad-hair);color:var(--ink);font-family:var(--ui-face,var(--app-font));background:rgba(128,128,128,0.35)/*fb*/;background:color-mix(in srgb,var(--surface,#f5f5f7) 35%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2)}
   html.tablet-ui .pad-week h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 18px;font:650 17px/1.2 var(--ui-face,var(--app-font));color:var(--ink)}
   html.tablet-ui .pad-week h3 span{font-size:13px;font-weight:500;color:var(--muted)}
   html.tablet-ui .pad-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:128px;margin-bottom:22px}
@@ -646,7 +651,7 @@ body.adding .icp-footer{display:none}
   html.tablet-ui .pad-focus-time{margin:0;font:600 32px/1.1 Geist,var(--ui-face,system-ui);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 }
 @media (min-width:761px){
-  html.tablet-ui body:not(.lock-mode) .navigation{background:color-mix(in srgb,var(--surface,#f5f5f7) 64%,transparent)!important;-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(30px) saturate(1.3)}
+  html.tablet-ui body:not(.lock-mode) .navigation{background:var(--surface,#f5f5f7)!important/*fb*/;background:color-mix(in srgb,var(--surface,#f5f5f7) 64%,transparent)!important;-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(30px) saturate(1.3)}
 }
 
 /* 1.25 桌面小组件颜色 */
@@ -664,14 +669,14 @@ body.adding .icp-footer{display:none}
 
 /* 1.39 从自动备份恢复 */
 .restore-list{display:grid;gap:8px;margin:12px 0 4px}
-.restore-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:13px 15px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 4%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.restore-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:13px 15px;border-radius:14px;border:1px solid rgba(128,128,128,0.14)/*fb*/;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:rgba(128,128,128,0.04)/*fb*/;background:color-mix(in srgb,currentColor 4%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .restore-row b{font-weight:650}
 .restore-row small{opacity:.7;white-space:nowrap}
 .restore-row:active{transform:scale(.99)}
 /* 1.40 更新提醒 */
 .update-notes{margin:10px 0 4px;padding-left:1.2em;display:grid;gap:6px;line-height:1.5}
 .update-keep{opacity:.72;font-size:.92em;margin:8px 0 4px}
-.update-progress{height:6px;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden;margin:12px 0 2px}
+.update-progress{height:6px;border-radius:6px;background:rgba(128,128,128,0.12)/*fb*/;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden;margin:12px 0 2px}
 .update-progress i{display:block;height:100%;width:3%;border-radius:inherit;background:currentColor;transition:width .25s}
 .update-status{min-height:1.2em;font-size:.92em;margin:6px 0 0}
 .update-status:empty{display:none}

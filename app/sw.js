@@ -2,11 +2,11 @@
 
 // VERSION is stamped by scripts/build-web.cjs from the contents of every other file in app/: it changes
 // exactly when a cached file changes, which keeps each installed shell coherent. Do not edit it by hand.
-const VERSION = 'web-dbbffbd54e82';
+const VERSION = 'web-c874d47685e7';
 const PREFIX = `suisui-pwa-${encodeURIComponent(self.registration.scope)}-`;
 const CACHE = PREFIX + VERSION;
 const SHELL = [
-  './motion.js',
+  './motion.js', './has-lite.js',
   './', './index.html', './privacy.html', './terms.html', './iphone.html', './styles.css', './night.css', './looks.css', './i18n.js', './pro-i18n.js', './pro-config.js', './app.js', './pro-skins.js', './pro.js', './pro.css', './fonts-pro.css', './settings.css', './vendor/fonts/suisui-sans/noto-sans-sc-Medium.woff2', './vendor/fonts/suisui-sans/noto-sans-sc-Bold.woff2', './vendor/fonts/bodoni-moda/bodoni-moda-latin-400-normal.woff2', './vendor/fonts/bodoni-moda/bodoni-moda-latin-400-italic.woff2', './pwa.js', './vendor/fonts/Geist-Variable.woff2',
   './manifest.webmanifest', './vendor/anime.umd.min.js', './vendor/lucide.min.js', './vendor/icons.js',
   './assets/lake.jpg',

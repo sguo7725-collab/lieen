@@ -13,6 +13,9 @@
   }
   // show the real version in 设置 → 关于 (the page's own number was not kept up to date)
   { const v = installedVersion(); if (v && API.platform !== 'web') { const s = document.getElementById('sum-about'); if (s) s.textContent = v; const a = document.getElementById('about-ver'); if (a) a.textContent = '碎碎清单 ' + v; } }
+  // 1.45: which web engine draws the App — a screenshot of 关于 then tells at once whether a phone runs an old one
+  { const m = /Chrome\/(\d+)/.exec(navigator.userAgent || ''), a = document.getElementById('about-ver');
+    if (m && a && API.platform === 'android') { a.textContent += ` · 网页组件 ${m[1]}`; if (+m[1] < 111) a.title = '网页组件较旧，个别颜色会简化显示；系统更新后会更好'; } }
   let updInfo = null;
   function updLink(href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
   function updStatus(text, pct) {
