@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.47.0">
+  <meta name="app-version" content="1.47.1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -174,11 +174,7 @@
           <div class="review-card cal-day">
             <h3 id="cal-day-title"></h3>
             <div class="cal-day-list" id="cal-day-list"></div>
-            <form class="cal-add" id="cal-add" autocomplete="off">
-              <input id="cal-input" maxlength="120" placeholder="在这天加一件…" aria-label="在这天加一件待办" enterkeyhint="done">
-              <button class="primary-button" type="submit">添加</button>
-            </form>
-            <div class="chip-row cal-lead" id="cal-lead" role="group" aria-label="提前几天显示"><span class="cal-lead-label">显示</span><button type="button" class="chip" data-cal-lead="0">当天显示</button><button type="button" class="chip" data-cal-lead="1">提前1天</button><button type="button" class="chip" data-cal-lead="3">提前3天</button><button type="button" class="chip" data-cal-lead="7">提前1周</button></div>
+            <button type="button" class="cal-add-open" id="cal-add-open"><span id="cal-add-label">在这天加一件…</span><i data-lucide="plus"></i></button>
             <p class="cal-note" id="cal-note"></p>
           </div>
         </section>

@@ -1003,6 +1003,9 @@ body.lock-mode .lock-timer svg{width:13px;height:13px}
   .review-panel{padding:6px 16px 32px}
   body[data-view=review] .preview-panel,body[data-view=review] .settings-panel,body[data-view=review] .editor{display:none}
   body[data-view=review]{background:#f2f2f7}
+  /* 1.47.1: the calendar is a page of its own on phones, like 回顾 (no lock preview under it) */
+  body[data-view=calendar] .preview-panel,body[data-view=calendar] .settings-panel,body[data-view=calendar] .editor{display:none}
+  body[data-view=calendar]{background:#f2f2f7}
 }
 @media(prefers-color-scheme:dark){
   .review-card{background:#1b1b1b;box-shadow:none}
@@ -1010,7 +1013,7 @@ body.lock-mode .lock-timer svg{width:13px;height:13px}
   .review-chart .bar:not(:has(.bar-val:empty)) i{background:var(--a-700)}/*fb-has*/@supports not selector(:has(a)){.review-chart .bar:not(.has-8) i{background:var(--a-700)}}/*fb-end*/
   .bar-val{color:#d6d6d6}
   .timer-stop{background:#7676803d}
-  @media(max-width:760px){body[data-view=review]{background:#000}}
+  @media(max-width:760px){body[data-view=review],body[data-view=calendar]{background:#000}}
 }
 .review-chart .bar.is-top i{background:var(--accent-fill,var(--accent))!important}
 
@@ -1401,3 +1404,7 @@ body.lock-mode .lock-time{font-size:12.5px;margin-top:3px}
 .meta-soon{color:var(--accent)}
 .cal-lead{flex-wrap:wrap;overflow:visible;row-gap:8px}
 .cal-lead-label{white-space:nowrap}
+
+.cal-add-open{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:48px;padding:0 8px 0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font:inherit;font-size:15px;cursor:pointer;text-align:left}
+.cal-add-open svg{width:30px;height:30px;padding:7px;border-radius:10px;background:var(--accent-fill);color:var(--accent-on,#fff);flex:none}
+.cal-add-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

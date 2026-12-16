@@ -556,6 +556,8 @@
     if (!document.body.classList.contains('adding')) return false;
     document.body.classList.remove('adding'); $('add-backdrop').hidden = true; $('form-error').textContent = '';
     if (document.activeElement === $('task-input')) $('task-input').blur();
+    // opened from the calendar: go back there
+    if (document.body.dataset.calReturn) { delete document.body.dataset.calReturn; setView('calendar'); }
     return true;
   }
   // iOS keeps the layout viewport under the keyboard; lift the sheet by the covered height.
@@ -1695,7 +1697,7 @@
   }
 
   /* ---------- 1.47 日历: tap a day, see and add that day's to-dos; they show up on the day, or a few days early ---------- */
-  const cal = { month: '', day: '', lead: 0 };
+  const cal = { month: '', day: '' };
   const calKey = (y, m, d) => dayKey(new Date(y, m, d));
   // to-dos that belong to a day: one-offs dated that day (today also holds the undated ones), repeats that occur then
   function calTasksOn(key) {
@@ -1729,7 +1731,8 @@
     $('cal-today').hidden = cal.day === today && cal.month === today.slice(0, 7);
     // the chosen day
     const key = cal.day, list = calTasksOn(key), doneLog = key < today ? calDoneOn(key) : 0;
-    $('cal-day-title').textContent = `${key === today ? '今天 · ' : ''}${dateLabel(key)}`;
+    const [, mm, dd] = key.split('-').map(Number);
+    $('cal-day-title').textContent = key === today ? `今天 · ${mm}月${dd}日 ${WEEK[weekday(key)]}` : dateLabel(key);
     $('cal-day-list').innerHTML = list.length ? list.map(t => {
       const early = t.repeat === 'none' && t.date > today && dueToday(t);
       const sub = t.repeat !== 'none' ? `${icon('repeat')}${repeatLabel(t)}` : t.lead > 0 && t.date > today ? `${icon('calendar-check')}${early ? '已经在清单里' : `提前${t.lead}天出现在清单里`}` : '';
@@ -1737,38 +1740,40 @@
     }).join('') : `<p class="cal-empty">${key < today ? (doneLog ? `这天完成了 ${doneLog} 件` : '这天没有安排') : '这天还没有安排'}</p>`;
     if (list.length && doneLog) $('cal-day-list').insertAdjacentHTML('beforeend', `<p class="cal-empty">这天完成了 ${doneLog} 件</p>`);
     const past = key < today, future = key > today;
-    $('cal-add').hidden = past; $('cal-lead').hidden = !future;
-    if (!future) cal.lead = 0;
-    document.querySelectorAll('[data-cal-lead]').forEach(b => { const on = Number(b.dataset.calLead) === cal.lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
-    $('cal-input').placeholder = key === today ? '今天加一件…' : `${dateLabel(key).split(' ')[0]}要做的事…`;
-    $('cal-note').textContent = past ? '过去的日子不能加待办' : future ? (cal.lead ? `会在 ${dateLabel(addDays(key, -cal.lead)).split(' ')[0]} 出现在清单和锁屏上` : '到这天会自动出现在清单和锁屏上') : '';
+    $('cal-add-open').hidden = past;
+    $('cal-add-label').textContent = key === today ? '今天加一件…' : `${mm}月${dd}日要做的事…`;
+    $('cal-note').textContent = past ? '过去的日子不能加待办' : future ? '到这天会自动出现在清单和锁屏上；加的时候可以选提前几天显示' : '';
     icons($('calendar-panel'));
   }
   $('open-calendar').addEventListener('click', () => { cal.day = dayKey(); cal.month = cal.day.slice(0, 7); setView('calendar'); });
   $('calendar-back').addEventListener('click', () => setView('tasks'));
   $('cal-today').addEventListener('click', () => { cal.day = dayKey(); cal.month = cal.day.slice(0, 7); renderCalendar(); });
   $('calendar-panel').addEventListener('click', e => {
-    const b = e.target.closest('[data-cal-shift],[data-cal-day],[data-cal-task],[data-cal-lead]'); if (!b) return;
+    const b = e.target.closest('[data-cal-shift],[data-cal-day],[data-cal-task]'); if (!b) return;
     if (b.dataset.calShift) {
       const [y, m] = cal.month.split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.calShift), 1);
       cal.month = dayKey(d).slice(0, 7);
       cal.day = cal.month === dayKey().slice(0, 7) ? dayKey() : `${cal.month}-01`;
     } else if (b.dataset.calDay) { cal.day = b.dataset.calDay; cal.month = cal.day.slice(0, 7); }
     else if (b.dataset.calTask) { openEdit(b.dataset.calTask); return; }
-    else if (b.dataset.calLead !== undefined) cal.lead = Number(b.dataset.calLead) || 0;
     renderCalendar();
   });
-  $('cal-add').addEventListener('submit', e => {
-    e.preventDefault();
-    const title = $('cal-input').value.trim(), today = dayKey(), key = cal.day;
-    if (!title || key < today) return;
-    const group = filter !== 'all' && state.groups.some(g => g.id === filter) ? filter : state.groups[0]?.id;
-    const task = normalizeTask({ id: newId(), title, group, repeat: 'none', date: key === today ? '' : key, lead: key > today ? cal.lead : 0, createdAt: Date.now() });
-    state.tasks.push(task);
-    $('cal-input').value = '';
-    save(); render(); renderCalendar();
-    showToast(key === today ? '已加到今天' : `已加到 ${dateLabel(key).split(' ')[0]}${cal.lead ? `，提前${cal.lead}天出现` : ''}`);
+  /* 加一件: the full add sheet (time, 提醒, 重复, 分组, 时长, 提前显示), set to the chosen day; closing it comes back here */
+  function presetAddDay(key) {
+    const today = dayKey();
+    if (key > today) { $('task-when').value = addManual.when = 'pick'; $('task-date').value = addManual.date = key; }
+    else { $('task-when').value = addManual.when = 'today'; $('task-date').value = addManual.date = ''; }
+    $('task-lead').value = '0';
+    renderAddChips(); icons($('add-form'));
+  }
+  $('cal-add-open').addEventListener('click', () => {
+    const key = cal.day; if (key < dayKey()) return;
+    openAdd();
+    document.body.dataset.calReturn = key;
+    presetAddDay(key);
   });
+  // after each add from the calendar the sheet stays on that day
+  window.addEventListener('suisui:added', () => { const key = document.body.dataset.calReturn; if (key) presetAddDay(key); });
   /* ---------- Review: what got done this week / month, as a table and as a designed image ---------- */
   const review = { period: 'week', offset: 0, group: 'all' };
   const WEEK_SHORT = ['日', '一', '二', '三', '四', '五', '六'];
@@ -2513,6 +2518,7 @@
     $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0'; $('task-lead').value = '0';
     $('parse-hint').hidden = true; addPanel = '';
     save(); render(); $('task-input').focus();
+    window.dispatchEvent(new Event('suisui:added'));
     const added = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"]`);
     if (added && state.settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) window.anime.animate(added, { opacity: [0, 1], y: [-10, 0], duration: 360, ease: 'outCubic' });
     showToast(dueToday(task) ? '待办已添加' : `已添加到“以后”：${repeat === 'none' ? dateLabel(task.date) : repeatLabel(task)}`);

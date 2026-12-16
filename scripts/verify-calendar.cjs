@@ -18,16 +18,29 @@ const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return dk(
   // a day in 10 days, shown 3 days early
   const far = plus(6), near = plus(2);
   const go = async key => { while (!(await p.locator(`[data-cal-day="${key}"]:not(.out)`).count())) { await p.click('[data-cal-shift="1"]'); await p.waitForTimeout(100); } await p.click(`[data-cal-day="${key}"]:not(.out)`); };
-  await go(far); await p.click('[data-cal-lead="3"]'); await p.fill('#cal-input', '交房租'); await p.click('#cal-add button[type=submit]'); await p.waitForTimeout(200);
+  // 加一件 opens the full add sheet on that day (all options), and closing it comes back to the calendar
+  const addOn = async (key, lead, title) => {
+    await go(key); await p.click('#cal-add-open'); await p.waitForTimeout(250);
+    assert.equal(await p.evaluate(() => document.body.classList.contains('adding')), true, 'full add sheet opens');
+    assert.equal(await p.locator('#add-lead-row').isVisible(), true, 'with 提前显示 for a later day');
+    await p.click(`[data-add-lead="${lead}"]`); await p.fill('#task-input', title);
+    await p.locator('#add-form').evaluate(f => f.requestSubmit()); await p.waitForTimeout(250);
+    await p.click('#add-backdrop'); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.body.dataset.view), 'calendar', 'back on the calendar after closing');
+  };
+  await addOn(far, 3, '交房租');
   let t = (await st()).tasks.find(x => x.title === '交房租');
   assert.equal(t.date, far); assert.equal(t.lead, 3);
   assert.match(await p.textContent('#cal-day-list'), /交房租[\s\S]*提前3天出现在清单里/);
   assert.equal(await p.locator(`[data-cal-day="${far}"] .cal-dots i`).count(), 1, 'dot on that day');
-  await go(near); await p.click('[data-cal-lead="3"]'); await p.fill('#cal-input', '买生日礼物'); await p.click('#cal-add button[type=submit]'); await p.waitForTimeout(200);
+  await addOn(near, 3, '买生日礼物');
+  assert.match(await p.textContent('#cal-day-title'), /\d+月\d+日/);
   await p.screenshot({ path: '/tmp/cal-glass.png' });
   // past day: no adding
   await p.click('[data-cal-shift="-1"]'); await p.click('[data-cal-shift="-1"]'); await p.click('.cal-cell:not(.out) >> nth=3');
-  assert.equal(await p.locator('#cal-add').isHidden(), true, 'past days take no new to-dos');
+  assert.equal(await p.locator('#cal-add-open').isHidden(), true, 'past days take no new to-dos');
+  await p.click('#cal-today'); assert.match(await p.textContent('#cal-day-title'), /^今天 · \d+月\d+日 周./, 'today title is not 今天 · 今天');
+  assert.equal(await p.locator('#preview-panel').isVisible(), false, 'no lock preview under the calendar on phones');
   // back to the list: the near one is already there with 还有 2 天, the far one is not
   await p.click('#calendar-back'); await p.waitForTimeout(300);
   const rows = await p.locator('#task-list').innerText();

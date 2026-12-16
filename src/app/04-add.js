@@ -134,6 +134,8 @@
     if (!document.body.classList.contains('adding')) return false;
     document.body.classList.remove('adding'); $('add-backdrop').hidden = true; $('form-error').textContent = '';
     if (document.activeElement === $('task-input')) $('task-input').blur();
+    // opened from the calendar: go back there
+    if (document.body.dataset.calReturn) { delete document.body.dataset.calReturn; setView('calendar'); }
     return true;
   }
   // iOS keeps the layout viewport under the keyboard; lift the sheet by the covered height.
