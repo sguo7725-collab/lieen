@@ -241,6 +241,10 @@ footer a:hover{color:var(--text)}
 .hero .lead{margin:0 auto 26px;max-width:none;font-size:clamp(16px,1.5vw,20px)}
 .dl-card{padding:10px 22px 10px 10px;gap:16px;text-align:left}
 .dl-card .qr{width:96px;height:96px;border-radius:12px;padding:6px}
+.dl-direct{text-decoration:none;color:inherit;cursor:pointer}
+.dl-direct .dl-icon{display:grid;place-items:center;width:96px;height:96px;border-radius:12px;background:#fff;color:#4b4bd6;flex:none}
+.end-card.dl-direct .dl-icon{width:100%;height:auto;aspect-ratio:1}
+.dl-direct .dl-icon svg{width:44%;height:44%}
 .stage{position:relative;width:100%;max-width:1200px;height:clamp(520px,52vw,760px);margin-top:clamp(24px,4vh,48px);perspective:2000px;justify-self:auto}
 .stage::before{display:none}
 .tilt{position:absolute;left:50%;top:0;width:clamp(240px,23vw,330px);margin-left:calc(clamp(240px,23vw,330px) / -2);transform-style:flat}
@@ -760,6 +764,18 @@ h2{font-family:var(--display)!important;font-weight:900!important;letter-spacing
       var x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
       tilt.style.transform = 'rotateY(' + (x * 10).toFixed(2) + 'deg) rotateX(' + (-y * 6).toFixed(2) + 'deg)'; sh.style.transform = 'translate(' + (x * -30).toFixed(1) + 'px,' + (y * -20).toFixed(1) + 'px)';
     }, { passive: true });
+  }
+
+  /* 安卓平板（和开了电脑版网页的安卓设备）会看到电脑排版：那里只有「扫码下载」的二维码，平板没法扫自己。
+     在安卓上把二维码卡片换成直接下载的按钮。 */
+  if (/Android/i.test(navigator.userAgent || '')) {
+    document.querySelectorAll('.dl-card:not(.hot), .end-card').forEach(function (card) {
+      if (!card.querySelector('img.qr')) return;
+      var a = document.createElement('a');
+      a.className = card.className + ' dl dl-direct'; a.href = 'suisui.apk'; a.setAttribute('download', '碎碎清单.apk');
+      a.innerHTML = '<span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></span><div><b>下载安卓版</b><p>点这里直接下载到这台设备</p></div>';
+      card.parentNode.replaceChild(a, card);
+    });
   }
 
   /* 下载 */
