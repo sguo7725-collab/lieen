@@ -71,7 +71,8 @@ object Reminders {
                 if (t.optBoolean("done") && (offset == 0 || !repeating)) continue
                 if (!TodoStore.dueToday(t, day)) continue
                 // shown early (提前显示) is not its day yet: remind on the date itself
-                t.optString("date", "").let { d -> if (d.isNotEmpty() && d > TodoStore.dayKey(day)) continue }
+                val dated = t.optString("date", "")
+                if (dated.isNotEmpty() && dated > TodoStore.dayKey(day)) continue
                 val at = (day.clone() as Calendar).apply {
                     set(Calendar.HOUR_OF_DAY, time.substring(0, 2).toInt()); set(Calendar.MINUTE, time.substring(3, 5).toInt())
                     set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
