@@ -14,7 +14,10 @@
     <!-- Ask to be left out of battery optimization so the screen-off listener is not killed. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Task timers: exact "时间到" alarm where the user allows it (falls back to an inexact alarm). -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- 1.47: on Android 13+ exact alarms are off by default for SCHEDULE_EXACT_ALARM; a reminder app may use
+         USE_EXACT_ALARM, granted at install, so 到点提醒 fires on time -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- 1.40: 「立即更新」 opens the system installer with the new version downloaded from our site -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

@@ -35,6 +35,7 @@ const SUITES = [
   ['unlock-gesture', 'verify-unlock-gesture.cjs'], // 1.42 only a real swipe up opens the phone; taps on the bottom do not
   ['old-webview', 'verify-old-webview.cjs'],  // 1.45 old Android WebView simulation: fallbacks keep lock/home like a current engine
   ['compat', 'verify-compat.cjs'],            // 1.46 old phones: parse level, missing functions, startup watchdog message
+  ['calendar', 'verify-calendar.cjs'],        // 1.47 日历 + 提前显示 (calendar / add / edit / lock screen)
   ['v129-guide', 'verify-v129.cjs'],         // Android guide: two steps + optional card
   ['layout', 'verify-layout.cjs'],            // every look × screen fits, contrast
   ['pro', 'verify-pro.cjs'],                  // themes, effects, jar, weekly art, countdown, clear moment

@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 
 /// "到点提醒" and the end of a focus timer, as local notifications (same behaviour as the Android shell):
-/// every task with a time (HH:MM) set to 响铃 rings on the days it is due, planned for today and tomorrow from the stored
+/// every task with a time (HH:MM) reminds (1.47; before, only those set to 响铃 did) and those set to 响铃 ring on the days it is due, planned for today and tomorrow from the stored
 /// data, so it works with the app closed. Re-planned after every save, every Lock Screen tap and on launch.
 enum Reminders {
     static let reminderCategory = "suisui.reminder"
@@ -40,10 +40,14 @@ enum Reminders {
         guard let raw = RawJSON.object(try? Data(contentsOf: TodoRepository.fileURL)),
               let doc = try? TodoRepository.decode(RawJSON.data(raw) ?? Data()) else { return false }
         var times: [String: String] = [:]
+        var rings: Set<String> = []
         for item in raw["tasks"] as? [Any] ?? [] {
-            // 只标时间 (default) shows the time on the task only; a task set to 响铃 (`ring: true`) rings with the ringtone.
-            if let t = item as? RawJSON.Object, let id = t["id"] as? String, let time = t["time"] as? String, (t["ring"] as? Bool) == true,
-               time.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil { times[id] = time }
+            // 1.47: every time reminds — a normal notification (弹通知, default) or the ringtone when set to 响铃 (`ring: true`).
+            if let t = item as? RawJSON.Object, let id = t["id"] as? String, let time = t["time"] as? String,
+               time.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil {
+                times[id] = time
+                if (t["ring"] as? Bool) == true { rings.insert(id) }
+            }
         }
         var requests: [UNNotificationRequest] = []
         for offset in 0...1 {
@@ -52,13 +56,14 @@ enum Reminders {
                 guard let time = times[task.id] else { continue }
                 if task.done && (offset == 0 || task.repeatRule == .none) { continue }
                 guard TodoLogic.dueToday(task, on: day, calendar: calendar) else { continue }
+                if !task.date.isEmpty && task.date > DayKey.today(day, calendar: calendar) { continue } // shown early, not its day yet
                 var parts = calendar.dateComponents([.year, .month, .day], from: day)
                 parts.hour = Int(time.prefix(2)); parts.minute = Int(time.suffix(2)); parts.second = 0
                 guard let at = calendar.date(from: parts), at > now else { continue }
                 let content = UNMutableNotificationContent()
                 content.title = "⏰ \(time) \(task.title)"
                 content.body = L.t(doc.settings.english, "到点了。点“完成”直接勾掉。", "It's time. Tap “Done” to tick it off.")
-                content.sound = sound(ring: true)
+                content.sound = rings.contains(task.id) ? sound(ring: true) : .default
                 content.categoryIdentifier = reminderCategory
                 content.userInfo = ["id": task.id]
                 requests.append(UNNotificationRequest(identifier: "\(prefix)\(task.id)@\(DayKey.today(day, calendar: calendar))",

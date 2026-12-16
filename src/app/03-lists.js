@@ -20,7 +20,7 @@
   // Large title collapses into the top bar once it scrolls away (phones).
   window.addEventListener('scroll', () => { document.body.classList.toggle('scrolled', window.scrollY > 72); }, { passive: true });
   function setView(view) {
-    if (!['tasks', 'settings', 'review'].includes(view)) view = 'tasks';
+    if (!['tasks', 'settings', 'review', 'calendar'].includes(view)) view = 'tasks';
     // back to the top first, while layout is clean; scrollY is cached, so checking it costs nothing
     if (isPhone() && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
     closeAdd(); closeSearch();
@@ -31,9 +31,11 @@
     document.body.dataset.shown = view;
     $('settings-panel').hidden = !settings;
     $('review-panel').hidden = view !== 'review';
+    $('calendar-panel').hidden = view !== 'calendar';
     $('tasks-panel').hidden = view !== 'tasks';
-    if (changed) enter({ tasks: $('tasks-panel'), settings: $('settings-panel'), review: $('review-panel') }[view], 'view-enter');
+    if (changed) enter({ tasks: $('tasks-panel'), settings: $('settings-panel'), review: $('review-panel'), calendar: $('calendar-panel') }[view], 'view-enter');
     if (view === 'review') renderReview();
+    if (view === 'calendar') renderCalendar();
     if (settings) openSettingsPage('index', changed);
     else updateWallpaperHole();
   }

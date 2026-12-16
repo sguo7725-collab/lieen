@@ -5,7 +5,8 @@
   function checkReminders() {
     const now = Date.now();
     for (const t of pending()) {
-      if (!t.ring) continue; // 只显示时间: nothing happens at that time
+      // 1.47: every time reminds (a pop-up); 响铃 adds the sound
+      if (t.date && t.date > dayKey()) continue; // shown early (提前显示): remind on the date itself
       const at = reminderAt(t); const key = `${t.id}@${at}`;
       if (!at || now < at || now - at > 120000 || fired.has(key)) continue;
       fired.add(key);
@@ -16,7 +17,7 @@
         if (button) complete(t.id, button); else if (!t.done) { markDone(t); save(); render(); }
       }, '完成', 60000);
       if (!NATIVE && document.visibilityState === 'hidden' && notifySupported() && Notification.permission === 'granted') {
-        navigator.serviceWorker.ready.then(r => r.showNotification(`⏰ ${t.time} ${t.title}`, { tag: `remind-${t.id}`, icon: 'icons/icon-192.png', silent: false, requireInteraction: true, data: { url: './' } })).catch(() => {});
+        navigator.serviceWorker.ready.then(r => r.showNotification(`⏰ ${t.time} ${t.title}`, { tag: `remind-${t.id}`, icon: 'icons/icon-192.png', silent: false, requireInteraction: !!t.ring, data: { url: './' } })).catch(() => {});
       }
     }
   }

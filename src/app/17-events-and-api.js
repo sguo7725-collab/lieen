@@ -30,6 +30,8 @@
     }
     if (b.dataset.editTime !== undefined) { $('edit-time').value = ''; syncPickers(); }
     if (b.dataset.addRing !== undefined) { $('task-ring').value = b.dataset.addRing; renderAddChips(); }
+    if (b.dataset.addLead !== undefined) { $('task-lead').value = b.dataset.addLead; renderAddChips(); }
+    if (b.dataset.editLead !== undefined) { $('edit-lead').value = b.dataset.editLead; const f = $('edit-form'); editChips(null, f.elements.group.value, f.elements.repeat.value); renderEditSummary(); }
     if (b.dataset.editRing !== undefined) { $('edit-ring').value = b.dataset.editRing; syncPickers(); }
     if (b.dataset.addDurring !== undefined) { $('task-durring').value = b.dataset.addDurring; durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom')); }
     if (b.dataset.editDurring !== undefined) { $('edit-durring').value = b.dataset.editDurring; durationChips('edit', Number($('edit-form').elements.duration.value) || 0, $('edit-duration-custom')); }
@@ -117,7 +119,7 @@
     const date = chosenDate();
     if (date === null) { $('form-error').textContent = '请选择一个日期。'; return; }
     const repeat = repeats[$('task-repeat').value] ? $('task-repeat').value : 'none';
-    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
+    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', lead: Number($('task-lead').value) || 0, createdAt: Date.now() });
     state.tasks.push(task);
     if (filter !== 'all' && filter !== task.group) filter = 'all';
     $('task-input').value = ''; $('form-error').textContent = '';
@@ -125,7 +127,7 @@
     $('task-when').value = 'today'; $('task-repeat').value = 'none'; $('task-date').value = '';
     $('task-duration').value = '0'; $('task-duration-custom').value = ''; customDuration.add = false;
     Object.assign(addManual, { when: 'today', date: '', repeat: 'none', duration: 0, custom: false, time: '', customTime: false }); quickRepeatDay = null; quickOff = false;
-    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0';
+    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0'; $('task-lead').value = '0';
     $('parse-hint').hidden = true; addPanel = '';
     save(); render(); $('task-input').focus();
     const added = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"]`);
@@ -153,6 +155,7 @@
     if (repeat === 'weekly' && task.repeat !== 'weekly') task.repeatDay = weekday(date || dayKey());
     task.repeat = repeat;
     task.date = repeat === 'none' ? date : '';
+    task.lead = repeat === 'none' && task.date > dayKey() ? Math.min(60, Math.max(0, Math.round(Number(data.get('lead')) || 0))) : 0;
     if (repeat !== 'weekly') task.repeatDay = null;
     closeEdit();
     save(); render(); showToast(dueToday(task) ? '已保存修改' : `已保存，${task.repeat === 'none' ? dateLabel(task.date) : repeatLabel(task)}出现`);
@@ -521,7 +524,7 @@
           + `<label class="lock-chip lock-pick${o.when === 'pick' ? ' on' : ''}"><span>${o.when === 'pick' && o.date ? dateLabel(o.date) : '选日期'}</span><input type="date" id="lock-add-date" value="${o.date}" min="${dayKey()}"></label>`, o.repeat !== 'none')
         + row('提醒', chip('data-lk-time', '', '不提醒', !o.time) + TIMES.map(t => chip('data-lk-time', t, t, o.time === t && !customTimeOn)).join('')
           + `<label class="lock-chip lock-pick${customTimeOn ? ' on' : ''}"><span>${customTimeOn ? o.time : '自定'}</span><input type="time" id="lock-add-time" value="${customTimeOn ? o.time : ''}"></label>`)
-        + row('到点', chip('data-lk-ring', '0', '只显示时间', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
+        + row('到点', chip('data-lk-ring', '0', '弹通知', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
         + row('重复', Object.entries(repeats).map(([k, label]) => chip('data-lk-repeat', k, label, o.repeat === k)).join(''))
         + row('时长', chip('data-lk-dur', 0, '不计时', !o.duration) + DURS.map(([m, label]) => chip('data-lk-dur', m, label, o.duration === m && !customDurOn)).join('')
           + `<label class="lock-chip lock-num${customDurOn ? ' on' : ''}"><input type="number" id="lock-add-dur" min="1" max="600" inputmode="numeric" placeholder="自定" value="${customDurOn ? o.duration : ''}"><span>分钟</span></label>`)

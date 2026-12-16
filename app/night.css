@@ -9,7 +9,8 @@ html[data-style=night] .settings-page .switch,html[data-style=night] #edit-form 
 html[data-style=night] .settings-page .material-options{background:#7676803d}html[data-style=night] .settings-page .material-options button.active{background:#636366;color:#fff}
 html[data-style=night] .bento .tile{box-shadow:inset 0 0 0 1px #ffffff10}
 html[data-style=night] .pill-segment{background:#7676803d}html[data-style=night] .pill-segment button.active{background:#636366;color:#fff}html[data-style=night] .reset-row,html[data-style=night] .settings-page .more-appearance #reset-settings{color:#ff6961}
-html[data-style=night] .review-card{background:#1b1b1b;box-shadow:none}html[data-style=night] .review-chart .bar i{background:#2e2e2e}html[data-style=night] .review-chart .bar:not(:has(.bar-val:empty)) i{background:var(--a-700)}html[data-style=night] .bar-val{color:#d6d6d6}html[data-style=night] .timer-stop{background:#7676803d}@media(max-width:760px){html[data-style=night] body[data-view=review]{background:#000}}
+html[data-style=night] .review-card{background:#1b1b1b;box-shadow:none}html[data-style=night] .review-chart .bar i{background:#2e2e2e}html[data-style=night] .review-chart .bar:not(:has(.bar-val:empty)) i{background:var(--a-700)}html[data-style=night] 
+  .bar-val{color:#d6d6d6}html[data-style=night] .timer-stop{background:#7676803d}@media(max-width:760px){html[data-style=night] body[data-view=review]{background:#000}}
 html[data-style=night] .swatch.ink{--color:#48484c;box-shadow:inset 0 0 0 1px #ffffff26}
 html[data-style=night]:not([data-theme=light]){--chip-bg:#2a2a2d;--chip-ink:#e5e5ea;--group-bg-2:#1c1c1e;--hair:#2c2c2e}
 html[data-style=night] .edit-field .chip{background:#2c2c2e!important}

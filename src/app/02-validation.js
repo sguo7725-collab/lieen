@@ -8,12 +8,14 @@
       pinned: !!t.pinned, done: !!t.done, completedAt: Number.isFinite(t.completedAt) ? t.completedAt : 0,
       repeat, repeatDay: repeat === 'weekly' && Number.isInteger(t.repeatDay) && t.repeatDay >= 0 && t.repeatDay <= 6 ? t.repeatDay : (repeat === 'weekly' ? weekday(dayKey()) : null),
       date: repeat === 'none' && isDayKey(t.date) ? t.date : '',
+      // 1.47: show a dated to-do this many days before its date (0 = on the day)
+      lead: repeat === 'none' && isDayKey(t.date) && Number.isInteger(t.lead) && t.lead > 0 ? Math.min(t.lead, 60) : 0,
       // Optional time box in minutes: tasks with one get a start button and a countdown.
       duration: Number.isInteger(t.duration) && t.duration > 0 && t.duration <= 600 ? t.duration : 0,
       focusMs: Number.isFinite(t.focusMs) && t.focusMs > 0 ? Math.min(t.focusMs, 864e5) : 0,
       // Reminder time on the day the task is due (HH:MM), a note, and a small checklist.
       time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : '',
-      // 1.18: a time is only shown on the task unless the user picked 响铃 for it.
+      // a time reminds with a pop-up (1.47); 响铃 makes it ring with the phone's ringtone.
       ring: !!t.ring && typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time),
       // 1.23: when the 时长 countdown ends — a quiet pop-up (default) or the phone's ringtone (durRing)
       durRing: !!t.durRing && Number(t.duration) > 0,

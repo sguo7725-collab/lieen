@@ -20,7 +20,8 @@
     if (t.repeat === 'daily') return true;
     if (t.repeat === 'weekdays') return w >= 1 && w <= 5;
     if (t.repeat === 'weekly') return w === (Number.isInteger(t.repeatDay) ? t.repeatDay : w);
-    return !t.date || t.date <= today;
+    // 1.47: a dated to-do can show up early (lead = days before its date)
+    return !t.date || t.date <= today || (t.lead > 0 && addDays(t.date, -t.lead) <= today);
   }
   /** Next day the task appears, for sorting “以后”. */
   function nextDue(t, today = dayKey()) {

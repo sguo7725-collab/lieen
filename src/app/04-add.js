@@ -39,6 +39,10 @@
     document.querySelectorAll('[data-add-when]').forEach(b => { const on = b.dataset.addWhen === when; b.classList.toggle('active', on && !dateless); b.setAttribute('aria-pressed', String(on)); b.disabled = dateless; });
     document.querySelectorAll('[data-add-repeat]').forEach(b => { const on = b.dataset.addRepeat === repeat; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     $('task-date').hidden = when !== 'pick' || dateless;
+    // 1.47 提前显示: only for a one-off on a later day
+    const futureDay = chosenDateFor(when) > dayKey() && repeat === 'none', lead = Number($('task-lead').value) || 0;
+    $('add-lead-row').hidden = !futureDay;
+    document.querySelectorAll('[data-add-lead]').forEach(b => { const on = Number(b.dataset.addLead) === lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom'));
     const time = $('task-time').value, presetTime = ['', '09:00', '12:00', '18:00', '21:00'].includes(time);
     const customTime = addManual.customTime || !presetTime;
@@ -52,6 +56,7 @@
     renderAddToolbar();
     markAddDefaults();
   }
+  function chosenDateFor(when) { return when === 'tomorrow' ? addDays(dayKey(), 1) : when === 'pick' && isDayKey($('task-date').value) ? $('task-date').value : ''; }
   // One compact toolbar instead of five rows of options: each tool shows its current value and opens its own row.
   let addPanel = '', editPanel = '';
   const durLabel = m => m ? durationText(m) : '';
@@ -62,7 +67,8 @@
     const when = $('task-when').value, repeat = $('task-repeat').value, time = $('task-time').value, minutes = Number($('task-duration').value) || 0, g = groupOf(addGroupId), today = dayKey();
     const dateless = repeat === 'daily' || repeat === 'weekdays', picked = $('task-date').value;
     const put = (name, text, set) => { const el = $(`ap-${name}`); if (!el) return; el.textContent = text; el.parentElement.classList.toggle('is-set', !!set); };
-    put('when', dateless ? '按重复' : when === 'tomorrow' ? '明天' : when === 'pick' && picked ? (picked === today ? '今天' : picked === addDays(today, 1) ? '明天' : dateLabel(picked)) : '今天', !dateless && when !== 'today');
+    const leadTxt = !dateless && chosenDateFor(when) > today && Number($('task-lead').value) > 0 ? ` · 提前${Number($('task-lead').value)}天` : '';
+    put('when', (dateless ? '按重复' : when === 'tomorrow' ? '明天' : when === 'pick' && picked ? (picked === today ? '今天' : picked === addDays(today, 1) ? '明天' : dateLabel(picked)) : '今天') + leadTxt, !dateless && when !== 'today');
     put('time', time ? `${time}${$('task-ring').value === '1' ? ' · 响铃' : ''}` : '时间', !!time);
     put('repeat', repeatText(repeat, weekday(today)) || '重复', repeat !== 'none');
     put('duration', durLabel(minutes) || '时长', minutes > 0);
@@ -82,7 +88,8 @@
     const task = state.tasks.find(t => t.id === editing);
     const day = repeat === 'weekly' ? (task?.repeat === 'weekly' && Number.isInteger(task.repeatDay) ? task.repeatDay : weekday(date || today)) : null;
     const put = (name, text, on) => { const el = $(`fv-${name}`); el.textContent = text; el.classList.toggle('is-set', !!on); };
-    put('when', repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date), !!date && date !== today);
+    const eLead = repeat === 'none' && date > today ? Number(form.elements.lead?.value) || 0 : 0;
+    put('when', (repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date)) + (eLead ? ` · 提前${eLead}天` : ''), !!date && date !== today);
     put('time', time ? `${time}${form.elements.ring.value === '1' ? ' · 响铃' : ''}` : '不设', !!time);
     put('repeat', repeatText(repeat, day) || '不重复', repeat !== 'none');
     put('duration', minutes > 0 ? `${durLabel(minutes)}${form.elements.durRing?.value === '1' ? ' · 响铃' : ''}` : '不计时', minutes > 0);
@@ -141,7 +148,7 @@
   const phoneQuery = matchMedia('(max-width: 760px)');
   const chromeHomes = new Map();
   function placeChrome() {
-    const moves = [[$('open-search'), $('header-actions')], [$('open-review'), $('header-actions')],
+    const moves = [[$('open-search'), $('header-actions')], [$('open-calendar'), $('header-actions')], [$('open-review'), $('header-actions')],
       [document.querySelector('.nav-button[data-view=settings]'), $('header-actions')], [document.querySelector('.nav-button[data-view=tasks]'), document.querySelector('.settings-top')]];
     moves.forEach(([el, phoneHome]) => {
       if (!el || !phoneHome) return;

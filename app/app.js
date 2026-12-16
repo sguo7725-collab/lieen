@@ -109,7 +109,8 @@
     if (t.repeat === 'daily') return true;
     if (t.repeat === 'weekdays') return w >= 1 && w <= 5;
     if (t.repeat === 'weekly') return w === (Number.isInteger(t.repeatDay) ? t.repeatDay : w);
-    return !t.date || t.date <= today;
+    // 1.47: a dated to-do can show up early (lead = days before its date)
+    return !t.date || t.date <= today || (t.lead > 0 && addDays(t.date, -t.lead) <= today);
   }
   /** Next day the task appears, for sorting “以后”. */
   function nextDue(t, today = dayKey()) {
@@ -129,12 +130,14 @@
       pinned: !!t.pinned, done: !!t.done, completedAt: Number.isFinite(t.completedAt) ? t.completedAt : 0,
       repeat, repeatDay: repeat === 'weekly' && Number.isInteger(t.repeatDay) && t.repeatDay >= 0 && t.repeatDay <= 6 ? t.repeatDay : (repeat === 'weekly' ? weekday(dayKey()) : null),
       date: repeat === 'none' && isDayKey(t.date) ? t.date : '',
+      // 1.47: show a dated to-do this many days before its date (0 = on the day)
+      lead: repeat === 'none' && isDayKey(t.date) && Number.isInteger(t.lead) && t.lead > 0 ? Math.min(t.lead, 60) : 0,
       // Optional time box in minutes: tasks with one get a start button and a countdown.
       duration: Number.isInteger(t.duration) && t.duration > 0 && t.duration <= 600 ? t.duration : 0,
       focusMs: Number.isFinite(t.focusMs) && t.focusMs > 0 ? Math.min(t.focusMs, 864e5) : 0,
       // Reminder time on the day the task is due (HH:MM), a note, and a small checklist.
       time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : '',
-      // 1.18: a time is only shown on the task unless the user picked 响铃 for it.
+      // a time reminds with a pop-up (1.47); 响铃 makes it ring with the phone's ringtone.
       ring: !!t.ring && typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time),
       // 1.23: when the 时长 countdown ends — a quiet pop-up (default) or the phone's ringtone (durRing)
       durRing: !!t.durRing && Number(t.duration) > 0,
@@ -346,7 +349,7 @@
   // Large title collapses into the top bar once it scrolls away (phones).
   window.addEventListener('scroll', () => { document.body.classList.toggle('scrolled', window.scrollY > 72); }, { passive: true });
   function setView(view) {
-    if (!['tasks', 'settings', 'review'].includes(view)) view = 'tasks';
+    if (!['tasks', 'settings', 'review', 'calendar'].includes(view)) view = 'tasks';
     // back to the top first, while layout is clean; scrollY is cached, so checking it costs nothing
     if (isPhone() && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
     closeAdd(); closeSearch();
@@ -357,9 +360,11 @@
     document.body.dataset.shown = view;
     $('settings-panel').hidden = !settings;
     $('review-panel').hidden = view !== 'review';
+    $('calendar-panel').hidden = view !== 'calendar';
     $('tasks-panel').hidden = view !== 'tasks';
-    if (changed) enter({ tasks: $('tasks-panel'), settings: $('settings-panel'), review: $('review-panel') }[view], 'view-enter');
+    if (changed) enter({ tasks: $('tasks-panel'), settings: $('settings-panel'), review: $('review-panel'), calendar: $('calendar-panel') }[view], 'view-enter');
     if (view === 'review') renderReview();
+    if (view === 'calendar') renderCalendar();
     if (settings) openSettingsPage('index', changed);
     else updateWallpaperHole();
   }
@@ -456,6 +461,10 @@
     document.querySelectorAll('[data-add-when]').forEach(b => { const on = b.dataset.addWhen === when; b.classList.toggle('active', on && !dateless); b.setAttribute('aria-pressed', String(on)); b.disabled = dateless; });
     document.querySelectorAll('[data-add-repeat]').forEach(b => { const on = b.dataset.addRepeat === repeat; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     $('task-date').hidden = when !== 'pick' || dateless;
+    // 1.47 提前显示: only for a one-off on a later day
+    const futureDay = chosenDateFor(when) > dayKey() && repeat === 'none', lead = Number($('task-lead').value) || 0;
+    $('add-lead-row').hidden = !futureDay;
+    document.querySelectorAll('[data-add-lead]').forEach(b => { const on = Number(b.dataset.addLead) === lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom'));
     const time = $('task-time').value, presetTime = ['', '09:00', '12:00', '18:00', '21:00'].includes(time);
     const customTime = addManual.customTime || !presetTime;
@@ -469,6 +478,7 @@
     renderAddToolbar();
     markAddDefaults();
   }
+  function chosenDateFor(when) { return when === 'tomorrow' ? addDays(dayKey(), 1) : when === 'pick' && isDayKey($('task-date').value) ? $('task-date').value : ''; }
   // One compact toolbar instead of five rows of options: each tool shows its current value and opens its own row.
   let addPanel = '', editPanel = '';
   const durLabel = m => m ? durationText(m) : '';
@@ -479,7 +489,8 @@
     const when = $('task-when').value, repeat = $('task-repeat').value, time = $('task-time').value, minutes = Number($('task-duration').value) || 0, g = groupOf(addGroupId), today = dayKey();
     const dateless = repeat === 'daily' || repeat === 'weekdays', picked = $('task-date').value;
     const put = (name, text, set) => { const el = $(`ap-${name}`); if (!el) return; el.textContent = text; el.parentElement.classList.toggle('is-set', !!set); };
-    put('when', dateless ? '按重复' : when === 'tomorrow' ? '明天' : when === 'pick' && picked ? (picked === today ? '今天' : picked === addDays(today, 1) ? '明天' : dateLabel(picked)) : '今天', !dateless && when !== 'today');
+    const leadTxt = !dateless && chosenDateFor(when) > today && Number($('task-lead').value) > 0 ? ` · 提前${Number($('task-lead').value)}天` : '';
+    put('when', (dateless ? '按重复' : when === 'tomorrow' ? '明天' : when === 'pick' && picked ? (picked === today ? '今天' : picked === addDays(today, 1) ? '明天' : dateLabel(picked)) : '今天') + leadTxt, !dateless && when !== 'today');
     put('time', time ? `${time}${$('task-ring').value === '1' ? ' · 响铃' : ''}` : '时间', !!time);
     put('repeat', repeatText(repeat, weekday(today)) || '重复', repeat !== 'none');
     put('duration', durLabel(minutes) || '时长', minutes > 0);
@@ -499,7 +510,8 @@
     const task = state.tasks.find(t => t.id === editing);
     const day = repeat === 'weekly' ? (task?.repeat === 'weekly' && Number.isInteger(task.repeatDay) ? task.repeatDay : weekday(date || today)) : null;
     const put = (name, text, on) => { const el = $(`fv-${name}`); el.textContent = text; el.classList.toggle('is-set', !!on); };
-    put('when', repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date), !!date && date !== today);
+    const eLead = repeat === 'none' && date > today ? Number(form.elements.lead?.value) || 0 : 0;
+    put('when', (repeat === 'daily' || repeat === 'weekdays' ? '按重复出现' : !date || date === today ? '今天' : date === addDays(today, 1) ? '明天' : dateLabel(date)) + (eLead ? ` · 提前${eLead}天` : ''), !!date && date !== today);
     put('time', time ? `${time}${form.elements.ring.value === '1' ? ' · 响铃' : ''}` : '不设', !!time);
     put('repeat', repeatText(repeat, day) || '不重复', repeat !== 'none');
     put('duration', minutes > 0 ? `${durLabel(minutes)}${form.elements.durRing?.value === '1' ? ' · 响铃' : ''}` : '不计时', minutes > 0);
@@ -558,7 +570,7 @@
   const phoneQuery = matchMedia('(max-width: 760px)');
   const chromeHomes = new Map();
   function placeChrome() {
-    const moves = [[$('open-search'), $('header-actions')], [$('open-review'), $('header-actions')],
+    const moves = [[$('open-search'), $('header-actions')], [$('open-calendar'), $('header-actions')], [$('open-review'), $('header-actions')],
       [document.querySelector('.nav-button[data-view=settings]'), $('header-actions')], [document.querySelector('.nav-button[data-view=tasks]'), document.querySelector('.settings-top')]];
     moves.forEach(([el, phoneHome]) => {
       if (!el || !phoneHome) return;
@@ -615,6 +627,9 @@
     $('edit-date').disabled = dateless;
     document.querySelectorAll('[data-edit-when]').forEach(b => { b.disabled = dateless; const on = !dateless && (b.dataset.editWhen === 'today' ? (!date || date === today) : date === addDays(today, 1)); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     $('edit-date-field').querySelector('.field-head>span').textContent = repeat === 'weekly' ? '从哪天' : '日期';
+    const lead = Number($('edit-lead').value) || 0;
+    $('edit-lead-row').hidden = !(repeat === 'none' && date > today);
+    document.querySelectorAll('[data-edit-lead]').forEach(b => { const on = Number(b.dataset.editLead) === lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     syncPickers();
   }
   function openEdit(id) {
@@ -625,6 +640,7 @@
     form.dataset.editId = id;
     $('edit-title').value = task.title;
     $('edit-date').value = task.date || '';
+    $('edit-lead').value = String(task.lead || 0);
     $('edit-pinned').checked = task.pinned;
     $('edit-delete').dataset.id = id;
     form.elements.duration.value = String(task.duration || 0);
@@ -656,7 +672,7 @@
     if (closeAdd()) return true;
     if (closeSearch()) return true;
     if (document.body.dataset.view === 'settings') { settingsPage !== 'index' ? openSettingsPage('index') : setView('tasks'); return true; }
-    if (document.body.dataset.view === 'review') { setView('tasks'); return true; }
+    if (document.body.dataset.view === 'review' || document.body.dataset.view === 'calendar') { setView('tasks'); return true; }
     return false;
   };
   // iPhone: no system back gesture inside the app, so a swipe from the left edge goes back like the Android back button.
@@ -672,6 +688,7 @@
       const view = document.body.dataset.view;
       if (view === 'settings') return { el: document.querySelector('.settings-panel') };
       if (view === 'review') return { el: document.getElementById('review-panel') };
+      if (view === 'calendar') return { el: document.getElementById('calendar-panel') };
       return null;
     };
     let start = null;
@@ -717,8 +734,9 @@
     const today = dayKey();
     let flags = '';
     if (t.repeat !== 'none') flags += `<span class="meta-flag meta-repeat">${icon('repeat')}${repeatLabel(t)}</span>`;
-    if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
-    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '只显示时间'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
+    if (t.repeat === 'none' && t.date && t.date > today && dueToday(t)) { const n = Math.round((new Date(t.date) - new Date(today)) / 864e5); flags += `<span class="meta-flag meta-soon">${icon('calendar-check')}还有 ${n} 天 · ${dateLabel(t.date)}</span>`; }
+    else if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
+    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '到点弹通知'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
     if (t.subtasks?.length) flags += `<span class="meta-flag">${icon('list-checks')}${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}</span>`;
     if (t.note) flags += `<span class="meta-flag" title="有备注">${icon('sticky-note')}</span>`;
     return flags;
@@ -785,6 +803,7 @@
     renderPreview();
     if (settingsPage === 'index') renderSettingsSummary();
     if (document.body.dataset.view === 'review') renderReview();
+    if (document.body.dataset.view === 'calendar') renderCalendar();
     if (document.body.classList.contains('searching')) renderSearch();
     renderFocusBar();
     icons();
@@ -1675,6 +1694,81 @@
     showToast(`已删除“${group?.name || '分组'}”${moved ? `，${moved} 件移到“${fallback.name}”` : ''}`, () => { Object.assign(state, before); save(); render(); });
   }
 
+  /* ---------- 1.47 日历: tap a day, see and add that day's to-dos; they show up on the day, or a few days early ---------- */
+  const cal = { month: '', day: '', lead: 0 };
+  const calKey = (y, m, d) => dayKey(new Date(y, m, d));
+  // to-dos that belong to a day: one-offs dated that day (today also holds the undated ones), repeats that occur then
+  function calTasksOn(key) {
+    const today = dayKey();
+    return state.tasks.filter(t => t.repeat === 'none' ? (t.date === key || (key === today && !t.date)) : t.repeat !== 'none' && key >= today && dueToday(t, key));
+  }
+  function calDoneOn(key) {
+    const [y, m, d] = key.split('-').map(Number), from = new Date(y, m - 1, d).getTime(), to = from + 864e5;
+    return (state.log || []).filter(e => e.at >= from && e.at < to).length;
+  }
+  function renderCalendar() {
+    const today = dayKey();
+    if (!cal.day) cal.day = today;
+    if (!cal.month) cal.month = cal.day.slice(0, 7);
+    const [y, m] = cal.month.split('-').map(Number);
+    $('cal-month').textContent = LOC() === 'en-US' ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long' }).format(new Date(y, m - 1, 1)) : `${y}年${m}月`;
+    const planned = state.tasks.filter(t => t.repeat === 'none' && t.date && t.date.startsWith(cal.month) && !t.done).length;
+    $('cal-sub').textContent = planned ? `这个月还有 ${planned} 件安排` : '点一天，看看或加上那天要做的事';
+    // weeks start on Monday
+    const first = new Date(y, m - 1, 1), offset = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = i - offset + 1, key = calKey(y, m - 1, d), inMonth = d >= 1 && d <= days;
+      if (i >= 35 && d > days) break;
+      const items = state.tasks.filter(t => t.repeat === 'none' && (t.date === key || (key === today && !t.date)));
+      const open = items.filter(t => !t.done), dots = open.slice(0, 3).map(t => `<i style="background:${groupOf(t.group).color}"></i>`).join('') + (open.length ? '' : items.length ? '<i class="done"></i>' : '');
+      const n = Number(key.slice(8));
+      cells.push(`<button type="button" class="cal-cell${inMonth ? '' : ' out'}${key === today ? ' today' : ''}${key === cal.day ? ' selected' : ''}${key < today ? ' past' : ''}" data-cal-day="${key}" role="gridcell" aria-selected="${key === cal.day}" aria-label="${dateLabel(key)}${open.length ? `，${open.length} 件待办` : ''}"><span>${n}</span><b class="cal-dots">${dots}</b></button>`);
+    }
+    $('cal-grid').innerHTML = cells.join('');
+    $('cal-today').hidden = cal.day === today && cal.month === today.slice(0, 7);
+    // the chosen day
+    const key = cal.day, list = calTasksOn(key), doneLog = key < today ? calDoneOn(key) : 0;
+    $('cal-day-title').textContent = `${key === today ? '今天 · ' : ''}${dateLabel(key)}`;
+    $('cal-day-list').innerHTML = list.length ? list.map(t => {
+      const early = t.repeat === 'none' && t.date > today && dueToday(t);
+      const sub = t.repeat !== 'none' ? `${icon('repeat')}${repeatLabel(t)}` : t.lead > 0 && t.date > today ? `${icon('calendar-check')}${early ? '已经在清单里' : `提前${t.lead}天出现在清单里`}` : '';
+      return `<button type="button" class="cal-item${t.done ? ' is-done' : ''}" data-cal-task="${esc(t.id)}"><span class="dot" style="background:${groupOf(t.group).color}"></span><span class="cal-item-title">${t.done ? `<s>${esc(t.title)}</s>` : esc(t.title)}</span>${t.time ? `<small>${esc(t.time)}</small>` : ''}${sub ? `<em>${sub}</em>` : ''}</button>`;
+    }).join('') : `<p class="cal-empty">${key < today ? (doneLog ? `这天完成了 ${doneLog} 件` : '这天没有安排') : '这天还没有安排'}</p>`;
+    if (list.length && doneLog) $('cal-day-list').insertAdjacentHTML('beforeend', `<p class="cal-empty">这天完成了 ${doneLog} 件</p>`);
+    const past = key < today, future = key > today;
+    $('cal-add').hidden = past; $('cal-lead').hidden = !future;
+    if (!future) cal.lead = 0;
+    document.querySelectorAll('[data-cal-lead]').forEach(b => { const on = Number(b.dataset.calLead) === cal.lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    $('cal-input').placeholder = key === today ? '今天加一件…' : `${dateLabel(key).split(' ')[0]}要做的事…`;
+    $('cal-note').textContent = past ? '过去的日子不能加待办' : future ? (cal.lead ? `会在 ${dateLabel(addDays(key, -cal.lead)).split(' ')[0]} 出现在清单和锁屏上` : '到这天会自动出现在清单和锁屏上') : '';
+    icons($('calendar-panel'));
+  }
+  $('open-calendar').addEventListener('click', () => { cal.day = dayKey(); cal.month = cal.day.slice(0, 7); setView('calendar'); });
+  $('calendar-back').addEventListener('click', () => setView('tasks'));
+  $('cal-today').addEventListener('click', () => { cal.day = dayKey(); cal.month = cal.day.slice(0, 7); renderCalendar(); });
+  $('calendar-panel').addEventListener('click', e => {
+    const b = e.target.closest('[data-cal-shift],[data-cal-day],[data-cal-task],[data-cal-lead]'); if (!b) return;
+    if (b.dataset.calShift) {
+      const [y, m] = cal.month.split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.calShift), 1);
+      cal.month = dayKey(d).slice(0, 7);
+      cal.day = cal.month === dayKey().slice(0, 7) ? dayKey() : `${cal.month}-01`;
+    } else if (b.dataset.calDay) { cal.day = b.dataset.calDay; cal.month = cal.day.slice(0, 7); }
+    else if (b.dataset.calTask) { openEdit(b.dataset.calTask); return; }
+    else if (b.dataset.calLead !== undefined) cal.lead = Number(b.dataset.calLead) || 0;
+    renderCalendar();
+  });
+  $('cal-add').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = $('cal-input').value.trim(), today = dayKey(), key = cal.day;
+    if (!title || key < today) return;
+    const group = filter !== 'all' && state.groups.some(g => g.id === filter) ? filter : state.groups[0]?.id;
+    const task = normalizeTask({ id: newId(), title, group, repeat: 'none', date: key === today ? '' : key, lead: key > today ? cal.lead : 0, createdAt: Date.now() });
+    state.tasks.push(task);
+    $('cal-input').value = '';
+    save(); render(); renderCalendar();
+    showToast(key === today ? '已加到今天' : `已加到 ${dateLabel(key).split(' ')[0]}${cal.lead ? `，提前${cal.lead}天出现` : ''}`);
+  });
   /* ---------- Review: what got done this week / month, as a table and as a designed image ---------- */
   const review = { period: 'week', offset: 0, group: 'all' };
   const WEEK_SHORT = ['日', '一', '二', '三', '四', '五', '六'];
@@ -1983,7 +2077,8 @@
   function checkReminders() {
     const now = Date.now();
     for (const t of pending()) {
-      if (!t.ring) continue; // 只显示时间: nothing happens at that time
+      // 1.47: every time reminds (a pop-up); 响铃 adds the sound
+      if (t.date && t.date > dayKey()) continue; // shown early (提前显示): remind on the date itself
       const at = reminderAt(t); const key = `${t.id}@${at}`;
       if (!at || now < at || now - at > 120000 || fired.has(key)) continue;
       fired.add(key);
@@ -1994,7 +2089,7 @@
         if (button) complete(t.id, button); else if (!t.done) { markDone(t); save(); render(); }
       }, '完成', 60000);
       if (!NATIVE && document.visibilityState === 'hidden' && notifySupported() && Notification.permission === 'granted') {
-        navigator.serviceWorker.ready.then(r => r.showNotification(`⏰ ${t.time} ${t.title}`, { tag: `remind-${t.id}`, icon: 'icons/icon-192.png', silent: false, requireInteraction: true, data: { url: './' } })).catch(() => {});
+        navigator.serviceWorker.ready.then(r => r.showNotification(`⏰ ${t.time} ${t.title}`, { tag: `remind-${t.id}`, icon: 'icons/icon-192.png', silent: false, requireInteraction: !!t.ring, data: { url: './' } })).catch(() => {});
       }
     }
   }
@@ -2318,6 +2413,8 @@
     }
     if (b.dataset.editTime !== undefined) { $('edit-time').value = ''; syncPickers(); }
     if (b.dataset.addRing !== undefined) { $('task-ring').value = b.dataset.addRing; renderAddChips(); }
+    if (b.dataset.addLead !== undefined) { $('task-lead').value = b.dataset.addLead; renderAddChips(); }
+    if (b.dataset.editLead !== undefined) { $('edit-lead').value = b.dataset.editLead; const f = $('edit-form'); editChips(null, f.elements.group.value, f.elements.repeat.value); renderEditSummary(); }
     if (b.dataset.editRing !== undefined) { $('edit-ring').value = b.dataset.editRing; syncPickers(); }
     if (b.dataset.addDurring !== undefined) { $('task-durring').value = b.dataset.addDurring; durationChips('add', Number($('task-duration').value) || 0, $('task-duration-custom')); }
     if (b.dataset.editDurring !== undefined) { $('edit-durring').value = b.dataset.editDurring; durationChips('edit', Number($('edit-form').elements.duration.value) || 0, $('edit-duration-custom')); }
@@ -2405,7 +2502,7 @@
     const date = chosenDate();
     if (date === null) { $('form-error').textContent = '请选择一个日期。'; return; }
     const repeat = repeats[$('task-repeat').value] ? $('task-repeat').value : 'none';
-    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', createdAt: Date.now() });
+    const task = normalizeTask({ id: newId(), title, group: addGroupId, duration: Number($('task-duration').value) || 0, time: $('task-time').value, ring: $('task-ring').value === '1', durRing: $('task-durring').value === '1', repeat, repeatDay: quickRepeatDay ?? weekday(date || dayKey()), date: repeat === 'none' ? date : '', lead: Number($('task-lead').value) || 0, createdAt: Date.now() });
     state.tasks.push(task);
     if (filter !== 'all' && filter !== task.group) filter = 'all';
     $('task-input').value = ''; $('form-error').textContent = '';
@@ -2413,7 +2510,7 @@
     $('task-when').value = 'today'; $('task-repeat').value = 'none'; $('task-date').value = '';
     $('task-duration').value = '0'; $('task-duration-custom').value = ''; customDuration.add = false;
     Object.assign(addManual, { when: 'today', date: '', repeat: 'none', duration: 0, custom: false, time: '', customTime: false }); quickRepeatDay = null; quickOff = false;
-    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0';
+    $('task-time').value = ''; $('task-time-custom').value = ''; $('task-ring').value = '0'; $('task-durring').value = '0'; $('task-lead').value = '0';
     $('parse-hint').hidden = true; addPanel = '';
     save(); render(); $('task-input').focus();
     const added = document.querySelector(`.task-row[data-task-id="${CSS.escape(task.id)}"]`);
@@ -2441,6 +2538,7 @@
     if (repeat === 'weekly' && task.repeat !== 'weekly') task.repeatDay = weekday(date || dayKey());
     task.repeat = repeat;
     task.date = repeat === 'none' ? date : '';
+    task.lead = repeat === 'none' && task.date > dayKey() ? Math.min(60, Math.max(0, Math.round(Number(data.get('lead')) || 0))) : 0;
     if (repeat !== 'weekly') task.repeatDay = null;
     closeEdit();
     save(); render(); showToast(dueToday(task) ? '已保存修改' : `已保存，${task.repeat === 'none' ? dateLabel(task.date) : repeatLabel(task)}出现`);
@@ -2809,7 +2907,7 @@
           + `<label class="lock-chip lock-pick${o.when === 'pick' ? ' on' : ''}"><span>${o.when === 'pick' && o.date ? dateLabel(o.date) : '选日期'}</span><input type="date" id="lock-add-date" value="${o.date}" min="${dayKey()}"></label>`, o.repeat !== 'none')
         + row('提醒', chip('data-lk-time', '', '不提醒', !o.time) + TIMES.map(t => chip('data-lk-time', t, t, o.time === t && !customTimeOn)).join('')
           + `<label class="lock-chip lock-pick${customTimeOn ? ' on' : ''}"><span>${customTimeOn ? o.time : '自定'}</span><input type="time" id="lock-add-time" value="${customTimeOn ? o.time : ''}"></label>`)
-        + row('到点', chip('data-lk-ring', '0', '只显示时间', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
+        + row('到点', chip('data-lk-ring', '0', '弹通知', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
         + row('重复', Object.entries(repeats).map(([k, label]) => chip('data-lk-repeat', k, label, o.repeat === k)).join(''))
         + row('时长', chip('data-lk-dur', 0, '不计时', !o.duration) + DURS.map(([m, label]) => chip('data-lk-dur', m, label, o.duration === m && !customDurOn)).join('')
           + `<label class="lock-chip lock-num${customDurOn ? ' on' : ''}"><input type="number" id="lock-add-dur" min="1" max="600" inputmode="numeric" placeholder="自定" value="${customDurOn ? o.duration : ''}"><span>分钟</span></label>`)

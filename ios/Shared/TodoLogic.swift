@@ -12,7 +12,10 @@ enum TodoLogic {
         case .daily: return true
         case .weekdays: return (1...5).contains(weekday)
         case .weekly: return weekday == (t.repeatDay ?? weekday)
-        case .none: return t.date.isEmpty || t.date <= DayKey.today(date, calendar: calendar)
+        case .none:
+            // 1.47: a dated to-do can show up `lead` days early
+            let shownFrom = calendar.date(byAdding: .day, value: max(t.lead, 0), to: date) ?? date
+            return t.date.isEmpty || t.date <= DayKey.today(shownFrom, calendar: calendar)
         }
     }
 

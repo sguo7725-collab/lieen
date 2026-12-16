@@ -152,7 +152,10 @@ object TodoStore {
             "weekly" -> weekday == t.optInt("repeatDay", weekday)
             else -> {
                 val date = t.optString("date", "")
-                date.isEmpty() || date <= dayKey(cal)
+                // 1.47: a dated to-do can show up `lead` days early
+                val lead = t.optInt("lead", 0).coerceIn(0, 60)
+                val shownFrom = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, lead) }
+                date.isEmpty() || date <= dayKey(shownFrom)
             }
         }
     }

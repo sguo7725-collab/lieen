@@ -7,6 +7,9 @@
     $('edit-date').disabled = dateless;
     document.querySelectorAll('[data-edit-when]').forEach(b => { b.disabled = dateless; const on = !dateless && (b.dataset.editWhen === 'today' ? (!date || date === today) : date === addDays(today, 1)); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     $('edit-date-field').querySelector('.field-head>span').textContent = repeat === 'weekly' ? '从哪天' : '日期';
+    const lead = Number($('edit-lead').value) || 0;
+    $('edit-lead-row').hidden = !(repeat === 'none' && date > today);
+    document.querySelectorAll('[data-edit-lead]').forEach(b => { const on = Number(b.dataset.editLead) === lead; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     syncPickers();
   }
   function openEdit(id) {
@@ -17,6 +20,7 @@
     form.dataset.editId = id;
     $('edit-title').value = task.title;
     $('edit-date').value = task.date || '';
+    $('edit-lead').value = String(task.lead || 0);
     $('edit-pinned').checked = task.pinned;
     $('edit-delete').dataset.id = id;
     form.elements.duration.value = String(task.duration || 0);
@@ -48,7 +52,7 @@
     if (closeAdd()) return true;
     if (closeSearch()) return true;
     if (document.body.dataset.view === 'settings') { settingsPage !== 'index' ? openSettingsPage('index') : setView('tasks'); return true; }
-    if (document.body.dataset.view === 'review') { setView('tasks'); return true; }
+    if (document.body.dataset.view === 'review' || document.body.dataset.view === 'calendar') { setView('tasks'); return true; }
     return false;
   };
   // iPhone: no system back gesture inside the app, so a swipe from the left edge goes back like the Android back button.
@@ -64,6 +68,7 @@
       const view = document.body.dataset.view;
       if (view === 'settings') return { el: document.querySelector('.settings-panel') };
       if (view === 'review') return { el: document.getElementById('review-panel') };
+      if (view === 'calendar') return { el: document.getElementById('calendar-panel') };
       return null;
     };
     let start = null;
@@ -109,8 +114,9 @@
     const today = dayKey();
     let flags = '';
     if (t.repeat !== 'none') flags += `<span class="meta-flag meta-repeat">${icon('repeat')}${repeatLabel(t)}</span>`;
-    if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
-    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '只显示时间'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
+    if (t.repeat === 'none' && t.date && t.date > today && dueToday(t)) { const n = Math.round((new Date(t.date) - new Date(today)) / 864e5); flags += `<span class="meta-flag meta-soon">${icon('calendar-check')}还有 ${n} 天 · ${dateLabel(t.date)}</span>`; }
+    else if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
+    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '到点弹通知'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
     if (t.subtasks?.length) flags += `<span class="meta-flag">${icon('list-checks')}${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}</span>`;
     if (t.note) flags += `<span class="meta-flag" title="有备注">${icon('sticky-note')}</span>`;
     return flags;
@@ -177,6 +183,7 @@
     renderPreview();
     if (settingsPage === 'index') renderSettingsSummary();
     if (document.body.dataset.view === 'review') renderReview();
+    if (document.body.dataset.view === 'calendar') renderCalendar();
     if (document.body.classList.contains('searching')) renderSearch();
     renderFocusBar();
     icons();

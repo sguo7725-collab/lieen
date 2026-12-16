@@ -37,7 +37,7 @@ let browser;
     assert.equal(await page.locator('#rs-count').textContent(), '4', 'Only this year’s four completions count');
     assert.equal(await page.locator('#review-chart .bar').nth(2).locator('.bar-val').textContent(), '2', 'March has two');
     assert.match(await page.locator('#review-range').textContent(), /2026/);
-    assert.match(await page.locator('.review-card h3').first().textContent(), /每月完成/);
+    assert.match(await page.locator('#review-panel .review-card h3').first().textContent(), /每月完成/);
     await page.screenshot({ path: path.join(review, 'v118-year-390.png') });
     await page.locator('[data-shift="-1"]').click();
     assert.equal(await page.locator('#rs-count').textContent(), '1', 'Last year has one');
@@ -70,7 +70,7 @@ let browser;
     assert.equal(await page.locator('#add-ring-row').isHidden(), true, 'No ring choice until a time is picked');
     await page.locator('#task-input').fill('交周报');
     await page.locator('[data-add-time="18:00"]').click();
-    assert.equal(await page.locator('#add-ring-row').isVisible(), true, 'Picking a time shows 只显示时间 / 响铃提醒');
+    assert.equal(await page.locator('#add-ring-row').isVisible(), true, 'Picking a time shows 弹通知 / 响铃提醒');
     assert.equal(await page.locator('[data-add-ring="0"]').getAttribute('aria-pressed'), 'true', 'Default: only show the time');
     await page.locator('#add-form').evaluate(f => f.requestSubmit());
     let t = (await tasksNow()).find(x => x.title === '交周报');
@@ -110,7 +110,7 @@ let browser;
     await page.locator('#edit-form').evaluate(f => f.requestSubmit());
     assert.equal((await tasksNow()).find(x => x.title === '吃药').ring, false, 'Edit turns ringing off');
 
-    // At the time: only ringing tasks remind
+    // At the time: every task with a time reminds (1.47); 响铃 only adds the sound
     await page.evaluate(() => { window.__notes = []; });
     await page.locator('.task-row', { hasText: '交周报' }).locator('.task-title').click();
     await page.locator('[data-edit-panel=time]').click();
@@ -121,7 +121,7 @@ let browser;
     assert.match(await page.locator('#toast-message').textContent(), /18:00 交周报/, 'A ringing task reminds at its time');
     await page.clock.fastForward('03:00:00');
     await page.clock.runFor(20000);
-    assert.doesNotMatch(await page.locator('#toast-message').textContent(), /吃药/, 'A time-only task stays quiet');
+    assert.match(await page.locator('#toast-message').textContent(), /吃药/, '1.47: a time-only task reminds too (弹通知)');
     assert.equal(await page.locator('#ring-toggle').count(), 0, 'No global ring switch any more');
     await context.close();
   }

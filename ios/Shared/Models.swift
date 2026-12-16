@@ -45,11 +45,13 @@ struct TodoItem: Codable, Identifiable, Hashable {
     var repeatDay: Int?
     /// Reminder time "HH:MM" (same field as the web app); empty means none.
     var time: String = ""
+    /// 1.47: show a dated one-off this many days before its date (0 = on the day).
+    var lead: Int = 0
 
     static let maxTitleLength = 120
 
     enum CodingKeys: String, CodingKey {
-        case id, title, group, pinned, done, completedAt, createdAt, archivedAt, date, repeatDay, time
+        case id, title, group, pinned, done, completedAt, createdAt, archivedAt, date, repeatDay, time, lead
         case repeatRule = "repeat"
     }
 
@@ -93,6 +95,8 @@ struct TodoItem: Codable, Identifiable, Hashable {
         self.repeatDay = repeatRule == .weekly ? (day.flatMap { (0...6).contains($0) ? $0 : nil } ?? DayKey.weekday()) : nil
         let time: String = (try? c.decodeIfPresent(String.self, forKey: .time)) ?? ""
         self.time = time.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil ? time : ""
+        let lead = (try? c.decodeIfPresent(Int.self, forKey: .lead)) ?? 0
+        self.lead = self.date.isEmpty ? 0 : min(max(lead, 0), 60)
     }
 
     static func newID() -> String {
