@@ -130,7 +130,7 @@ h2{font:400 clamp(34px,4.6vw,64px)/1.16 var(--serif);letter-spacing:.02em;margin
 .wall figure{margin:0}
 .wall figure:nth-child(odd){transform:translateY(90px)}
 .wall .phone{border-radius:34px;padding:6px}
-.wall .phone video{border-radius:28px}
+.wall .phone video,.wall .phone img{border-radius:28px}
 .wall figcaption{margin-top:14px;text-align:center}
 .wall figcaption b{display:block;font:400 22px/1.2 var(--serif)}
 .wall figcaption span{font-size:12.5px;color:var(--soft)}
@@ -816,6 +816,21 @@ h2{font-family:var(--display)!important;font-weight:900!important;letter-spacing
     var once = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add(e.target.matches('.swap-list li') ? 'done' : 'in'); once.unobserve(e.target); } }); }, { rootMargin: '0px 0px -18% 0px' });
     document.querySelectorAll('.reveal,.swap-list li').forEach(function (el) { once.observe(el); });
   } else document.querySelectorAll('.reveal,.swap-list li').forEach(function (el) { el.classList.add('in', 'done'); });
+
+  /* 手机上用动图代替视频：夸克、UC、vivo 等浏览器会把 <video> 接管，盖上自己的播放按钮和进度条（「畅播」）。
+     动图是图片，不会被接管，也更省流量；电脑上仍用更清晰的视频。 */
+  if (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+    [].slice.call(document.querySelectorAll('video')).forEach(function (v) {
+      var src = (v.getAttribute('src') || v.dataset.src || '').replace(/\.mp4$/, '.webp');
+      if (!src) return;
+      var img = document.createElement('img');
+      img.src = src; img.alt = v.getAttribute('aria-label') || ''; img.decoding = 'async';
+      if (v.getAttribute('preload') === 'none') img.loading = 'lazy';
+      img.className = v.className; img.style.cssText = v.style.cssText;
+      v.removeAttribute('src'); v.load && v.load();
+      v.parentNode.replaceChild(img, v);
+    });
+  }
 
   /* 视频：只在看得见的时候放；有的手机浏览器要碰一下屏幕才肯放 */
   var vids = [].slice.call(document.querySelectorAll('video')), seen = new Set();
