@@ -2,7 +2,7 @@
 
 // VERSION is stamped by scripts/build-web.cjs from the contents of every other file in app/: it changes
 // exactly when a cached file changes, which keeps each installed shell coherent. Do not edit it by hand.
-const VERSION = 'web-89e6eb308ecb';
+const VERSION = 'web-efe4cf8e186d';
 const PREFIX = `suisui-pwa-${encodeURIComponent(self.registration.scope)}-`;
 const CACHE = PREFIX + VERSION;
 const SHELL = [

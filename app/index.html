@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.47.1">
+  <meta name="app-version" content="1.48">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -217,6 +217,7 @@
                 <button data-settings-page="language" style="--i:3"><span class="row-ico"><i data-lucide="languages"></i></span><span class="row-label">语言 · Language<small class="row-sub">简体中文 / English</small></span><span class="row-value" id="sum-lang"></span><i data-lucide="chevron-right" class="row-chev"></i></button>
               </div>
               <div class="settings-list" style="--i:4">
+                <button data-settings-page="account" id="account-row" hidden><span class="row-ico"><i data-lucide="circle-user-round"></i></span><span class="row-label">账号<small class="row-sub">手机号登录，多台设备同步</small></span><span class="row-value" id="sum-account">未登录</span><i data-lucide="chevron-right" class="row-chev"></i></button>
                 <button data-settings-page="data"><span class="row-ico"><i data-lucide="shield-check"></i></span><span class="row-label">数据<small class="row-sub">备份、导入，换手机用</small></span><span class="row-value">仅本机</span><i data-lucide="chevron-right" class="row-chev"></i></button>
                 <button id="about-row"><span class="row-ico"><i data-lucide="info"></i></span><span class="row-label">关于<small class="row-sub">版本、隐私政策、反馈</small></span><span class="row-value" id="sum-about">1.22.0</span><i data-lucide="chevron-right" class="row-chev"></i></button>
               </div>
@@ -357,6 +358,56 @@
               <label class="setting-row" for="archive-toggle"><span>每天自动把前一天完成的事移入历史</span><input type="checkbox" id="archive-toggle" class="switch"></label>
               <p class="setting-note">重复的事项（每天、工作日、每周）完成后，到下一次该做的那天会自动回到待完成。</p>
             </fieldset>
+            </div>
+            <div class="settings-page" data-page="account" hidden>
+              <div id="acct-out">
+                <fieldset><legend id="acct-legend">登录 / 注册</legend>
+                  <p class="setting-note acct-lead" id="acct-lead">登录后，待办会在你的手机和平板之间自动同步，换手机也不会丢。一个账号最多同时登录 2 台设备。没注册过的手机号，用验证码登录会直接注册。</p>
+                  <div class="acct-tabs" role="tablist" id="acct-tabs">
+                    <button type="button" role="tab" data-acct-mode="code" aria-selected="true">验证码登录</button>
+                    <button type="button" role="tab" data-acct-mode="pw" aria-selected="false">密码登录</button>
+                  </div>
+                  <form class="acct-form" id="acct-form" autocomplete="on" novalidate>
+                    <label class="acct-field" data-for="phone"><span>手机号</span><input id="acct-phone" name="tel" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="11 位手机号"></label>
+                    <label class="acct-field" data-for="code"><span>验证码</span><input id="acct-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字"><button type="button" class="acct-send" id="acct-send">获取验证码</button></label>
+                    <label class="acct-field" data-for="pw"><span id="acct-pw-label">密码</span><input id="acct-pw" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位"><button type="button" class="acct-eye" id="acct-eye" aria-label="显示密码"><i data-lucide="eye"></i></button></label>
+                    <p class="acct-error" id="acct-error" role="alert" hidden></p>
+                    <button class="primary-button acct-submit" id="acct-submit">登录</button>
+                    <div class="acct-links"><button type="button" class="text-button" id="acct-forgot">忘记密码</button><button type="button" class="text-button" id="acct-back" hidden>返回登录</button></div>
+                  </form>
+                  <p class="setting-note acct-agree">登录即表示同意 <a href="privacy.html" target="_blank" rel="noopener">隐私政策</a>。不登录也能照常使用，待办只存在这台设备上。</p>
+                </fieldset>
+              </div>
+              <div id="acct-in" hidden>
+                <fieldset><legend>我的账号</legend>
+                  <div class="backup-head acct-head"><i data-lucide="circle-user-round"></i><div><b id="acct-phone-shown"></b><small id="acct-sync-state">已开启同步</small></div></div>
+                  <div class="button-row"><button class="secondary-button" id="acct-sync-now"><i data-lucide="refresh-cw"></i>立即同步</button></div>
+                </fieldset>
+                <fieldset><legend>登录的设备 <small id="acct-dev-count"></small></legend>
+                  <div class="acct-devices" id="acct-devices"></div>
+                  <p class="setting-note">最多同时登录 2 台设备。在第 3 台设备登录时，最久没用的那台会自动退出（它上面的待办不会删）。</p>
+                </fieldset>
+                <fieldset><legend>账号与安全</legend>
+                  <details class="acct-more" id="acct-pw-box"><summary>修改密码</summary>
+                    <form class="acct-form" id="acct-pw-form" novalidate>
+                      <label class="acct-field"><span>原密码</span><input id="acct-old" type="password" maxlength="64" autocomplete="current-password"></label>
+                      <label class="acct-field"><span>新密码</span><input id="acct-new" type="password" maxlength="64" autocomplete="new-password" placeholder="至少 6 位"></label>
+                      <p class="acct-error" id="acct-pw-error" role="alert" hidden></p>
+                      <button class="secondary-button">保存新密码</button>
+                      <p class="setting-note">忘了原密码：先退出登录，再点「忘记密码」用验证码重设。</p>
+                    </form>
+                  </details>
+                  <button class="secondary-button acct-logout" id="acct-logout"><i data-lucide="log-out"></i>退出登录</button>
+                  <details class="acct-more acct-danger" id="acct-del-box"><summary>注销账号</summary>
+                    <form class="acct-form" id="acct-del-form" novalidate>
+                      <p class="setting-note">注销后，服务器上这个账号的待办和登录记录会全部删除，不能恢复；各台设备上已经有的待办会留在本机。通过账号得到的 Pro 会收回，在这台手机上自己购买的 Pro 不受影响。</p>
+                      <label class="acct-field"><span>密码</span><input id="acct-del-pw" type="password" maxlength="64" autocomplete="current-password" placeholder="输入密码确认"></label>
+                      <p class="acct-error" id="acct-del-error" role="alert" hidden></p>
+                      <button class="secondary-button danger-button">注销账号</button>
+                    </form>
+                  </details>
+                </fieldset>
+              </div>
             </div>
             <div class="settings-page" data-page="data" hidden>
               <fieldset><legend>备份</legend>

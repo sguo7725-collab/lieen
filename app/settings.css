@@ -683,3 +683,49 @@ body.adding .icp-footer{display:none}
 .about-update{width:100%;margin:6px 0 10px}
 #sum-about.has-update{font-weight:650}
 #sum-about.has-update:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:6px;vertical-align:middle}
+
+/* 1.48 账号：手机号 + 验证码 / 密码登录，同步状态，设备列表 */
+.acct-lead{margin:0 0 14px}
+.acct-tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--surface);margin-bottom:14px}
+.acct-tabs button{flex:1;min-height:36px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:560}
+.acct-tabs button[aria-selected=true]{background:var(--white);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.acct-form{display:flex;flex-direction:column;gap:10px}
+.acct-field{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 4px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.acct-field[hidden]{display:none}
+.acct-field>span{flex:none;width:52px;font-size:14px;color:var(--muted)}
+.acct-field input{flex:1;min-width:0;height:46px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:none}
+.acct-field:focus-within{border-color:var(--ink)}
+.acct-send{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;font-weight:560;white-space:nowrap}
+.acct-send:disabled{color:var(--muted)}
+.acct-eye{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.acct-eye svg{width:18px;height:18px}
+.acct-error{margin:0;color:#c0392b;font-size:13.5px;line-height:1.45}
+.acct-submit{min-height:50px;justify-content:center;font-size:16px}
+.acct-submit:disabled{opacity:.55}
+.acct-links{display:flex;justify-content:space-between;min-height:32px}
+.acct-links .text-button{font-size:13.5px;color:var(--muted)}
+.acct-agree{margin:14px 0 0}
+.acct-agree a{color:inherit;text-decoration:underline}
+.acct-head{border-bottom:0;margin-bottom:0}
+.acct-devices{display:flex;flex-direction:column}
+.acct-device{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
+.acct-device:last-child{border-bottom:0}
+.acct-device>svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.acct-device div{flex:1;min-width:0}
+.acct-device b{display:block;font-size:15px;font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-device small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.acct-device .text-button{flex:none;font-size:13.5px}
+.acct-more{border-bottom:1px solid var(--line)}
+.acct-more summary{min-height:50px;display:flex;align-items:center;font-size:15px;cursor:pointer;list-style:none}
+.acct-more summary::-webkit-details-marker{display:none}
+.acct-more summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.acct-more[open] summary::after{transform:rotate(225deg)}
+.acct-more .acct-form{padding:2px 0 16px}
+.acct-logout{width:100%;justify-content:flex-start;gap:12px;min-height:50px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;box-shadow:none!important;padding:0 2px;font-size:15px}
+.acct-danger summary{color:#c0392b}
+.danger-button{color:#c0392b;border-color:#f0c4c4}
+html[data-style=night] .acct-tabs button[aria-selected=true]{background:#2c2c2c;box-shadow:none}
+html[data-style=night] .acct-field{background:#1b1b1b}
+html[data-style=night] :is(.acct-error,.acct-danger summary,.danger-button){color:#ef8a96}
+/* the field's own border shows focus; no second thick ring around it */
+.acct-field input:focus-visible,label.acct-field:has(input:focus-visible){outline:0}

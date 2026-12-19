@@ -42,6 +42,8 @@ const SUITES = [
   ['pay', 'verify-pay.cjs'],                  // checkout against a local order server; Pro stays with the phone that paid
   ['entitlement', 'verify-entitlement.cjs'],  // shipped build (no server): no free Pro, no fake codes
   ['server', 'verify-server.cjs'],            // order / licence server
+  ['account-server', 'verify-account-server.cjs'], // 1.48 账号后台: 验证码/密码登录, 2 台设备, 同步, Pro 跟着账号, 注销, 短信签名
+  ['account', 'verify-account.cjs'],          // 1.48 账号 App 端: 两台设备互相同步, 第三台挤下线, 退出, 忘记密码
   ['admin', 'verify-admin-groups.cjs'],      // admin: 兑换码 groups, group export, bulk select
   ['afdian', 'verify-afdian.cjs'],           // 爱发电 automatic unlock (stand-in afdian API)
   ['ios-bridge', 'verify-ios-bridge.cjs'],    // the iPhone shell's bridge script

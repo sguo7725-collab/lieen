@@ -185,6 +185,8 @@
     }
     $('storage-status').textContent = storageCopy();
     scheduleLockNotification();
+    // 1.48: the account sync (pro.js) pushes changes a moment after each save
+    try { window.dispatchEvent(new Event('suisui:saved')); } catch { /* ignore */ }
   }
   // Called by the Android shell when the lock-screen card changed the data (or on resume).
   // Take the stored native copy if it changed since this page last read or wrote it.

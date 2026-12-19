@@ -73,7 +73,7 @@
   /* ---------- 概览 ---------- */
   let days = 30;
   seg($('range'), 'days', d => { days = Number(d); loadOverview(); });
-  const ACTIONS = { 'order.new': '新的扫码订单', 'order.confirm': '确认收款', 'order.reject': '驳回订单', 'order.refund': '退款', 'afdian.paid': '爱发电收款', 'afdian.claim': '爱发电订单解锁', redeem: '兑换码解锁', 'redeem.fail': '兑换失败', 'codes.create': '生成兑换码', 'code.disable': '停用兑换码', 'code.enable': '启用兑换码', 'code.reset': '清空兑换码的设备', 'unlock.revoke': '撤销设备', settings: '修改设置', 'qr.upload': '上传收款码', 'qr.remove': '移除收款码', 'admin.login': '登录', 'admin.login.fail': '登录失败', 'admin.setup': '设定管理密码', 'admin.password': '修改密码', 'backup.download': '下载备份', 'afdian.webhook': '爱发电通知', 'update.publish': '发布 App 更新提醒' };
+  const ACTIONS = { 'order.new': '新的扫码订单', 'order.confirm': '确认收款', 'order.reject': '驳回订单', 'order.refund': '退款', 'afdian.paid': '爱发电收款', 'afdian.claim': '爱发电订单解锁', redeem: '兑换码解锁', 'redeem.fail': '兑换失败', 'codes.create': '生成兑换码', 'code.disable': '停用兑换码', 'code.enable': '启用兑换码', 'code.reset': '清空兑换码的设备', 'unlock.revoke': '撤销设备', settings: '修改设置', 'qr.upload': '上传收款码', 'qr.remove': '移除收款码', 'admin.login': '登录', 'admin.login.fail': '登录失败', 'admin.setup': '设定管理密码', 'admin.password': '修改密码', 'backup.download': '下载备份', 'afdian.webhook': '爱发电通知', 'update.publish': '发布 App 更新提醒', 'account.new': '新用户注册', 'account.login': '账号登录', 'account.reset': '用户重设密码', 'account.password': '用户改密码', 'account.delete': '用户注销账号', 'account.pro': 'Pro 绑定到账号', 'sms.send': '发送验证码', 'sms.fail': '验证码发送失败', 'sms.settings': '修改短信设置' };
   const describe = (action, detail) => { let d = detail; try { const j = JSON.parse(detail); d = j.order || j.code || j.batch && `${j.batch} · ${j.count} 个` || j.trade || Object.values(j).join(' · '); } catch {} return `${ACTIONS[action] || action}${d ? ` <span class="muted">${esc(d)}</span>` : ''}`; };
   async function loadOverview() {
     const s = await api(`/stats?days=${days}`);
@@ -261,6 +261,7 @@
   /* ---------- 设置 ---------- */
   async function loadSettings() {
     const [s, cfg, log] = await Promise.all([api('/settings'), api('/app-config'), api('/audit')]);
+    loadSms();
     const f = $('shop-form');
     for (const [k, v] of Object.entries(s)) { const el = f.elements[k]; if (!el) continue;
       if (el instanceof RadioNodeList) { [...el].forEach(r => { r.checked = r.value === v; }); continue; }
@@ -284,6 +285,20 @@
     if (!body.updVersion) return toast('先填最新版本号');
     if (!(await confirmBox(`发布 ${body.updVersion} 的更新提醒？用户打开 App 时会弹出提示${body.updForce ? '，而且必须更新才能继续用' : ''}。`, '发布'))) return;
     try { await api('/settings', { method: 'PUT', body: JSON.stringify(body) }); toast('已发布更新提醒'); $('update-saved').textContent = '已发布 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); loadSettings(); } catch (err) { toast(err.message); }
+  });
+  /* 1.48 短信验证码 + 账号 */
+  async function loadSms() {
+    try {
+      const [s, a] = await Promise.all([api('/sms'), api('/accounts')]);
+      const f = $('sms-form'); f.akId.value = s.akId || ''; f.akSecret.value = s.hasSecret ? '••••••' : ''; f.sign.value = s.sign || ''; f.template.value = s.template || '100001'; f.scheme.value = s.scheme || '';
+      $('sms-state').textContent = s.smsReady ? '已开通' : '还没开通：用户只能用密码登录（新用户注册不了）';
+      $('acct-stats').textContent = `已注册 ${a.accounts} 个账号 · 7 天内用过 ${a.online} 个`;
+    } catch (err) { $('sms-state').textContent = err.message; }
+  }
+  $('sms-form').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target;
+    const body = { akId: f.akId.value.trim(), sign: f.sign.value.trim(), template: f.template.value.trim(), scheme: f.scheme.value.trim(), ...(f.akSecret.value && f.akSecret.value !== '••••••' ? { akSecret: f.akSecret.value } : {}) };
+    try { await api('/sms', { method: 'PUT', body: JSON.stringify(body) }); toast('短信设置已保存'); loadSms(); } catch (err) { toast(err.message); }
   });
   $('update-withdraw').addEventListener('click', async () => {
     if (!(await confirmBox('撤回更新提醒？还没看到的用户就不会再弹了。', '撤回'))) return;

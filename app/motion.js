@@ -74,6 +74,9 @@
     'chart-column': k([{ scale: '1 1' }, { scale: '1 .55' }, { scale: '1 1.1' }, { scale: '1 1' }], 560, out, '50% 92%'),
     'square-plus': k([{ rotate: '0deg', scale: 1 }, { rotate: '90deg', scale: 1.1 }, { rotate: '90deg', scale: 1 }], 520, spring),
     'refresh-cw': k([{ rotate: '0deg' }, { rotate: '360deg' }], 700, out),
+    // 1.48 账号
+    'circle-user-round': k([{ scale: 1, translate: '0 0' }, { scale: 1.1, translate: '0 -2px' }, { scale: 1, translate: '0 0' }], 480, spring),
+    'log-out': nudge('4px 0'), smartphone: pop, monitor: pop,
     'list-todo': k([{ translate: '0 0' }, { translate: '3px 0' }, { translate: '0 0' }], 420, spring),
     'arrow-up': k([{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 0' }], 420, spring),
     folder: k([{ scale: 1, rotate: '0deg' }, { scale: 1.1, rotate: '-8deg' }, { scale: 1, rotate: '0deg' }], 480, spring),

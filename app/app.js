@@ -307,6 +307,8 @@
     }
     $('storage-status').textContent = storageCopy();
     scheduleLockNotification();
+    // 1.48: the account sync (pro.js) pushes changes a moment after each save
+    try { window.dispatchEvent(new Event('suisui:saved')); } catch { /* ignore */ }
   }
   // Called by the Android shell when the lock-screen card changed the data (or on resume).
   // Take the stored native copy if it changed since this page last read or wrote it.
@@ -369,7 +371,7 @@
     else updateWallpaperHole();
   }
   /* Settings: an index of four pages instead of one long scroll. */
-  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言' };
+  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言', account: '账号' };
   function openSettingsPage(page, fresh = false) {
     if (!SETTINGS_TITLES[page]) page = 'index';
     const deeper = page !== 'index' && settingsPage === 'index', back = page === 'index' && settingsPage !== 'index';
@@ -385,6 +387,7 @@
     if (page === 'index') renderSettingsSummary();
     if (page === 'lock') renderNotifySetting();
     if (page === 'look') ensureCuteFonts();
+    if (page === 'account') window.dispatchEvent(new Event('suisui:account-page'));
     updateWallpaperHole();
     icons($('settings-panel'));
   }
@@ -3042,7 +3045,7 @@
   window.suisui = { dayKey, rollover: () => rollover(), notificationContent, dueToday, version: SCHEMA };
   // Pro (app/pro.js) reads and changes state through this; the base app runs the same without it.
   window.suisui.pro = {
-    get state() { return state; }, save, render, applySettings, showToast, hideToast, icons, esc, dayKey, addDays, pending, groupOf, haptic, lunar,
+    get state() { return state; }, save, render, applySettings, closeEdit, normalizeTask, normalizeArchived, normalizeGroups, normalizeLog, cleanSettings, openSettingsPage, renderSettingsSummary, showToast, hideToast, icons, esc, dayKey, addDays, pending, groupOf, haptic, lunar,
     native: NATIVE, platform: IOS_APP ? 'ios' : ANDROID ? 'android' : 'web', isPreview: PREVIEW, lockMode: LOCK_MODE,
     saveImage(canvas, name) { posterBlob = null; return new Promise(resolve => canvas.toBlob(async blob => { posterBlob = blob; posterName = name; $('poster-image').src = canvas.toDataURL('image/png'); await savePoster(); resolve(); }, 'image/png')); }
   };

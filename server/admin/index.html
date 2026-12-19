@@ -108,6 +108,21 @@
           <label>苹果用户打开的页面<input name="updIos" placeholder="https://app.suisuiqingdan.com/"></label>
           <div class="form-foot"><button class="btn primary" type="submit">发布更新提醒</button><button class="btn ghost" type="button" id="update-withdraw">撤回提醒</button><span class="muted" id="update-saved"></span></div>
         </form>
+        <form class="card form" id="sms-form" autocomplete="off">
+          <div class="card-head"><h2>账号 · 短信验证码</h2><span class="muted" id="sms-state"></span></div>
+          <p class="muted" id="acct-stats"></p>
+          <p class="muted">用户用手机号登录 App 时，验证码由阿里云「号码认证服务 → 短信认证」发出（每条约 5 分钱）。在阿里云开通后，建一个只有「号码认证」权限的 RAM 用户，把它的 AccessKey 填在这里；签名和模板用控制台「赠送签名」「赠送模板」里的。AccessKey Secret 保存后不会再显示。</p>
+          <div class="row2">
+            <label>AccessKey ID<input name="akId" maxlength="64" spellcheck="false"></label>
+            <label>AccessKey Secret<input name="akSecret" type="password" maxlength="100" spellcheck="false" placeholder="只在要更换时填写"></label>
+          </div>
+          <div class="row3">
+            <label>短信签名<input name="sign" maxlength="30" placeholder="赠送签名，例如 速通互联验证码"></label>
+            <label>模板 CODE<input name="template" maxlength="30" placeholder="100001"></label>
+            <label>方案名称（可不填）<input name="scheme" maxlength="20"></label>
+          </div>
+          <div class="form-foot"><button class="btn primary" type="submit">保存短信设置</button></div>
+        </form>
         <form class="card form" id="shop-form">
           <div class="card-head"><h2>价格</h2></div>
           <div class="row3">

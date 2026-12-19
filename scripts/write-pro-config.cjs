@@ -12,9 +12,10 @@ const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 // App Store build (TestFlight / App Store workflow): Pro is Apple's in-app purchase, nothing else.
+// 1.48: the 账号 sign-in (sync only, no Pro through the account) still talks to our server.
 if ((process.env.PRO_STORE || '').trim() === 'appstore') {
   fs.writeFileSync(path.join(root, 'app', 'pro-config.js'), `/* 碎碎清单 Pro — App Store build, written by scripts/write-pro-config.cjs. Pro is the in-app purchase (ProStore.swift). */
-window.SUISUI_PRO_CONFIG = window.SUISUI_PRO_CONFIG || {"store":"appstore"};
+window.SUISUI_PRO_CONFIG = window.SUISUI_PRO_CONFIG || ${JSON.stringify({ store: 'appstore', accountServer: ((process.env.PRO_SERVER || '').trim() || 'https://suisuiqingdan.com').replace(/\/$/, '') })};
 `);
   execFileSync(process.execPath, [path.join(__dirname, 'build-web.cjs')], { stdio: 'inherit' });
   console.log('Pro for this build: App Store in-app purchase');

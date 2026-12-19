@@ -40,7 +40,7 @@
     else updateWallpaperHole();
   }
   /* Settings: an index of four pages instead of one long scroll. */
-  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言' };
+  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言', account: '账号' };
   function openSettingsPage(page, fresh = false) {
     if (!SETTINGS_TITLES[page]) page = 'index';
     const deeper = page !== 'index' && settingsPage === 'index', back = page === 'index' && settingsPage !== 'index';
@@ -56,6 +56,7 @@
     if (page === 'index') renderSettingsSummary();
     if (page === 'lock') renderNotifySetting();
     if (page === 'look') ensureCuteFonts();
+    if (page === 'account') window.dispatchEvent(new Event('suisui:account-page'));
     updateWallpaperHole();
     icons($('settings-panel'));
   }

@@ -37,7 +37,7 @@
     const d = $('update-dialog'); if (!d) return;
     $('update-title').textContent = `有新版本 ${u.version}`;
     const notes = String(u.notes || '').split('\n').map(x => x.trim()).filter(Boolean);
-    $('update-notes').replaceChildren(...notes.map(t => { const li = document.createElement('li'); li.textContent = t.replace(/^\d+[.、)）]\s*/, ''); return li; }));
+    $('update-notes').replaceChildren(...notes.map(t => { const li = document.createElement('li'); li.textContent = t.replace(/^(\d+[.、)）]|[·•●・\-*—])\s*/, ''); return li; }));
     $('update-notes').hidden = !notes.length;
     $('update-keep').textContent = API.platform === 'ios' ? '下载页会在浏览器里打开，按页面提示更新。' : '直接装在现在的 App 上，待办和会员都会保留。';
     const btn = $('update-now'); btn.disabled = false; btn.textContent = '立即更新'; delete btn.dataset.browser;
@@ -63,13 +63,15 @@
     if (btn) { btn.hidden = !has; if (has) btn.textContent = `更新到 ${u.version}`; }
     if (sum && has) { sum.textContent = `有新版本 ${u.version}`; sum.classList.add('has-update'); }
   }
-  async function checkUpdate() {
+  /* 1.48: ask the server on every start and again when the App comes back after 30 minutes (it was every 3 hours,
+     so a notice published right after someone opened the App reached them only hours later). */
+  async function checkUpdate(fresh = false) {
     if (API.lockMode || API.isPreview || API.platform === 'web') return;
     const test = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? window.__suisuiTestUpdateConfig : null;
     if (!LIVE && !test) return;
     const st = updStore();
     let u = null;
-    if (!test && Date.now() - (st.checkedAt || 0) < 3 * 36e5) u = st.known || null;
+    if (!test && !fresh && Date.now() - (st.checkedAt || 0) < 30 * 60e3) u = st.known || null;
     else {
       try {
         const cfg = test ? await test() : await (await fetch(SERVER + '/api/config?qr=plans', { cache: 'no-store' })).json();
@@ -88,5 +90,6 @@
     const ask = () => { if (document.querySelector('dialog[open]')) { if (++tries < 120) setTimeout(ask, 2000); return; } openUpdate(u, true); };
     ask();
   }
-  setTimeout(checkUpdate, 3000);
+  setTimeout(() => checkUpdate(true), 3000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && updInfo?.force && !$('update-dialog').open) openUpdate(updInfo, false); });

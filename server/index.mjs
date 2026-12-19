@@ -18,6 +18,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setupAccounts } from './accounts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -284,7 +285,7 @@ async function readBody(req, limit = 64 * 1024) {
   for await (const c of req) { n += c.length; if (n > limit) throw Object.assign(new Error('too large'), { status: 413 }); chunks.push(c); }
   return Buffer.concat(chunks);
 }
-async function json(req) { const b = await readBody(req); if (!b.length) return {}; try { return JSON.parse(b.toString('utf8')); } catch { throw Object.assign(new Error('bad json'), { status: 400 }); } }
+async function json(req, limit) { const b = await readBody(req, limit); if (!b.length) return {}; try { return JSON.parse(b.toString('utf8')); } catch { throw Object.assign(new Error('bad json'), { status: 400 }); } }
 const PUBLIC_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' };
 
 /* ---------------- stats ---------------- */
@@ -327,6 +328,8 @@ if (process.env.NO_BACKUP !== '1') { setTimeout(() => { try { backup(); } catch 
 /* ---------------- routes ---------------- */
 const ERR_TEXT = { bad: '兑换码不存在', disabled: '这个兑换码已停用', expired: '兑换码已过期', full: '这个兑换码绑定的设备已满', unpaid: '订单还没付款', amount: '订单金额不对', 'other-plan': '这不是 Pro 的订单', 'not-found': '没找到这个订单号', 'afdian-off': '爱发电还没接好', 'afdian-unreachable': '暂时连不上爱发电，稍后再试', 'afdian-error': '爱发电返回错误', rate: '试得太频繁了，过一会儿再试', closed: '现在不能扫码下单', device: '缺少设备信息' };
 
+const accounts = setupAccounts({ db, q, now, audit, limited, over, hashPw, checkPw, sha, getSetting, licence, newId, cleanDevice, cleanText, tx, ERR_TEXT });
+
 async function publicApi(req, res, url) {
   const p = url.pathname, ip = ipOf(req);
   if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', PUBLIC_CORS);
@@ -348,7 +351,7 @@ async function publicApi(req, res, url) {
     return send(res, 200, fs.readFileSync(f), getSetting(month ? 'qr.type.month' : 'qr.type', 'image/png'), { ...PUBLIC_CORS, 'Cache-Control': 'public, max-age=300' });
   }
   if (req.method !== 'POST') return out(404, { error: 'not-found' });
-  const b = await json(req), device = cleanDevice(b.device), platform = cleanText(b.platform, 12), version = cleanText(b.version, 24), model = cleanText(b.model, 40);
+  const b = await json(req, p === '/api/sync' ? 4 * 1024 * 1024 : undefined), device = cleanDevice(b.device), platform = cleanText(b.platform, 12), version = cleanText(b.version, 24), model = cleanText(b.model, 40);
   if (p === '/api/afdian/webhook') {
     const o = b?.data?.order; if (!o?.out_trade_no) return out(200, { ec: 200, em: '' });
     // the webhook is not signed: only trust what afdian's own API confirms (when the token is set)
@@ -356,6 +359,8 @@ async function publicApi(req, res, url) {
     if (!a.error) upsertAfdian({ ...a.order, custom_order_id: a.order.custom_order_id || o.custom_order_id }); else audit('afdian.webhook', { trade: o.out_trade_no, check: a.error });
     return out(200, { ec: 200, em: '' });
   }
+  // 1.48 账号与同步（accounts.mjs）
+  if (await accounts.handle(p, req, b, ip, out, err)) return;
   if (!device) return err('device');
 
   if (p === '/api/trial') {
@@ -459,7 +464,7 @@ async function publicApi(req, res, url) {
     const lid = cleanText(b.lid, 40); const a = q('SELECT * FROM activations WHERE id = ?').get(lid);
     if (!a || a.device !== device) return out(200, { ok: false });
     q("UPDATE activations SET last_seen = ?, hw = CASE WHEN hw = '' THEN ? ELSE hw END WHERE id = ?").run(now(), cleanDevice(b.hw), lid);
-    return out(200, { ok: !a.revoked_at });
+    return out(200, { ok: !a.revoked_at && !accounts.derivedRevoked(a) });
   }
   return out(404, { error: 'not-found' });
 }
@@ -612,6 +617,24 @@ async function adminApi(req, res, url) {
   }
   if (p === '/qr' && req.method === 'DELETE') { const month = url.searchParams.get('plan') === 'month'; fs.rmSync(path.join(DATA, month ? 'pay-qr-month' : 'pay-qr'), { force: true }); audit('qr.remove', month ? '月付' : ''); return ok(res, { ok: true }); }
   if (p === '/afdian/test' && req.method === 'POST') return ok(res, await afdianPing());
+  // 1.48 短信验证码（阿里云 号码认证服务 · 短信认证）：AccessKey 只在这里填，页面上只显示有没有填
+  if (p === '/sms' && req.method === 'GET') return ok(res, { akId: getSetting('sms.akId'), hasSecret: !!getSetting('sms.akSecret'), sign: getSetting('sms.sign'), template: getSetting('sms.template') || '100001', scheme: getSetting('sms.scheme'), ...accounts.stats() });
+  if (p === '/sms' && req.method === 'PUT') {
+    const b = await json(req);
+    if ('akId' in b) setSetting('sms.akId', cleanText(b.akId, 64).replace(/\s/g, ''));
+    if (typeof b.akSecret === 'string' && b.akSecret && b.akSecret !== '••••••') setSetting('sms.akSecret', b.akSecret.trim().slice(0, 100));
+    if ('sign' in b) setSetting('sms.sign', cleanText(b.sign, 30));
+    if ('template' in b) setSetting('sms.template', cleanText(b.template, 30).replace(/\s/g, '') || '100001');
+    if ('scheme' in b) setSetting('sms.scheme', cleanText(b.scheme, 20));
+    audit('sms.settings'); return ok(res, { ok: true, ...accounts.stats() });
+  }
+  if (p === '/accounts' && req.method === 'GET') {
+    const rows = q(`SELECT a.id, a.phone, a.created_at, a.last_login, a.rev, a.pro_lid,
+      (SELECT COUNT(*) FROM acct_sessions s WHERE s.account_id = a.id AND s.ended_at IS NULL) devices,
+      (SELECT COUNT(*) FROM sync_items i WHERE i.account_id = a.id AND i.kind = 'task' AND i.deleted = 0) tasks
+      FROM accounts a ORDER BY a.created_at DESC LIMIT 500`).all();
+    return ok(res, { ...accounts.stats(), list: rows.map(r => ({ ...r, phone: r.phone.slice(0, 3) + '****' + r.phone.slice(7), pro: !!r.pro_lid })) });
+  }
   if (p === '/app-config') {
     const base = shop().publicUrl || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
     return ok(res, { server: base.replace(/\/$/, ''), publicKey: PUBLIC_JWK, webhook: base.replace(/\/$/, '') + '/api/afdian/webhook' });
