@@ -226,7 +226,7 @@ let browser;
   {
     const { context, page } = await open({ proTheme: 'night' }, { proFree: true, lookTabs: true });
     await page.locator('.nav-button[data-view=settings]').click();
-    const subs = await page.locator('.settings-home .row-sub').allTextContents();
+    const subs = await page.locator('.settings-home button:not([hidden]) .row-sub').allTextContents();
     assert.equal(subs.length, 6, 'Each settings row has a one-line description');
     assert.ok(subs.every(t => t.trim().length > 3));
     await page.locator('[data-settings-page=look]').first().click(); await page.waitForTimeout(400);

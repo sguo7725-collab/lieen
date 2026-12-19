@@ -33,11 +33,11 @@ const css = (page, name) => page.evaluate(n => getComputedStyle(document.documen
     assert.equal(await page.evaluate(() => getComputedStyle(document.body, '::before').filter), 'none');
     await page.locator('.nav-button[data-view=settings]').click();
     assert.equal(await page.locator('#home-hero').isVisible(), true, 'Settings home starts with the lock-card preview');
-    assert.equal(await page.locator('#settings-index [data-settings-page]').count(), 5);
+    assert.equal(await page.locator('#settings-index [data-settings-page]:not([hidden])').count(), 5);
     // 1.15: tiles + a short list; every icon sits in the same column, dividers start at the text.
     assert.equal(await page.locator('.settings-tiles > button').count(), 4);
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
-    const cols = await page.evaluate(() => [...document.querySelectorAll('#settings-index .row-ico')].map(e => Math.round(e.getBoundingClientRect().left)));
+    const cols = await page.evaluate(() => [...document.querySelectorAll('#settings-index button:not([hidden]) > .row-ico')].map(e => Math.round(e.getBoundingClientRect().left)));
     assert.equal(new Set(cols.filter((_, i) => i % 2 === 0 || i >= 4)).size, 1, `Left icons line up: ${cols}`); // tiles 0,2 and list 4,5
     assert.match(await page.locator('#hero-lock-time').textContent(), /^\d\d:\d\d$/, 'The preview shows the lock clock');
     assert.match(await page.locator('#sum-look').textContent(), /玻璃/);
