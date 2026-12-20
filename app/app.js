@@ -371,7 +371,7 @@
     else updateWallpaperHole();
   }
   /* Settings: an index of four pages instead of one long scroll. */
-  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言', account: '账号' };
+  const SETTINGS_TITLES = { index: '设置', look: '外观', lock: '锁屏与隐私', list: '分组与每日整理', data: '数据与备份', language: '语言', account: '我的' };
   function openSettingsPage(page, fresh = false) {
     if (!SETTINGS_TITLES[page]) page = 'index';
     const deeper = page !== 'index' && settingsPage === 'index', back = page === 'index' && settingsPage !== 'index';
@@ -741,7 +741,7 @@
     if (t.repeat !== 'none') flags += `<span class="meta-flag meta-repeat">${icon('repeat')}${repeatLabel(t)}</span>`;
     if (t.repeat === 'none' && t.date && t.date > today && dueToday(t)) { const n = Math.round((new Date(t.date) - new Date(today)) / 864e5); flags += `<span class="meta-flag meta-soon">${icon('calendar-check')}还有 ${n} 天 · ${dateLabel(t.date)}</span>`; }
     else if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
-    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '到点弹通知'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
+    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点闹钟响铃' : '到点提示音'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
     if (t.subtasks?.length) flags += `<span class="meta-flag">${icon('list-checks')}${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}</span>`;
     if (t.note) flags += `<span class="meta-flag" title="有备注">${icon('sticky-note')}</span>`;
     return flags;
@@ -2916,11 +2916,11 @@
           + `<label class="lock-chip lock-pick${o.when === 'pick' ? ' on' : ''}"><span>${o.when === 'pick' && o.date ? dateLabel(o.date) : '选日期'}</span><input type="date" id="lock-add-date" value="${o.date}" min="${dayKey()}"></label>`, o.repeat !== 'none')
         + row('提醒', chip('data-lk-time', '', '不提醒', !o.time) + TIMES.map(t => chip('data-lk-time', t, t, o.time === t && !customTimeOn)).join('')
           + `<label class="lock-chip lock-pick${customTimeOn ? ' on' : ''}"><span>${customTimeOn ? o.time : '自定'}</span><input type="time" id="lock-add-time" value="${customTimeOn ? o.time : ''}"></label>`)
-        + row('到点', chip('data-lk-ring', '0', '弹通知', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
+        + row('到点', chip('data-lk-ring', '0', '提示音', !o.ring) + chip('data-lk-ring', '1', '闹钟响铃', o.ring), !o.time)
         + row('重复', Object.entries(repeats).map(([k, label]) => chip('data-lk-repeat', k, label, o.repeat === k)).join(''))
         + row('时长', chip('data-lk-dur', 0, '不计时', !o.duration) + DURS.map(([m, label]) => chip('data-lk-dur', m, label, o.duration === m && !customDurOn)).join('')
           + `<label class="lock-chip lock-num${customDurOn ? ' on' : ''}"><input type="number" id="lock-add-dur" min="1" max="600" inputmode="numeric" placeholder="自定" value="${customDurOn ? o.duration : ''}"><span>分钟</span></label>`)
-        + row('结束时', chip('data-lk-durring', '0', '只弹通知', !o.durRing) + chip('data-lk-durring', '1', '响铃提醒', o.durRing), !o.duration)
+        + row('结束时', chip('data-lk-durring', '0', '提示音', !o.durRing) + chip('data-lk-durring', '1', '闹钟响铃', o.durRing), !o.duration)
         + row('分组', state.groups.map(g => `<button type="button" class="lock-chip${g.id === o.group ? ' on' : ''}" data-lk-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join(''));
       icons($('lock-add-opts'));
       // keep each row's chosen chip in view (rows scroll sideways)

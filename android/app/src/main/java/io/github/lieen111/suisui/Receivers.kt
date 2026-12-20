@@ -10,6 +10,7 @@ import android.os.Looper
 class CompleteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra("id") ?: return
+        AlarmService.stop(context) // 完成 on a ringing reminder stops the sound
         TodoStore.complete(context, id)
         val notification = intent.getIntExtra("notification", 0)
         if (notification != 0) androidx.core.app.NotificationManagerCompat.from(context).cancel(notification)

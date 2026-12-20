@@ -116,7 +116,7 @@
     if (t.repeat !== 'none') flags += `<span class="meta-flag meta-repeat">${icon('repeat')}${repeatLabel(t)}</span>`;
     if (t.repeat === 'none' && t.date && t.date > today && dueToday(t)) { const n = Math.round((new Date(t.date) - new Date(today)) / 864e5); flags += `<span class="meta-flag meta-soon">${icon('calendar-check')}还有 ${n} 天 · ${dateLabel(t.date)}</span>`; }
     else if (t.repeat === 'none' && t.date && t.date !== today) flags += `<span class="meta-flag${t.date < today ? ' overdue' : ''}">${icon('calendar')}${t.date < today ? '已过期 · ' : ''}${dateLabel(t.date)}</span>`;
-    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点响铃' : '到点弹通知'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
+    if (t.time) flags += `<span class="meta-flag meta-time${t.ring ? ' is-ring' : ''}" title="${t.ring ? '到点闹钟响铃' : '到点提示音'}">${icon(t.ring ? 'bell-ring' : 'clock')}${t.time}</span>`;
     if (t.subtasks?.length) flags += `<span class="meta-flag">${icon('list-checks')}${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}</span>`;
     if (t.note) flags += `<span class="meta-flag" title="有备注">${icon('sticky-note')}</span>`;
     return flags;

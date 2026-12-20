@@ -91,7 +91,7 @@
         <div class="wordmark"><a href="./"><img class="wordmark-logo" src="icons/icon-192.png" alt="" width="28" height="28">碎碎清单</a><button class="update-chip" id="update-chip" hidden><i data-lucide="sparkles"></i>有新版本，点此更新</button></div>
         <span class="header-title" id="header-title" aria-hidden="true"></span>
         <div class="header-date" id="header-date"></div>
-        <button class="account-entry" id="account-entry" type="button" aria-label="账号" hidden><i data-lucide="circle-user-round"></i><span class="account-dot" id="account-dot" hidden></span></button>
+        <button class="account-entry" id="account-entry" type="button" aria-label="我的" hidden><img id="account-entry-img" alt="" hidden><i data-lucide="circle-user-round" class="account-ph"></i><span class="account-dot" id="account-dot" hidden></span></button>
         <div class="header-actions" id="header-actions"></div>
       </header>
 
@@ -131,10 +131,10 @@
               <div class="add-row" data-row="when"><span class="add-label"><i data-lucide="calendar"></i>日期</span><div class="chip-row" data-panel="when" role="group" aria-label="日期"><button type="button" class="chip" data-add-when="today">今天</button><button type="button" class="chip" data-add-when="tomorrow">明天</button><button type="button" class="chip" data-add-when="pick">选日期</button><label class="sr-only" for="task-date">指定日期</label><input type="date" id="task-date" class="chip-date" hidden></div></div>
               <div class="add-row" data-row="when" id="add-lead-row" hidden><span class="add-label"><i data-lucide="eye"></i>显示</span><div class="chip-row" role="group" aria-label="提前几天显示"><button type="button" class="chip" data-add-lead="0">当天显示</button><button type="button" class="chip" data-add-lead="1">提前1天</button><button type="button" class="chip" data-add-lead="3">提前3天</button><button type="button" class="chip" data-add-lead="7">提前1周</button></div></div>
               <div class="add-row" data-row="time"><span class="add-label"><i data-lucide="bell"></i>提醒</span><div class="chip-row" data-panel="time" role="group" aria-label="提醒"><button type="button" class="chip" data-add-time="">不提醒</button><button type="button" class="chip" data-add-time="09:00">09:00</button><button type="button" class="chip" data-add-time="12:00">12:00</button><button type="button" class="chip" data-add-time="18:00">18:00</button><button type="button" class="chip" data-add-time="21:00">21:00</button><button type="button" class="chip" data-add-time="custom">自定</button><label class="sr-only" for="task-time-custom">时间</label><input type="time" id="task-time-custom" class="chip-date" hidden></div></div>
-              <div class="add-row" data-row="time" id="add-ring-row" hidden><span class="add-label"><i data-lucide="bell-ring"></i>到点</span><div class="chip-row" role="group" aria-label="到点"><button type="button" class="chip" data-add-ring="0">弹通知</button><button type="button" class="chip" data-add-ring="1">响铃提醒</button></div></div>
+              <div class="add-row" data-row="time" id="add-ring-row" hidden><span class="add-label"><i data-lucide="bell-ring"></i>到点</span><div class="chip-row" role="group" aria-label="到点"><button type="button" class="chip" data-add-ring="0">提示音</button><button type="button" class="chip" data-add-ring="1">闹钟响铃</button></div></div>
               <div class="add-row" data-row="repeat"><span class="add-label"><i data-lucide="repeat"></i>重复</span><div class="chip-row" data-panel="repeat" role="group" aria-label="重复"><button type="button" class="chip" data-add-repeat="none">不重复</button><button type="button" class="chip" data-add-repeat="daily">每天</button><button type="button" class="chip" data-add-repeat="weekdays">工作日</button><button type="button" class="chip" data-add-repeat="weekly">每周</button></div></div>
               <div class="add-row" data-row="duration"><span class="add-label"><i data-lucide="timer"></i>时长</span><div class="chip-row" data-panel="duration" role="group" aria-label="时长"><button type="button" class="chip" data-add-duration="0">不计时</button><button type="button" class="chip" data-add-duration="15">15分钟</button><button type="button" class="chip" data-add-duration="25">25分钟</button><button type="button" class="chip" data-add-duration="30">30分钟</button><button type="button" class="chip" data-add-duration="45">45分钟</button><button type="button" class="chip" data-add-duration="60">1小时</button><button type="button" class="chip" data-add-duration="custom">自定</button><label class="sr-only" for="task-duration-custom">自定分钟</label><input type="number" id="task-duration-custom" class="chip-date chip-number" min="1" max="600" inputmode="numeric" placeholder="分钟" hidden></div></div>
-              <div class="add-row" data-row="duration" id="add-durring-row" hidden><span class="add-label"><i data-lucide="bell-ring"></i>到点</span><div class="chip-row" role="group" aria-label="计时结束时"><button type="button" class="chip" data-add-durring="0">只弹通知</button><button type="button" class="chip" data-add-durring="1">响铃提醒</button></div></div>
+              <div class="add-row" data-row="duration" id="add-durring-row" hidden><span class="add-label"><i data-lucide="bell-ring"></i>到点</span><div class="chip-row" role="group" aria-label="计时结束时"><button type="button" class="chip" data-add-durring="0">提示音</button><button type="button" class="chip" data-add-durring="1">闹钟响铃</button></div></div>
               <div class="add-row" data-row="group"><span class="add-label"><i data-lucide="folder"></i>分组</span><div class="chip-row" data-panel="group" id="add-group-chips" role="group" aria-label="分组"></div></div>
             </div>
             <input type="hidden" id="task-duration" value="0"><input type="hidden" id="task-time" value=""><input type="hidden" id="task-ring" value="0"><input type="hidden" id="task-lead" value="0"><input type="hidden" id="task-durring" value="0">
@@ -335,7 +335,7 @@
               <p class="setting-note" id="live-status" role="status"></p>
               <p class="setting-note">也可以加锁屏小组件：长按锁屏 → 自定 → 锁定屏幕 → 添加小组件 → 碎碎清单。</p>
               <button class="secondary-button inline" id="open-ios-setup"><i data-lucide="lock"></i>一步步设置锁屏</button>
-              <label class="setting-row static"><span>通知（响铃提醒、计时结束）</span></label>
+              <label class="setting-row static"><span>通知（到点提醒、计时结束）</span></label>
               <p class="setting-note" id="ios-notify-status"></p>
               <button class="secondary-button inline" id="ios-notify-button" hidden><i data-lucide="bell-ring"></i>允许通知</button>
             </fieldset>
@@ -361,6 +361,15 @@
             </fieldset>
             </div>
             <div class="settings-page" data-page="account" hidden>
+              <div class="acct-profile">
+                <button type="button" class="acct-avatar" id="acct-avatar" aria-label="更换头像"><img id="acct-avatar-img" alt="" hidden><i data-lucide="circle-user-round" class="acct-avatar-ph"></i><span class="acct-avatar-cam"><i data-lucide="camera"></i></span></button>
+                <input type="file" id="acct-avatar-file" accept="image/*" hidden>
+                <div class="acct-who"><b id="acct-name">未登录</b><small id="acct-sync-state">登录后，待办在你的设备之间同步</small></div>
+              </div>
+              <div class="acct-list">
+                <button type="button" class="acct-row" id="acct-review"><i data-lucide="chart-column"></i><span>回顾<small>这周、这个月、今年做完了什么</small></span><i data-lucide="chevron-right" class="row-chev"></i></button>
+                <button type="button" class="acct-row" id="acct-sync-now" hidden><i data-lucide="refresh-cw"></i><span>立即同步</span></button>
+              </div>
               <div id="acct-out">
                 <fieldset><legend id="acct-legend">登录 / 注册</legend>
                   <p class="setting-note acct-lead" id="acct-lead">登录后，待办会在你的手机和平板之间自动同步，换手机也不会丢。一个账号最多同时登录 2 台设备。</p>
@@ -380,33 +389,31 @@
                 </fieldset>
               </div>
               <div id="acct-in" hidden>
-                <fieldset><legend>我的账号</legend>
-                  <div class="backup-head acct-head"><i data-lucide="circle-user-round"></i><div><b id="acct-phone-shown"></b><small id="acct-sync-state">已开启同步</small></div></div>
-                  <div class="button-row"><button class="secondary-button" id="acct-sync-now"><i data-lucide="refresh-cw"></i>立即同步</button></div>
-                </fieldset>
                 <fieldset><legend>登录的设备 <small id="acct-dev-count"></small></legend>
                   <div class="acct-devices" id="acct-devices"></div>
                   <p class="setting-note">最多同时登录 2 台设备。在第 3 台设备登录时，最久没用的那台会自动退出（它上面的待办不会删）。</p>
                 </fieldset>
                 <fieldset><legend>账号与安全</legend>
-                  <details class="acct-more" id="acct-pw-box"><summary>修改密码</summary>
-                    <form class="acct-form" id="acct-pw-form" novalidate>
-                      <label class="acct-field"><span>原密码</span><input id="acct-old" type="password" maxlength="64" autocomplete="current-password"></label>
-                      <label class="acct-field"><span>新密码</span><input id="acct-new" type="password" maxlength="64" autocomplete="new-password" placeholder="至少 6 位"></label>
-                      <p class="acct-error" id="acct-pw-error" role="alert" hidden></p>
-                      <button class="secondary-button">保存新密码</button>
-                      <p class="setting-note">忘了原密码：先退出登录，再点「忘记密码」用验证码重设。</p>
-                    </form>
-                  </details>
-                  <button class="secondary-button acct-logout" id="acct-logout"><i data-lucide="log-out"></i>退出登录</button>
-                  <details class="acct-more acct-danger" id="acct-del-box"><summary>注销账号</summary>
-                    <form class="acct-form" id="acct-del-form" novalidate>
-                      <p class="setting-note">注销后，服务器上这个账号的待办和登录记录会全部删除，不能恢复；各台设备上已经有的待办会留在本机。通过账号得到的 Pro 会收回，在这台手机上自己购买的 Pro 不受影响。</p>
-                      <label class="acct-field"><span>密码</span><input id="acct-del-pw" type="password" maxlength="64" autocomplete="current-password" placeholder="输入密码确认"></label>
-                      <p class="acct-error" id="acct-del-error" role="alert" hidden></p>
-                      <button class="secondary-button danger-button">注销账号</button>
-                    </form>
-                  </details>
+                  <div class="acct-list acct-safety">
+                    <details class="acct-more" id="acct-pw-box"><summary><i data-lucide="key-round"></i><span>修改密码</span></summary>
+                      <form class="acct-form" id="acct-pw-form" novalidate>
+                        <label class="acct-field"><span>原密码</span><input id="acct-old" type="password" maxlength="64" autocomplete="current-password"></label>
+                        <label class="acct-field"><span>新密码</span><input id="acct-new" type="password" maxlength="64" autocomplete="new-password" placeholder="至少 6 位"></label>
+                        <p class="acct-error" id="acct-pw-error" role="alert" hidden></p>
+                        <button class="secondary-button">保存新密码</button>
+                        <p class="setting-note">忘了原密码：先退出登录，再点「忘记密码」用验证码重设。</p>
+                      </form>
+                    </details>
+                    <button type="button" class="acct-row" id="acct-logout"><i data-lucide="log-out"></i><span>退出登录</span></button>
+                    <details class="acct-more acct-danger" id="acct-del-box"><summary><i data-lucide="user-x"></i><span>注销账号</span></summary>
+                      <form class="acct-form" id="acct-del-form" novalidate>
+                        <p class="setting-note">注销后，服务器上这个账号的待办和登录记录会全部删除，不能恢复；各台设备上已经有的待办会留在本机。通过账号得到的 Pro 会收回，在这台手机上自己购买的 Pro 不受影响。</p>
+                        <label class="acct-field"><span>密码</span><input id="acct-del-pw" type="password" maxlength="64" autocomplete="current-password" placeholder="输入密码确认"></label>
+                        <p class="acct-error" id="acct-del-error" role="alert" hidden></p>
+                        <button class="secondary-button danger-button">注销账号</button>
+                      </form>
+                    </details>
+                  </div>
                 </fieldset>
               </div>
             </div>
@@ -477,9 +484,9 @@
       <div class="subtask-add"><i data-lucide="plus"></i><label class="sr-only" for="subtask-input">添加子任务</label><input id="subtask-input" maxlength="120" placeholder="添加子任务" enterkeyhint="done" autocomplete="off"></div>
       <div class="detail-list">
         <div class="edit-field" data-field="when" id="edit-date-field"><button type="button" class="field-head" data-edit-panel="when" aria-expanded="false"><i data-lucide="calendar"></i><span>日期</span><b class="field-value" id="fv-when"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row"><button type="button" class="chip" data-edit-when="today">今天</button><button type="button" class="chip" data-edit-when="tomorrow">明天</button><label class="sr-only" for="edit-date">日期</label><input type="date" id="edit-date" name="date" class="chip-date"></div><div class="chip-row lead-row" id="edit-lead-row" hidden role="group" aria-label="提前几天显示"><button type="button" class="chip" data-edit-lead="0">当天显示</button><button type="button" class="chip" data-edit-lead="1">提前1天</button><button type="button" class="chip" data-edit-lead="3">提前3天</button><button type="button" class="chip" data-edit-lead="7">提前1周</button><input type="hidden" name="lead" id="edit-lead" value="0"></div></div>
-        <div class="edit-field" data-field="time"><button type="button" class="field-head" data-edit-panel="time" aria-expanded="false"><i data-lucide="clock"></i><span>时间</span><b class="field-value" id="fv-time"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" role="group" aria-label="时间"><button type="button" class="chip" data-edit-time="">不设</button><label class="sr-only" for="edit-time">时间</label><input type="time" id="edit-time" name="time" class="chip-date"><span class="ring-chips" id="edit-ring-chips" hidden><button type="button" class="chip" data-edit-ring="0">弹通知</button><button type="button" class="chip" data-edit-ring="1">响铃提醒</button></span><input type="hidden" id="edit-ring" name="ring" value="0"></div></div>
+        <div class="edit-field" data-field="time"><button type="button" class="field-head" data-edit-panel="time" aria-expanded="false"><i data-lucide="clock"></i><span>时间</span><b class="field-value" id="fv-time"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" role="group" aria-label="时间"><button type="button" class="chip" data-edit-time="">不设</button><label class="sr-only" for="edit-time">时间</label><input type="time" id="edit-time" name="time" class="chip-date"><span class="ring-chips" id="edit-ring-chips" hidden><button type="button" class="chip" data-edit-ring="0">提示音</button><button type="button" class="chip" data-edit-ring="1">闹钟响铃</button></span><input type="hidden" id="edit-ring" name="ring" value="0"></div></div>
         <div class="edit-field" data-field="repeat"><button type="button" class="field-head" data-edit-panel="repeat" aria-expanded="false"><i data-lucide="repeat"></i><span>重复</span><b class="field-value" id="fv-repeat"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" id="edit-repeat-chips" role="group" aria-label="重复"><button type="button" class="chip" data-edit-repeat="none">不重复</button><button type="button" class="chip" data-edit-repeat="daily">每天</button><button type="button" class="chip" data-edit-repeat="weekdays">工作日</button><button type="button" class="chip" data-edit-repeat="weekly">每周</button></div></div>
-        <div class="edit-field" data-field="duration"><button type="button" class="field-head" data-edit-panel="duration" aria-expanded="false"><i data-lucide="timer"></i><span>时长</span><b class="field-value" id="fv-duration"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" id="edit-duration-chips" role="group" aria-label="时长"><button type="button" class="chip" data-edit-duration="0">不计时</button><button type="button" class="chip" data-edit-duration="15">15分钟</button><button type="button" class="chip" data-edit-duration="25">25分钟</button><button type="button" class="chip" data-edit-duration="30">30分钟</button><button type="button" class="chip" data-edit-duration="45">45分钟</button><button type="button" class="chip" data-edit-duration="60">1小时</button><button type="button" class="chip" data-edit-duration="custom">自定</button><label class="sr-only" for="edit-duration-custom">自定分钟</label><input type="number" id="edit-duration-custom" class="chip-date chip-number" min="1" max="600" inputmode="numeric" placeholder="分钟" hidden><span class="ring-chips" id="edit-durring-chips" hidden><button type="button" class="chip" data-edit-durring="0">到点只弹通知</button><button type="button" class="chip" data-edit-durring="1">到点响铃</button></span><input type="hidden" id="edit-durring" name="durRing" value="0"></div></div>
+        <div class="edit-field" data-field="duration"><button type="button" class="field-head" data-edit-panel="duration" aria-expanded="false"><i data-lucide="timer"></i><span>时长</span><b class="field-value" id="fv-duration"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" id="edit-duration-chips" role="group" aria-label="时长"><button type="button" class="chip" data-edit-duration="0">不计时</button><button type="button" class="chip" data-edit-duration="15">15分钟</button><button type="button" class="chip" data-edit-duration="25">25分钟</button><button type="button" class="chip" data-edit-duration="30">30分钟</button><button type="button" class="chip" data-edit-duration="45">45分钟</button><button type="button" class="chip" data-edit-duration="60">1小时</button><button type="button" class="chip" data-edit-duration="custom">自定</button><label class="sr-only" for="edit-duration-custom">自定分钟</label><input type="number" id="edit-duration-custom" class="chip-date chip-number" min="1" max="600" inputmode="numeric" placeholder="分钟" hidden><span class="ring-chips" id="edit-durring-chips" hidden><button type="button" class="chip" data-edit-durring="0">到点提示音</button><button type="button" class="chip" data-edit-durring="1">到点闹钟响铃</button></span><input type="hidden" id="edit-durring" name="durRing" value="0"></div></div>
         <div class="edit-field" data-field="group"><button type="button" class="field-head" data-edit-panel="group" aria-expanded="false"><i data-lucide="folder"></i><span>分组</span><b class="field-value" id="fv-group"></b><i data-lucide="chevron-right" class="field-caret"></i></button><div class="chip-row" id="edit-group-chips" role="group" aria-label="分组"></div></div>
         <label class="setting-row edit-pin" for="edit-pinned"><i data-lucide="pin"></i><span>置顶</span><input type="checkbox" id="edit-pinned" name="pinned" class="switch"></label>
       </div>

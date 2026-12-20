@@ -525,11 +525,11 @@
           + `<label class="lock-chip lock-pick${o.when === 'pick' ? ' on' : ''}"><span>${o.when === 'pick' && o.date ? dateLabel(o.date) : '选日期'}</span><input type="date" id="lock-add-date" value="${o.date}" min="${dayKey()}"></label>`, o.repeat !== 'none')
         + row('提醒', chip('data-lk-time', '', '不提醒', !o.time) + TIMES.map(t => chip('data-lk-time', t, t, o.time === t && !customTimeOn)).join('')
           + `<label class="lock-chip lock-pick${customTimeOn ? ' on' : ''}"><span>${customTimeOn ? o.time : '自定'}</span><input type="time" id="lock-add-time" value="${customTimeOn ? o.time : ''}"></label>`)
-        + row('到点', chip('data-lk-ring', '0', '弹通知', !o.ring) + chip('data-lk-ring', '1', '响铃提醒', o.ring), !o.time)
+        + row('到点', chip('data-lk-ring', '0', '提示音', !o.ring) + chip('data-lk-ring', '1', '闹钟响铃', o.ring), !o.time)
         + row('重复', Object.entries(repeats).map(([k, label]) => chip('data-lk-repeat', k, label, o.repeat === k)).join(''))
         + row('时长', chip('data-lk-dur', 0, '不计时', !o.duration) + DURS.map(([m, label]) => chip('data-lk-dur', m, label, o.duration === m && !customDurOn)).join('')
           + `<label class="lock-chip lock-num${customDurOn ? ' on' : ''}"><input type="number" id="lock-add-dur" min="1" max="600" inputmode="numeric" placeholder="自定" value="${customDurOn ? o.duration : ''}"><span>分钟</span></label>`)
-        + row('结束时', chip('data-lk-durring', '0', '只弹通知', !o.durRing) + chip('data-lk-durring', '1', '响铃提醒', o.durRing), !o.duration)
+        + row('结束时', chip('data-lk-durring', '0', '提示音', !o.durRing) + chip('data-lk-durring', '1', '闹钟响铃', o.durRing), !o.duration)
         + row('分组', state.groups.map(g => `<button type="button" class="lock-chip${g.id === o.group ? ' on' : ''}" data-lk-group="${esc(g.id)}" style="--g:${g.color}">${g.icon ? icon(g.icon) : '<span class="dot"></span>'}${esc(g.name)}</button>`).join(''));
       icons($('lock-add-opts'));
       // keep each row's chosen chip in view (rows scroll sideways)

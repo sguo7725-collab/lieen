@@ -23,6 +23,7 @@
     put('meta', 'taskOrder', st.tasks.map(t => t.id));
     put('meta', 'groupOrder', st.groups.map(g => g.id));
     put('meta', 'settings', Object.fromEntries(SYNC_SETTINGS.filter(k => k in st.settings).map(k => [k, st.settings[k]])));
+    const pic = avatar(); if (pic) put('meta', 'avatar', pic);
     return out;
   }
   function diff(snap, keys) {
@@ -64,6 +65,7 @@
       } else if (c.kind === 'meta' && !c.deleted) {
         if (c.id === 'taskOrder' && Array.isArray(c.data)) taskOrder = c.data;
         else if (c.id === 'groupOrder' && Array.isArray(c.data)) groupOrder = c.data;
+        else if (c.id === 'avatar' && typeof c.data === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(c.data)) { try { localStorage.setItem(AVATAR_KEY, c.data); } catch { /* full */ } renderAvatar(); }
         else if (c.id === 'settings' && c.data && typeof c.data === 'object') {
           const pick = Object.fromEntries(SYNC_SETTINGS.filter(k => k in c.data).map(k => [k, c.data[k]]));
           if (Object.keys(pick).length) { st.settings = API.cleanSettings({ ...st.settings, ...pick }); touched = true; }
@@ -78,6 +80,39 @@
     }
     return touched;
   }
+
+  /* ---------- 头像：从相册选一张，裁成 160×160 的方图存在本机；登录后也跟着账号同步 ---------- */
+  const AVATAR_KEY = 'suisui-avatar';
+  const avatar = () => { try { return localStorage.getItem(AVATAR_KEY) || ''; } catch { return ''; } };
+  function renderAvatar() {
+    const src = avatar();
+    for (const [img, ph] of [[$('acct-avatar-img'), document.querySelector('#acct-avatar .acct-avatar-ph')], [$('account-entry-img'), document.querySelector('#account-entry .account-ph')]]) {
+      if (!img) continue;
+      img.hidden = !src; if (src) img.src = src; if (ph) ph.style.display = src ? 'none' : '';
+    }
+  }
+  function squareAvatar(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const side = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
+        c.getContext('2d').drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
+        URL.revokeObjectURL(url);
+        let q = 0.82, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 18000 && q > 0.4) { q -= 0.12; out = c.toDataURL('image/jpeg', q); }
+        resolve(out);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('这张图片打不开，换一张试试')); };
+      im.src = url;
+    });
+  }
+  $('acct-avatar')?.addEventListener('click', () => $('acct-avatar-file').click());
+  $('acct-avatar-file')?.addEventListener('change', async ev => {
+    const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > 15 * 1024 * 1024) { API.showToast('请选一张照片'); return; }
+    try { const data = await squareAvatar(f); localStorage.setItem(AVATAR_KEY, data); renderAvatar(); API.showToast('头像已更换'); window.dispatchEvent(new Event('suisui:saved')); }
+    catch (e) { API.showToast(e.message); }
+  });
 
   /* ---------- talking to the server ---------- */
   const appVersion = () => document.querySelector('meta[name=app-version]')?.content || '';
@@ -214,8 +249,10 @@
     const note = document.querySelector('.settings-page[data-page=data] .backup-head small');
     if (note) { note.dataset.local = note.dataset.local || note.textContent; note.textContent = a?.token ? '已登录账号：待办会自动同步到你登录的设备，换手机登录同一个账号就能找回。也可以另外导出一份备份。' : note.dataset.local; }
     $('acct-out').hidden = !!a?.token; $('acct-in').hidden = !a?.token;
-    if (!a?.token) return;
-    $('acct-phone-shown').textContent = a.phone;
+    renderAvatar();
+    $('acct-name').textContent = a?.token ? a.phone : '未登录';
+    $('acct-sync-now').hidden = !a?.token;
+    if (!a?.token) { $('acct-sync-state').textContent = '登录后，待办在你的设备之间同步'; return; }
     $('acct-sync-state').textContent = syncing && !lastSync ? '正在同步…' : syncErr || (lastSync ? `已同步 · ${ago(lastSync)}` : '已开启同步');
     $('acct-dev-count').textContent = devices.length ? `${devices.length}/2` : '';
     $('acct-devices').replaceChildren(...devices.map(d => {
@@ -233,6 +270,16 @@
     try { const r = await acctCall('/api/account/me', { token: a.token }); devices = r.devices || []; renderAccount(); }
     catch (e) { if (e.code === 'kicked' || e.code === 'signed_out') signedOut(e.code === 'kicked' ? e.message : '登录已失效，请重新登录'); }
   }
+  if (ACCT_ON) document.documentElement.classList.add('has-account');
+  $('acct-review')?.addEventListener('click', () => {
+    document.querySelector('.nav-button[data-view=tasks]')?.click();
+    setTimeout(() => $('open-review')?.click(), 0);
+  });
+  // 我的 page: its one button goes back to the home page (not to the settings list)
+  $('settings-back')?.addEventListener('click', ev => {
+    if (document.body.dataset.settingsPage !== 'account') return;
+    ev.stopImmediatePropagation(); document.querySelector('.nav-button[data-view=tasks]')?.click();
+  }, true);
   $('account-entry')?.addEventListener('click', () => {
     if (document.body.dataset.view !== 'settings') document.querySelector('.nav-button[data-view=settings]')?.click();
     API.openSettingsPage('account');

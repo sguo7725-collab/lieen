@@ -150,6 +150,7 @@ open class WebHostActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AlarmService.stop(this) // opening the app stops a ringing reminder
         placeLockView()
         TodoStore.onChange = { js("window.suisuiNativeChanged && window.suisuiNativeChanged()") }
         LockCard.updateSoon(this)

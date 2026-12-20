@@ -26,6 +26,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
   const titles = p => p.evaluate(() => window.suisui.pro.state.tasks.map(t => t.title).sort());
   const openAccount = async p => {
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    if (!['tasks', 'settings'].includes(await p.evaluate(() => document.body.dataset.view))) { await p.evaluate(() => document.querySelector('.nav-button[data-view=tasks]').click()); await p.waitForTimeout(300); }
     if (await p.evaluate(() => document.body.dataset.view) !== 'settings') await p.locator('.nav-button[data-view=settings]').click();
     if (await p.evaluate(() => document.body.dataset.settingsPage) !== 'account') {
       if (await p.evaluate(() => document.body.dataset.settingsPage) !== 'index') await p.locator('#settings-back').click();
@@ -62,7 +63,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
     await A.screenshot({ path: '/tmp/acct-2-setpw.png' });
     await A.fill('#acct-code', codeA); await A.fill('#acct-pw', '12345'); await A.click('#acct-submit'); assert.match(await A.textContent('#acct-error'), /至少 6 位/);
     await A.fill('#acct-pw', 'abc123'); await A.click('#acct-submit'); await A.waitForTimeout(1500);
-    assert.ok(await A.locator('#acct-in').isVisible(), 'signed in'); assert.equal(await A.textContent('#acct-phone-shown'), '138****8000');
+    assert.ok(await A.locator('#acct-in').isVisible(), 'signed in'); assert.equal(await A.textContent('#acct-name'), '138****8000');
     assert.equal(await A.getAttribute('#account-dot', 'hidden'), null, 'green dot on the home entry');
     await syncTwice(A);
     const aTitles = await titles(A); assert.equal(aTitles.length, 6);
@@ -71,6 +72,13 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
     assert.match(await A.textContent('#acct-sync-state'), /已同步/);
     assert.equal((await A.locator('.acct-device').count()), 1);
     await A.screenshot({ path: '/tmp/acct-3-in.png' });
+    // 我的: no lock preview, one button (back to the home page), an avatar from the album that follows the account
+    assert.ok(await A.locator('#settings-panel .settings-preview').isHidden(), 'no lock preview on 我的');
+    assert.ok(await A.locator('.settings-top .nav-button[data-view=tasks]').isHidden(), 'no ✓ on 我的');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+    await A.setInputFiles('#acct-avatar-file', { name: 'me.png', mimeType: 'image/png', buffer: png }); await A.waitForTimeout(600);
+    assert.match(await A.getAttribute('#acct-avatar-img', 'src'), /^data:image\/jpeg;base64,/, 'avatar set'); assert.equal(await A.getAttribute('#account-entry-img', 'hidden'), null, 'home entry shows it');
+    await syncTwice(A);
 
     // ---- B: an empty phone signs in with the password → gets A's six
     const B = await device('B', false);
@@ -83,6 +91,12 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
     assert.deepEqual(await titles(B), aTitles, 'B has the account\'s to-dos');
     assert.deepEqual(await B.evaluate(() => window.suisui.pro.state.tasks.map(t => t.id)), await A.evaluate(() => window.suisui.pro.state.tasks.map(t => t.id)), 'same order');
 
+    assert.match(await B.evaluate(() => localStorage.getItem('suisui-avatar') || ''), /^data:image\/jpeg/, 'the avatar follows the account to B');
+    // 回顾 lives in 我的; its back button goes home
+    await openAccount(B); await B.click('#acct-review'); await B.waitForTimeout(500);
+    assert.equal(await B.evaluate(() => document.body.dataset.view), 'review', '回顾 from 我的');
+    await openAccount(B); await B.click('#settings-back'); await B.waitForTimeout(300);
+    assert.equal(await B.evaluate(() => document.body.dataset.view), 'tasks', 'back on 我的 = home');
     // ---- edits go both ways
     await add(B, '从 B 加的'); await syncTwice(B); await syncTwice(A);
     assert.ok((await titles(A)).includes('从 B 加的'), 'B → A');

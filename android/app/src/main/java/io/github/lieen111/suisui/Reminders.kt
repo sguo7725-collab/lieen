@@ -23,32 +23,56 @@ import java.util.Calendar
  */
 object Reminders {
     private const val PREFS = "reminders"
-    private const val QUIET = "alert_quiet"
-    private const val RING = "alert_ring"
+    private const val TONE = "alert_tone"
+    private const val ALARM = "alert_alarm"
 
-    /** The channel for a ringing task (ringtone) or the end of a timer (silent). Channels cannot change their sound, so there are two. */
+    /**
+     * 1.48: 「弹通知」 used to be completely silent and 「响铃」 played as a notification sound, so on silent / vibrate,
+     * or on ROMs that mute app notification sounds, nothing rang (「到时间了不响铃」). Now:
+     *  - 弹通知 (tone): the phone's normal notification sound + vibration.
+     *  - 响铃 (alarm): a silent heads-up notification while [AlarmService] plays the alarm sound on the alarm stream
+     *    (like the clock app, so it rings on silent / vibrate) for up to a minute, until 完成 / 停止 / opening the app.
+     * Channels cannot change their sound after creation, so the old ones are deleted and new ids used.
+     */
     fun alertChannel(ctx: Context, ring: Boolean): String {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        runCatching { nm.deleteNotificationChannel("reminders"); nm.deleteNotificationChannel("timer_done") } // the old ones with the default sound
-        if (nm.getNotificationChannel(QUIET) == null) nm.createNotificationChannel(
-            NotificationChannel(QUIET, Lang.t(ctx, "到点提醒（静音）", "Reminders (silent)"), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = Lang.t(ctx, "到点只弹出通知，不出声", "Pops up on time, no sound"); setSound(null, null); enableVibration(true)
+        runCatching { for (old in listOf("reminders", "timer_done", "alert_quiet", "alert_ring")) nm.deleteNotificationChannel(old) }
+        if (nm.getNotificationChannel(TONE) == null) nm.createNotificationChannel(
+            NotificationChannel(TONE, Lang.t(ctx, "到点提醒", "Reminders"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = Lang.t(ctx, "到点弹出通知，响一声提示音", "Pops up on time with the notification sound")
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true); vibrationPattern = longArrayOf(0, 300, 200, 300)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             })
-        if (nm.getNotificationChannel(RING) == null) nm.createNotificationChannel(
-            NotificationChannel(RING, Lang.t(ctx, "到点响铃", "Reminders (ringtone)"), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = Lang.t(ctx, "用手机铃声响铃，直到点开", "Rings with your ringtone until opened")
-                val tone = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_RINGTONE) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                setSound(tone, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                enableVibration(true); vibrationPattern = longArrayOf(0, 500, 400, 500)
+        if (nm.getNotificationChannel(ALARM) == null) nm.createNotificationChannel(
+            NotificationChannel(ALARM, Lang.t(ctx, "到点响铃", "Reminders (alarm)"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = Lang.t(ctx, "像闹钟一样响铃（静音模式也会响），点「停止」或打开 App 停下", "Rings like an alarm, also on silent; stop it from the notification")
+                setSound(null, null); enableVibration(false) // AlarmService plays and vibrates
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
             })
-        return if (ring) RING else QUIET
+        return if (ring) ALARM else TONE
     }
 
-    /** Ringing reminders repeat their sound (like a call) until the notification is opened, finished or dismissed. */
-    fun finish(builder: NotificationCompat.Builder, ring: Boolean): android.app.Notification =
-        builder.build().apply { if (ring) flags = flags or android.app.Notification.FLAG_INSISTENT }
+    /** Kept for callers: no insistent flag any more (the alarm sound comes from AlarmService). */
+    fun finish(builder: NotificationCompat.Builder, @Suppress("UNUSED_PARAMETER") ring: Boolean): android.app.Notification = builder.build()
+
+    /**
+     * Shows a reminder. With [ring] the alarm plays from AlarmService (a foreground service, allowed to start from an
+     * exact alarm); if the phone refuses that, the same reminder falls back to the tone channel so it still makes a sound.
+     */
+    @SuppressLint("MissingPermission")
+    fun post(ctx: Context, notifId: Int, ring: Boolean, build: (String) -> NotificationCompat.Builder) {
+        if (ring) {
+            val stop = PendingIntent.getService(ctx, notifId + 1, Intent(ctx, AlarmService::class.java).setAction(AlarmService.STOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val n = build(alertChannel(ctx, true)).addAction(0, Lang.t(ctx, "停止响铃", "Stop"), stop)
+                .setDeleteIntent(stop).setCategory(NotificationCompat.CATEGORY_ALARM).build()
+            if (AlarmService.start(ctx, notifId, n)) return
+        }
+        NotificationManagerCompat.from(ctx).notify(notifId, build(alertChannel(ctx, false)).build())
+    }
 
     private fun intent(ctx: Context) = Intent(ctx, ReminderReceiver::class.java)
 
@@ -110,23 +134,24 @@ object Reminders {
         val tasks = s.optJSONArray("tasks") ?: return
         val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }.any { it.optString("id") == id && !it.optBoolean("done") }
         if (!open || !LockCard.notificationsAllowed(ctx)) return
-        val channel = alertChannel(ctx, ringIt)
         val notifId = 2000 + (id.hashCode() and 0xFFFF)
         val done = PendingIntent.getBroadcast(
             ctx, notifId, Intent(ctx, CompleteReceiver::class.java).setAction(LockCard.ACTION_COMPLETE).putExtra("id", id).putExtra("notification", notifId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val open2 = PendingIntent.getActivity(ctx, notifId, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        NotificationManagerCompat.from(ctx).notify(notifId, finish(NotificationCompat.Builder(ctx, channel)
-            .setSmallIcon(R.drawable.ic_stat_check)
-            .setContentTitle(title)
-            .setContentText(Lang.t(ctx, "$time 到了", "It's $time"))
-            .setContentIntent(open2)
-            .addAction(0, Lang.t(ctx, "完成", "Done"), done)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC), ringIt))
+        post(ctx, notifId, ringIt) { channel ->
+            NotificationCompat.Builder(ctx, channel)
+                .setSmallIcon(R.drawable.ic_stat_check)
+                .setContentTitle(title)
+                .setContentText(Lang.t(ctx, "$time 到了", "It's $time"))
+                .setContentIntent(open2)
+                .addAction(0, Lang.t(ctx, "完成", "Done"), done)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        }
     }
 }
 

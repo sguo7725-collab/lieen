@@ -735,3 +735,41 @@ html[data-style=night] :is(.acct-error,.acct-danger summary,.danger-button){colo
 .account-dot{position:absolute;right:8px;bottom:8px;width:9px;height:9px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2px var(--surface,#fff)}
 .account-dot[hidden]{display:none}
 html:is([data-style=night],[data-pro-skin=night]) .account-entry:not([hidden]){background:#ffffff14;color:#f2f2f4;box-shadow:0 0 0 .5px #ffffff22}
+
+/* 1.48 「我的」：头像页头、回顾入口、账号与安全的行；这页不显示锁屏预览，只留一个返回主页的按钮 */
+body[data-settings-page=account] #settings-panel .settings-preview{display:none!important}
+body[data-settings-page=account] #settings-panel .settings-top .nav-button[data-view=tasks]{display:none!important}
+.acct-profile{display:flex;align-items:center;gap:16px;padding:22px 4px 18px}
+.acct-avatar{position:relative;flex:none;width:72px;height:72px;padding:0;border:0;border-radius:50%;background:var(--surface,#fff);box-shadow:0 0 0 .5px rgba(128,128,128,.16),0 8px 20px -12px #0004;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.acct-avatar>img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.acct-avatar>img[hidden]{display:none}
+.acct-avatar-ph{width:38px;height:38px}
+.acct-avatar-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--ink,#1d1d1f);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2.5px var(--page,#fbfbfd)}
+.acct-avatar-cam svg{width:14px;height:14px}
+.acct-who{min-width:0}
+.acct-who b{display:block;font-size:22px;font-weight:650;letter-spacing:.01em}
+.acct-who small{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
+.acct-list{display:flex;flex-direction:column;margin-bottom:18px;padding:0 16px;border-radius:18px;background:var(--surface,#fff);box-shadow:0 0 0 .5px rgba(128,128,128,.12)}
+.acct-list.acct-safety{margin:0;padding:0;background:none;box-shadow:none}
+.acct-row,.acct-more summary{display:flex!important;align-items:center;gap:12px;width:100%;min-height:54px;padding:0!important;margin:0;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink,#1d1d1f);font:inherit;font-size:15.5px;text-align:left;cursor:pointer}
+.acct-row[hidden]{display:none!important}
+.acct-list>:last-child,.acct-list>:last-child summary{border-bottom:0!important}
+.acct-row>svg:first-child,.acct-more summary>svg:first-child{flex:none;width:20px;height:20px;color:var(--muted)}
+.acct-row>span{flex:1;min-width:0}
+.acct-row small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.acct-row .row-chev{width:16px;height:16px;color:var(--muted)}
+.acct-more{border-bottom:0}
+.acct-more summary>span{flex:1}
+.acct-danger summary,.acct-danger summary>svg:first-child{color:#c0392b!important}
+/* the home entry shows the picture too */
+.account-entry>img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.account-entry>img[hidden]{display:none}
+/* top-right capsule: icons only; 回顾 lives in 我的 */
+@media(max-width:760px){
+  html.has-account #header-actions#header-actions#header-actions>#open-review{display:none!important}
+  html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings]{width:38px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center}
+  html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings] span{display:none!important}
+  html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings] svg{display:block!important;width:20px!important;height:20px!important}
+}
+html:is([data-style=night],[data-pro-skin=night]) :is(.acct-list:not(.acct-safety),.acct-avatar){background:#ffffff10}
+html:is([data-style=night],[data-pro-skin=night]) .acct-avatar-cam{background:#f2f2f4;color:#111}

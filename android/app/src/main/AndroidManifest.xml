@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 1.48 到点响铃: AlarmService plays the alarm sound for up to a minute -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Second, system-driven way to bring up the lock view (the same mechanism alarm apps use). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Ask to be left out of battery optimization so the screen-off listener is not killed. -->
@@ -59,6 +62,8 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows the user's to-do list on the lock screen when the screen turns on" />
         </service>
+
+        <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <receiver android:name=".CompleteReceiver" android:exported="false" />
         <receiver android:name=".MidnightReceiver" android:exported="false" />
