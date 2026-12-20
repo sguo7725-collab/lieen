@@ -704,7 +704,7 @@ body.adding .icp-footer{display:none}
 .acct-submit:disabled{opacity:.55}
 .acct-links{display:flex;justify-content:space-between;min-height:32px}
 .acct-links .text-button{font-size:13.5px;color:var(--muted)}
-.acct-agree{margin:14px 0 0}
+.acct-agree{margin:22px 0 0}
 .acct-agree a{color:inherit;text-decoration:underline}
 .acct-head{border-bottom:0;margin-bottom:0}
 .acct-devices{display:flex;flex-direction:column}
@@ -729,3 +729,9 @@ html[data-style=night] .acct-field{background:#1b1b1b}
 html[data-style=night] :is(.acct-error,.acct-danger summary,.danger-button){color:#ef8a96}
 /* the field's own border shows focus; no second thick ring around it */
 .acct-field input:focus-visible,label.acct-field:has(input:focus-visible){outline:0}
+/* 1.48 账号入口：主页左上角，和右边的按钮胶囊同一种玻璃底；登录后右下角一个绿点 */
+.account-entry:not([hidden]){position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:auto;padding:0;border:0;border-radius:50%;color:var(--ink,#1d1d1f);background:var(--surface,#fff);box-shadow:0 0 0 .5px rgba(128,128,128,.12),0 6px 18px -10px #0003;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);cursor:pointer}
+.account-entry svg{width:22px;height:22px}
+.account-dot{position:absolute;right:8px;bottom:8px;width:9px;height:9px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2px var(--surface,#fff)}
+.account-dot[hidden]{display:none}
+html:is([data-style=night],[data-pro-skin=night]) .account-entry:not([hidden]){background:#ffffff14;color:#f2f2f4;box-shadow:0 0 0 .5px #ffffff22}

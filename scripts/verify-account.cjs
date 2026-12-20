@@ -42,26 +42,28 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
   const sync = p => p.evaluate(() => window.SuiSuiAccount.syncNow('test'));
   const syncTwice = async p => { await sync(p); await p.waitForTimeout(700); await sync(p); await p.waitForTimeout(300); };
   try {
-    // ---- A: a phone with the six sample to-dos registers with a code
+    // ---- A: a phone with the six sample to-dos; the entry is top-left on the home page
     const A = await device('A', true);
-    await A.locator('.nav-button[data-view=settings]').click();
-    assert.ok(await A.locator('#account-row').isVisible(), 'the 账号 row shows when a server is set');
+    assert.ok(await A.locator('#account-entry').isVisible(), 'account entry on the home page');
+    await A.click('#account-entry'); await A.waitForTimeout(500);
+    assert.equal(await A.evaluate(() => document.body.dataset.settingsPage), 'account', 'it opens the 账号 page');
     assert.equal(await A.textContent('#sum-account'), '未登录');
-    await A.locator('#account-row').click(); await A.waitForTimeout(300);
     await A.screenshot({ path: '/tmp/acct-1-login.png' });
-    await A.click('#acct-send'); assert.match(await A.textContent('#acct-error'), /11 位手机号/, 'needs a phone number');
+    // password login with a number that has no account → sent to 注册, number kept
+    await A.fill('#acct-phone', '138 0013 8000'); await A.fill('#acct-pw', 'abc123'); await A.click('#acct-submit'); await A.waitForTimeout(400);
+    assert.equal(await A.getAttribute('[data-acct-tab=reg]', 'aria-selected'), 'true', 'unknown number → 注册');
+    assert.match(await A.textContent('#acct-error'), /还没注册/); assert.equal(await A.inputValue('#acct-phone'), '138 0013 8000');
+    await A.fill('#acct-phone', ''); await A.click('#acct-send'); assert.match(await A.textContent('#acct-error'), /11 位手机号/, 'needs a phone number');
     await A.fill('#acct-phone', '138 0013 8000'); await A.click('#acct-send'); await A.waitForTimeout(400);
     assert.match(await A.textContent('#acct-send'), /秒后重发/);
     const codeA = await A.evaluate(() => window.__suisuiDevCode); assert.match(codeA, /^\d{6}$/);
-    await A.fill('#acct-code', '000001' === codeA ? '000002' : '000001'); await A.click('#acct-submit'); await A.waitForTimeout(400);
+    await A.fill('#acct-code', '000001' === codeA ? '000002' : '000001'); await A.fill('#acct-pw', 'abc123'); await A.click('#acct-submit'); await A.waitForTimeout(400);
     assert.match(await A.textContent('#acct-error'), /验证码不对/);
-    await A.fill('#acct-code', codeA); await A.click('#acct-submit'); await A.waitForTimeout(500);
-    assert.equal(await A.textContent('#acct-legend'), '设置登录密码', 'new number: set a password');
-    assert.ok(await A.locator('[data-for=phone]').isHidden());
     await A.screenshot({ path: '/tmp/acct-2-setpw.png' });
-    await A.fill('#acct-pw', '12345'); await A.click('#acct-submit'); assert.match(await A.textContent('#acct-error'), /至少 6 位/);
+    await A.fill('#acct-code', codeA); await A.fill('#acct-pw', '12345'); await A.click('#acct-submit'); assert.match(await A.textContent('#acct-error'), /至少 6 位/);
     await A.fill('#acct-pw', 'abc123'); await A.click('#acct-submit'); await A.waitForTimeout(1500);
     assert.ok(await A.locator('#acct-in').isVisible(), 'signed in'); assert.equal(await A.textContent('#acct-phone-shown'), '138****8000');
+    assert.equal(await A.getAttribute('#account-dot', 'hidden'), null, 'green dot on the home entry');
     await syncTwice(A);
     const aTitles = await titles(A); assert.equal(aTitles.length, 6);
     await A.evaluate(() => window.suisui.pro.renderSettingsSummary?.());
@@ -73,9 +75,9 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
     // ---- B: an empty phone signs in with the password → gets A's six
     const B = await device('B', false);
     await openAccount(B);
-    await B.click('[data-acct-mode=pw]'); assert.ok(await B.locator('[data-for=code]').isHidden());
+    assert.ok(await B.locator('[data-for=code]').isHidden(), '登录 shows the password field first');
     await B.fill('#acct-phone', '13800138000'); await B.fill('#acct-pw', 'wrong1'); await B.click('#acct-submit'); await B.waitForTimeout(400);
-    assert.match(await B.textContent('#acct-error'), /手机号或密码不对/);
+    assert.match(await B.textContent('#acct-error'), /密码不对/);
     await B.fill('#acct-pw', 'abc123'); await B.click('#acct-submit'); await B.waitForTimeout(1500);
     await syncTwice(B);
     assert.deepEqual(await titles(B), aTitles, 'B has the account\'s to-dos');
@@ -102,12 +104,12 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-app-'));
     // ---- C signs in: the device unused the longest (A, B synced last) is pushed out
     await syncTwice(B);
     const C = await device('C', false);
-    await openAccount(C); await C.click('[data-acct-mode=pw]'); await C.fill('#acct-phone', '13800138000'); await C.fill('#acct-pw', 'abc123'); await C.click('#acct-submit'); await C.waitForTimeout(1500);
+    await openAccount(C); await C.fill('#acct-phone', '13800138000'); await C.fill('#acct-pw', 'abc123'); await C.click('#acct-submit'); await C.waitForTimeout(1500);
     assert.match(await C.textContent('#toast-message'), /最多同时登录 2 台设备/, 'C is told someone was signed out');
     const before = await titles(A);
     await sync(A); await A.waitForTimeout(500);
     assert.match(await A.textContent('#toast-message'), /已在别的设备登录/, 'A is told');
-    assert.ok(await A.locator('#acct-out').isVisible(), 'A is signed out'); assert.equal(await A.textContent('#sum-account'), '未登录');
+    assert.ok(await A.locator('#acct-out').isVisible(), 'A is signed out'); assert.equal(await A.textContent('#sum-account'), '未登录'); assert.notEqual(await A.getAttribute('#account-dot', 'hidden'), null, 'no green dot when signed out');
     assert.deepEqual(await titles(A), before, 'A keeps its to-dos');
     await sync(B); await B.waitForTimeout(300); assert.ok(await B.evaluate(() => window.SuiSuiAccount.state().signedIn), 'B stays');
 

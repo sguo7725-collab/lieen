@@ -176,7 +176,7 @@ export function setupAccounts(ctx) {
 
   /* ---------- 路由 ---------- */
   const TEXT = { phone: '手机号格式不对', 'code-wrong': '验证码不对', 'code-expired': '验证码已过期，请重新获取', 'sms-off': '短信验证码还没开通，请先用密码登录', 'sms-fail': '短信发送失败，稍后再试',
-    password: '密码至少 6 位', 'pw-wrong': '手机号或密码不对', 'no-account': '这个手机号还没注册，请用验证码登录', exists: '这个手机号已经注册过了', ticket: '验证已过期，请重新获取验证码',
+    password: '密码至少 6 位', 'pw-wrong': '密码不对', 'no-account': '这个手机号还没注册，请用验证码登录', exists: '这个手机号已经注册过了，请直接登录', ticket: '验证已过期，请重新获取验证码',
     signed_out: '已退出登录', kicked: '这个账号已在别的设备登录，这台设备已退出' };
   /** Returns true when the request was an account / sync request (and has been answered). */
   async function handle(p, req, b, ip, out, err) {
@@ -192,12 +192,13 @@ export function setupAccounts(ctx) {
     const a = p.slice('/api/account/'.length);
 
     if (a === 'sms') {
-      const phone = cleanPhone(b.phone), purpose = b.purpose === 'reset' ? 'reset' : 'login';
+      const phone = cleanPhone(b.phone), purpose = b.purpose === 'reset' ? 'reset' : 'login', forNew = b.purpose === 'register';
       if (!PHONE.test(phone)) return fail('phone');
       const last = q('SELECT created_at FROM sms_codes WHERE phone = ? AND purpose = ?').get(phone, purpose);
       if (last && now() - last.created_at < 60e3) return fail('rate', { wait: Math.ceil((60e3 - (now() - last.created_at)) / 1000) });
       if (limited('sms-day:' + phone, 10, 864e5) || limited('sms-ip:' + ip, 30, 36e5)) return fail('rate');
       if (purpose === 'reset' && !q('SELECT 1 FROM accounts WHERE phone = ?').get(phone)) return fail('no-account');
+      if (forNew && q('SELECT 1 FROM accounts WHERE phone = ?').get(phone)) return fail('exists');
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
       const r = await sendSms(phone, code);
       if (!r.ok) return fail(r.error);
@@ -220,11 +221,20 @@ export function setupAccounts(ctx) {
     }
     if (a === 'register') {
       if (!pwOk(b.password)) return fail('password');
-      const tk = q('SELECT * FROM sign_tickets WHERE hash = ?').get(sha(String(b.ticket || '')));
-      if (!tk || tk.expires_at < now()) return fail('ticket');
-      q('DELETE FROM sign_tickets WHERE hash = ?').run(tk.hash);
-      if (q('SELECT 1 FROM accounts WHERE phone = ?').get(tk.phone)) return fail('exists');
-      const acct = { id: newId(), phone: tk.phone, pw: hashPw(b.password), created_at: now(), rev: 0, pro_lid: null };
+      let phone;
+      if (b.ticket) { // after a code login with a new number
+        const tk = q('SELECT * FROM sign_tickets WHERE hash = ?').get(sha(String(b.ticket)));
+        if (!tk || tk.expires_at < now()) return fail('ticket');
+        q('DELETE FROM sign_tickets WHERE hash = ?').run(tk.hash);
+        phone = tk.phone;
+      } else { // 注册 page: number + code + password in one go
+        phone = cleanPhone(b.phone); if (!PHONE.test(phone)) return fail('phone');
+        if (q('SELECT 1 FROM accounts WHERE phone = ?').get(phone)) return fail('exists');
+        if (over('code-fail:' + ip, 30, 36e5)) return fail('rate');
+        const e = takeCode(phone, 'login', b.code); if (e) { limited('code-fail:' + ip, 1e9, 36e5); return fail(e); }
+      }
+      if (q('SELECT 1 FROM accounts WHERE phone = ?').get(phone)) return fail('exists');
+      const acct = { id: newId(), phone, pw: hashPw(b.password), created_at: now(), rev: 0, pro_lid: null };
       q('INSERT INTO accounts(id, phone, pw, created_at) VALUES(?, ?, ?, ?)').run(acct.id, acct.phone, acct.pw, acct.created_at);
       audit('account.new', { acct: acct.id.slice(0, 8), phone: mask(acct.phone) });
       out(200, { ...startSession(acct, b), created: true }); return true;
@@ -233,7 +243,8 @@ export function setupAccounts(ctx) {
       const phone = cleanPhone(b.phone); if (!PHONE.test(phone)) return fail('phone');
       if (over('pw-fail:' + phone, 8, 15 * 60e3) || over('pw-fail-ip:' + ip, 40, 15 * 60e3)) return fail('rate');
       const acct = q('SELECT * FROM accounts WHERE phone = ?').get(phone);
-      if (!acct || !checkPw(String(b.password || ''), acct.pw)) { limited('pw-fail:' + phone, 1e9, 15 * 60e3); limited('pw-fail-ip:' + ip, 1e9, 15 * 60e3); return fail('pw-wrong'); }
+      if (!acct) return fail('no-account', { message: '这个手机号还没注册，请先注册' });
+      if (!checkPw(String(b.password || ''), acct.pw)) { limited('pw-fail:' + phone, 1e9, 15 * 60e3); limited('pw-fail-ip:' + ip, 1e9, 15 * 60e3); return fail('pw-wrong'); }
       out(200, startSession(acct, b)); return true;
     }
     if (a === 'reset') { // 忘记密码：验证码 + 新密码，然后直接登录

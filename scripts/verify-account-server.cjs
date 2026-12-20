@@ -41,7 +41,15 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-'));
 
     // ---- 密码登录 / 错误 / 限频
     assert.equal((await call('/api/account/password-login', { phone: '13800138000', password: 'wrong!', ...dev(2) })).body.error, 'pw-wrong');
-    assert.equal((await call('/api/account/password-login', { phone: '13900000000', password: '123456', ...dev(2) })).body.error, 'pw-wrong', 'unknown number: same answer');
+    assert.equal((await call('/api/account/password-login', { phone: '13900000000', password: '123456', ...dev(2) })).body.error, 'no-account', 'unknown number: told to register');
+    // one-step 注册: number + code + password
+    assert.equal((await call('/api/account/sms', { phone: '13800138000', purpose: 'register' })).body.error, 'exists', 'registered number: told to sign in');
+    r = await call('/api/account/sms', { phone: '13900000001', purpose: 'register' });
+    assert.equal((await call('/api/account/register', { phone: '13900000001', code: '1', password: '123456', ...dev(7) })).body.error, 'code-wrong');
+    let reg = await call('/api/account/register', { phone: '13900000001', code: r.body.devCode, password: '123456', ...dev(7) });
+    assert.equal(reg.status, 200); assert.ok(reg.body.created && reg.body.token);
+    assert.equal((await call('/api/account/register', { phone: '13900000001', code: '123456', password: '123456', ...dev(7) })).body.error, 'exists');
+    await call('/api/account/logout', { token: reg.body.token });
     r = await call('/api/account/password-login', { phone: '+86 138 0013 8000', password: '123456', ...dev(2) });
     assert.equal(r.status, 200); const tok2 = r.body.token; assert.ok(!r.body.kicked, 'two devices fit');
 
@@ -111,7 +119,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-'));
     assert.equal((await call('/api/account/delete', { token: tokA, password: 'wrong' })).body.error, 'pw-wrong');
     assert.equal((await call('/api/account/delete', { token: tokA, password: 'abcdef' })).status, 200);
     assert.equal((await call('/api/sync', { token: live, since: 0 })).status, 401, 'every device is signed out');
-    assert.equal((await call('/api/account/password-login', { phone: '13800138000', password: 'abcdef', ...dev(1) })).body.error, 'pw-wrong', 'account gone');
+    assert.equal((await call('/api/account/password-login', { phone: '13800138000', password: 'abcdef', ...dev(1) })).body.error, 'no-account', 'account gone');
 
     // ---- 管理后台：短信设置，密钥不回显；配好后真按阿里云格式签名发送
     assert.equal((await call('/admin/api/sms', {}, { method: 'GET' })).status, 401, 'admin only');
@@ -126,7 +134,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'suisui-acct-'));
     const crypto = require('crypto'); const pct = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
     const params = [...sent.entries()].filter(([k]) => k !== 'Signature').sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${pct(k)}=${pct(v)}`).join('&');
     assert.equal(sent.get('Signature'), crypto.createHmac('sha1', 'shh-secret&').update('POST&%2F&' + pct(params)).digest('base64'));
-    r = await call('/admin/api/accounts', null, { admin: true, method: 'GET' }); assert.equal(r.body.accounts, 1); assert.match(r.body.list[0].phone, /\*{4}/);
+    r = await call('/admin/api/accounts', null, { admin: true, method: 'GET' }); assert.equal(r.body.accounts, 2); assert.match(r.body.list[0].phone, /\*{4}/);
     console.log('account server ok');
   } catch (e) { console.error(e); console.error(log.slice(-2000)); process.exitCode = 1; }
   finally { proc.kill(); sms.close(); fs.rmSync(data, { recursive: true, force: true }); }

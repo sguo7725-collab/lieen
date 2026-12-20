@@ -91,6 +91,7 @@
         <div class="wordmark"><a href="./"><img class="wordmark-logo" src="icons/icon-192.png" alt="" width="28" height="28">碎碎清单</a><button class="update-chip" id="update-chip" hidden><i data-lucide="sparkles"></i>有新版本，点此更新</button></div>
         <span class="header-title" id="header-title" aria-hidden="true"></span>
         <div class="header-date" id="header-date"></div>
+        <button class="account-entry" id="account-entry" type="button" aria-label="账号" hidden><i data-lucide="circle-user-round"></i><span class="account-dot" id="account-dot" hidden></span></button>
         <div class="header-actions" id="header-actions"></div>
       </header>
 
@@ -362,10 +363,10 @@
             <div class="settings-page" data-page="account" hidden>
               <div id="acct-out">
                 <fieldset><legend id="acct-legend">登录 / 注册</legend>
-                  <p class="setting-note acct-lead" id="acct-lead">登录后，待办会在你的手机和平板之间自动同步，换手机也不会丢。一个账号最多同时登录 2 台设备。没注册过的手机号，用验证码登录会直接注册。</p>
+                  <p class="setting-note acct-lead" id="acct-lead">登录后，待办会在你的手机和平板之间自动同步，换手机也不会丢。一个账号最多同时登录 2 台设备。</p>
                   <div class="acct-tabs" role="tablist" id="acct-tabs">
-                    <button type="button" role="tab" data-acct-mode="code" aria-selected="true">验证码登录</button>
-                    <button type="button" role="tab" data-acct-mode="pw" aria-selected="false">密码登录</button>
+                    <button type="button" role="tab" data-acct-tab="login" aria-selected="true">登录</button>
+                    <button type="button" role="tab" data-acct-tab="reg" aria-selected="false">注册</button>
                   </div>
                   <form class="acct-form" id="acct-form" autocomplete="on" novalidate>
                     <label class="acct-field" data-for="phone"><span>手机号</span><input id="acct-phone" name="tel" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="11 位手机号"></label>
@@ -373,9 +374,9 @@
                     <label class="acct-field" data-for="pw"><span id="acct-pw-label">密码</span><input id="acct-pw" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位"><button type="button" class="acct-eye" id="acct-eye" aria-label="显示密码"><i data-lucide="eye"></i></button></label>
                     <p class="acct-error" id="acct-error" role="alert" hidden></p>
                     <button class="primary-button acct-submit" id="acct-submit">登录</button>
-                    <div class="acct-links"><button type="button" class="text-button" id="acct-forgot">忘记密码</button><button type="button" class="text-button" id="acct-back" hidden>返回登录</button></div>
+                    <div class="acct-links"><button type="button" class="text-button" id="acct-switch">用验证码登录</button><button type="button" class="text-button" id="acct-forgot">忘记密码</button><button type="button" class="text-button" id="acct-back" hidden>返回登录</button></div>
                   </form>
-                  <p class="setting-note acct-agree">登录即表示同意 <a href="privacy.html" target="_blank" rel="noopener">隐私政策</a>。不登录也能照常使用，待办只存在这台设备上。</p>
+                  <p class="setting-note acct-agree">登录或注册即表示同意 <a href="privacy.html" target="_blank" rel="noopener">隐私政策</a>。不登录也能照常使用，待办只存在这台设备上。</p>
                 </fieldset>
               </div>
               <div id="acct-in" hidden>

@@ -2115,7 +2115,7 @@
     if (r.licence && LIVE && !(info().owned && licenceForThisDevice(info().licence))) takeLicence(r, 'account').catch(() => {});
     kickedNote = r.kicked ? `。账号最多同时登录 2 台设备，${r.kicked} 已退出` : '';
     API.showToast(r.kicked ? `已登录。账号最多同时登录 2 台设备，${r.kicked} 已退出` : r.created ? '注册成功，正在同步' : '登录成功，正在同步');
-    acctForm.reset(); setMode('code');
+    acctForm.reset(); setMode('pw');
     renderAccount(); loadMe(); syncNow('login');
   }
   function signedOut(message) {
@@ -2130,21 +2130,23 @@
   let mode = 'code', ticket = '', devices = [], sendTimer = 0, sendPurpose = 'login';
   const acctForm = $('acct-form');
   const MODES = {
-    code: { legend: '登录 / 注册', submit: '登录', show: ['phone', 'code'], tabs: true },
-    pw: { legend: '登录 / 注册', submit: '登录', show: ['phone', 'pw'], tabs: true, pwLabel: '密码', pwAuto: 'current-password' },
+    pw: { tab: 'login', legend: '登录 / 注册', submit: '登录', show: ['phone', 'pw'], pwLabel: '密码', pwAuto: 'current-password', switchTo: 'code', switchText: '用验证码登录' },
+    code: { tab: 'login', legend: '登录 / 注册', submit: '登录', show: ['phone', 'code'], switchTo: 'pw', switchText: '用密码登录' },
+    reg: { tab: 'reg', legend: '登录 / 注册', submit: '注册', show: ['phone', 'code', 'pw'], pwLabel: '设密码', pwAuto: 'new-password', purpose: 'register', lead: '用手机号注册，收到验证码后设一个至少 6 位的密码。注册后待办会自动同步到你登录的设备。' },
     setpw: { legend: '设置登录密码', submit: '完成注册', show: ['pw'], pwLabel: '设密码', pwAuto: 'new-password', lead: '验证成功。给账号设一个登录密码，至少 6 位，以后验证码和密码都能登录。' },
-    reset: { legend: '重设密码', submit: '重设并登录', show: ['phone', 'code', 'pw'], pwLabel: '新密码', pwAuto: 'new-password', lead: '用手机验证码重设密码，设好后直接登录。' },
+    reset: { legend: '重设密码', submit: '重设并登录', show: ['phone', 'code', 'pw'], pwLabel: '新密码', pwAuto: 'new-password', purpose: 'reset', lead: '用手机验证码重设密码，设好后直接登录。' },
   };
   const LEAD = $('acct-lead')?.textContent || '';
   function setMode(m) {
     mode = m; const d = MODES[m];
     $('acct-legend').textContent = d.legend; $('acct-submit').textContent = d.submit;
     $('acct-lead').textContent = d.lead || LEAD;
-    $('acct-tabs').hidden = !d.tabs;
-    document.querySelectorAll('#acct-tabs [data-acct-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.acctMode === m)));
+    $('acct-tabs').hidden = !d.tab;
+    document.querySelectorAll('#acct-tabs [data-acct-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.acctTab === d.tab)));
     document.querySelectorAll('#acct-form .acct-field').forEach(f => { f.hidden = !d.show.includes(f.dataset.for); });
     if (d.pwLabel) { $('acct-pw-label').textContent = d.pwLabel; $('acct-pw').autocomplete = d.pwAuto; $('acct-pw').placeholder = '至少 6 位'; }
-    $('acct-forgot').hidden = !d.tabs; $('acct-back').hidden = !!d.tabs;
+    $('acct-switch').hidden = !d.switchTo; if (d.switchTo) $('acct-switch').textContent = d.switchText;
+    $('acct-forgot').hidden = d.tab !== 'login'; $('acct-back').hidden = d.tab === 'login' || d.tab === 'reg';
     // the server counts the minute per purpose (login / reset): switching purpose frees the button
     const purpose = m === 'reset' ? 'reset' : 'login';
     if (purpose !== sendPurpose) { clearInterval(sendTimer); sendPurpose = purpose; const b = $('acct-send'); b.disabled = false; b.textContent = '获取验证码'; }
@@ -2156,8 +2158,10 @@
   function renderAccount() {
     const row = $('account-row'); if (!row) return;
     row.hidden = !ACCT_ON;
+    const entry = $('account-entry'); if (entry) entry.hidden = !ACCT_ON;
     if (!ACCT_ON) return;
     const a = acct();
+    if (entry) { entry.classList.toggle('signed-in', !!a?.token); $('account-dot').hidden = !a?.token; entry.setAttribute('aria-label', a?.token ? `账号 ${a.phone}` : '登录 / 注册'); }
     $('sum-account').textContent = a?.token ? a.phone : '未登录';
     // 数据 page and its row: no longer 「只存在这台设备上」 once the account syncs
     const dataVal = document.querySelector('[data-settings-page=data] .row-value'); if (dataVal) dataVal.textContent = a?.token ? '已同步' : '仅本机';
@@ -2183,23 +2187,33 @@
     try { const r = await acctCall('/api/account/me', { token: a.token }); devices = r.devices || []; renderAccount(); }
     catch (e) { if (e.code === 'kicked' || e.code === 'signed_out') signedOut(e.code === 'kicked' ? e.message : '登录已失效，请重新登录'); }
   }
+  $('account-entry')?.addEventListener('click', () => {
+    if (document.body.dataset.view !== 'settings') document.querySelector('.nav-button[data-view=settings]')?.click();
+    API.openSettingsPage('account');
+  });
   window.addEventListener('suisui:account-page', () => { renderAccount(); if (acct()?.token) { loadMe(); syncNow('page'); } });
 
   if (ACCT_ON && acctForm) {
-    renderAccount(); setMode('code');
-    document.querySelectorAll('#acct-tabs [data-acct-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.acctMode)));
+    renderAccount(); setMode('pw');
+    document.querySelectorAll('#acct-tabs [data-acct-tab]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.acctTab === 'reg' ? 'reg' : 'pw')));
+    $('acct-switch').addEventListener('click', () => { const to = MODES[mode].switchTo; if (to) setMode(to); });
     $('acct-forgot').addEventListener('click', () => setMode('reset'));
-    $('acct-back').addEventListener('click', () => { ticket = ''; setMode('code'); });
+    $('acct-back').addEventListener('click', () => { ticket = ''; setMode('pw'); });
     $('acct-eye').addEventListener('click', () => { const i = $('acct-pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; $('acct-eye').setAttribute('aria-label', show ? '隐藏密码' : '显示密码'); });
     $('acct-send').addEventListener('click', async () => {
       const phone = phoneVal(); if (!/^1[3-9]\d{9}$/.test(phone)) { showErr('请输入正确的 11 位手机号'); $('acct-phone').focus(); return; }
       const btn = $('acct-send'); btn.disabled = true; showErr('');
       const count = n => { clearInterval(sendTimer); let left = n; btn.textContent = `${left} 秒后重发`; sendTimer = setInterval(() => { left--; if (left <= 0) { clearInterval(sendTimer); btn.disabled = false; btn.textContent = '重新获取'; } else btn.textContent = `${left} 秒后重发`; }, 1000); };
       try {
-        const r = await acctCall('/api/account/sms', { phone, purpose: mode === 'reset' ? 'reset' : 'login' });
+        const r = await acctCall('/api/account/sms', { phone, purpose: MODES[mode].purpose || 'login' });
         if (r.devCode) window.__suisuiDevCode = r.devCode; // local test server only
         count(r.wait || 60); API.showToast('验证码已发送'); $('acct-code').focus();
-      } catch (e) { if (e.wait) count(e.wait); else { btn.disabled = false; } showErr(e.message); }
+      } catch (e) {
+        if (e.wait) count(e.wait); else { btn.disabled = false; }
+        if (e.code === 'exists' && mode === 'reg') { setMode('pw'); showErr('这个手机号已经注册过了，请直接登录'); return; }
+        if (e.code === 'no-account' && mode === 'reset') { setMode('reg'); showErr('这个手机号还没注册，收个验证码就能注册'); return; }
+        showErr(e.message);
+      }
     });
     acctForm.addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -2215,11 +2229,15 @@
         if (mode === 'code') r = await acctCall('/api/account/code-login', { phone, code, lid });
         else if (mode === 'pw') r = await acctCall('/api/account/password-login', { phone, password: pw, lid });
         else if (mode === 'setpw') r = await acctCall('/api/account/register', { ticket, password: pw, lid });
+        else if (mode === 'reg') r = await acctCall('/api/account/register', { phone, code, password: pw, lid });
         else r = await acctCall('/api/account/reset', { phone, code, password: pw, lid });
         if (r.status === 'new') { ticket = r.ticket; $('acct-pw').value = ''; setMode('setpw'); $('acct-pw').focus(); return; }
         ticket = ''; signedIn(r);
       } catch (e) {
         if (e.code === 'ticket') setMode('code');
+        // wrong page for this number: take them where it works, keeping what they typed
+        if (e.code === 'no-account' && mode !== 'reset') { setMode('reg'); showErr('这个手机号还没注册，收个验证码就能注册'); return; }
+        if (e.code === 'exists' && mode === 'reg') { setMode('pw'); showErr('这个手机号已经注册过了，请直接登录'); return; }
         showErr(e.message);
       } finally { btn.disabled = false; }
     });
