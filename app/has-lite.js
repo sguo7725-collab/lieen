@@ -2,7 +2,7 @@
 // fallback rules in the stylesheets use. Does nothing on current engines.
 (function () {
   try { if (CSS.supports('selector(:has(a))') && !window.SUISUI_FORCE_HAS_LITE) return; } catch (e) { /* very old: go on */ }
-  var RULES = [[".settings-home-hero",".hero-card.grouped","has-1"],[".settings-preview",".mini-card.grouped","has-2"],["body","#pro-celebrate:not([hidden])","has-3"],[".swatch","input:checked","has-4"],[".settings-panel",".settings-page[data-page=look]:not([hidden])[data-tab=app]","has-5"],[".app-header","#update-chip:not([hidden])","has-6"],["#settings-panel",".settings-page[data-page=look]:not([hidden])[data-tab=app]","has-7"],[".bar",".bar-val:empty","has-8"],[".lock-task",".lock-time","has-9"],[".mini-row",".lock-time","has-10"]];
+  var RULES = [[".settings-home-hero",".hero-card.grouped","has-1"],[".settings-preview",".mini-card.grouped","has-2"],["*",".first-run","has-3"],[":is(#task-list,#later-list,#completed-list)",".empty-state","has-4"],["body","#pro-celebrate:not([hidden])","has-5"],[".swatch","input:checked","has-6"],[".settings-panel",".settings-page[data-page=look]:not([hidden])[data-tab=app]","has-7"],[".app-header","#update-chip:not([hidden])","has-8"],["#settings-panel",".settings-page[data-page=look]:not([hidden])[data-tab=app]","has-9"],[".bar",".bar-val:empty","has-10"],[".lock-task",".lock-time","has-11"],[".mini-row",".lock-time","has-12"]];
   var queued = false;
   function run() {
     queued = false;

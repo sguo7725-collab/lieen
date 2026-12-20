@@ -5,7 +5,7 @@
   const PHOTO_KEY = 'suisui-wallpaper-photo';
   const SCHEMA = 2;
   const ARCHIVE_LIMIT = 300;
-  const DEFAULT_GROUPS = [{ id: 'work', name: '工作', color: '#2f6fd0', icon: 'briefcase' }, { id: 'life', name: '生活', color: '#d2566f', icon: 'leaf' }];
+  const DEFAULT_GROUPS = [{ id: 'work', name: '工作', color: '#2f6fd0', icon: 'briefcase' }, { id: 'life', name: '生活', color: '#13765b', icon: 'leaf' }];
   // Line icons a group can carry on its lock-screen card (same Lucide set as the rest of the app).
   const GROUP_ICONS = ['briefcase', 'leaf', 'house', 'book-open', 'graduation-cap', 'dumbbell', 'heart', 'shopping-bag', 'coffee', 'plane', 'music', 'gamepad-2', 'palette', 'camera', 'wallet', 'sun', 'target', 'sparkles'];
   const GROUP_COLORS = ['#2f6fd0', '#d2566f', '#e0812f', '#13765b', '#7b61c9', '#5f6368'];

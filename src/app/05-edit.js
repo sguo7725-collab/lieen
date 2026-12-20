@@ -126,7 +126,7 @@
     return `<div class="task-row${completing.has(t.id) ? ' is-completing' : ''}${t.pinned ? ' is-pinned' : ''}" data-task-id="${esc(t.id)}" style="--g:${groupOf(t.group).color}"><button class="check-task" data-action="complete" data-id="${esc(t.id)}" aria-label="完成：${esc(t.title)}"><span class="check-circle"></span></button><button class="task-body" data-action="edit" data-id="${esc(t.id)}" aria-label="编辑：${esc(t.title)}（${esc(groupOf(t.group).name)}）"><span class="task-title">${esc(t.title)}${t.pinned ? `<span class="pin-mark" title="置顶">${icon('pin')}</span>` : ''}</span>${(m => m ? `<span class="task-meta">${m}</span>` : '')(metaFlags(t))}</button>${timerPill(t)}</div>`;
   }
   // First use: no sample tasks, a calm invitation instead (the dots echo the logo).
-  const FIRST_RUN = `<div class="first-run"><svg class="first-art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => { const a = (-80 + i * 24.3) * Math.PI / 180, t = i / 13; return `<circle cx="${(60 + 44 * Math.cos(a)).toFixed(1)}" cy="${(60 + 44 * Math.sin(a)).toFixed(1)}" r="${(2 + t * 4).toFixed(1)}" opacity="${(.3 + t * .7).toFixed(2)}"/>`; }).join('')}<path d="M44 61l11 11 22-23" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>从第一件小事开始</h2><p>点下面的 + 写下今天想做的事。<br>专注的事设个时长，点开始就倒计时。</p><button class="primary-button" data-action="first-add">${icon('plus')}添加第一件</button></div>`;
+  const FIRST_RUN = `<div class="first-run"><svg class="first-art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => { const a = (-80 + i * 24.3) * Math.PI / 180, t = i / 13; return `<circle cx="${(60 + 44 * Math.cos(a)).toFixed(1)}" cy="${(60 + 44 * Math.sin(a)).toFixed(1)}" r="${(2 + t * 4).toFixed(1)}" opacity="${(.3 + t * .7).toFixed(2)}"/>`; }).join('')}<path d="M44 61l11 11 22-23" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>从第一件小事开始</h2><p>写下今天想做的一件事，<br>它会出现在锁屏上，亮屏就能看到、直接勾掉。</p><button class="primary-button" data-action="first-add">${icon('plus')}添加第一件</button></div>`;
   function renderFilters(todo) {
     const repeating = state.tasks.filter(t => t.repeat !== 'none').length;
     if (filter === 'repeat' && !repeating) filter = 'all';
@@ -164,13 +164,14 @@
     renderFilters(todo);
     renderAddChips();
     $('gesture-tips').hidden = !!state.settings.tipsSeen || !todo.length;
+    renderCarry(); renderLockNudge();
     if (editing && !state.tasks.some(t => t.id === editing)) closeEdit();
     $('pending-count').textContent = String(visible.length);
     const firstRun = !state.tasks.length && !state.log.length;
     document.querySelector('.list-heading').hidden = firstRun;
     $('filter-tabs').hidden = firstRun;
     $('completed-section').hidden = !done.length;
-    $('task-list').innerHTML = visible.length ? visible.map(row).join('') : firstRun ? FIRST_RUN : `<div class="empty-state">${icon(todo.length ? 'list-filter' : 'circle-check')}<span>${filter === 'repeat' ? '今天要做的重复事项都做完了' : todo.length ? '这个分组今天没有待办' : done.length ? '都完成了，给自己一点空白。' : '今天从一件小事开始。'}</span></div>`;
+    $('task-list').innerHTML = visible.length ? visible.map(row).join('') : firstRun ? FIRST_RUN : `<div class="empty-state">${icon(todo.length ? 'list-filter' : 'circle-check')}<span>${filter === 'repeat' ? '今天要做的重复事项都做完了' : todo.length ? '这个分组今天没有待办' : done.length ? `今天的 ${done.length} 件都做完了。明天打开，又是干净的一页。` : '今天从一件小事开始。'}</span></div>`;
     const laterVisible = upcoming.filter(inFilter);
     $('later-section').hidden = !laterVisible.length;
     $('later-count').textContent = String(laterVisible.length);
@@ -426,4 +427,3 @@
     document.querySelectorAll('[data-material]').forEach(b => { b.classList.toggle('active', b.dataset.material === s.cardMaterial); b.setAttribute('aria-pressed', String(b.dataset.material === s.cardMaterial)); });
     document.querySelectorAll('[data-card-color]').forEach(b => { b.classList.toggle('active', b.dataset.cardColor.toLowerCase() === s.cardColor.toLowerCase()); b.setAttribute('aria-pressed', String(b.dataset.cardColor.toLowerCase() === s.cardColor.toLowerCase())); });
   }
-

@@ -79,6 +79,7 @@
     if (i >= 0) { task.focusMs = state.log[i].min * 60000; state.log.splice(i, 1); }
     task.done = false;
   }
+  let tipsUsed = 0;
   async function complete(id, button) {
     if (completing.has(id)) return;
     const task = state.tasks.find(t => t.id === id);
@@ -94,6 +95,8 @@
     completing.delete(id);
     if (!state.tasks.includes(task) || task.done) { render(); return; }
     markDone(task);
+    // 1.49: the gesture card has done its job once someone has finished a few things — it stops taking the top of the list
+    if (!state.settings.tipsSeen && ++tipsUsed >= 3) state.settings.tipsSeen = true;
     if (editing === id) closeEdit();
     save(); render();
     $('completed-section').open = true;

@@ -36,6 +36,7 @@
       <a href="#orders" data-nav="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>订单</span><b class="dot" id="pending-dot" hidden></b></a>
       <a href="#codes" data-nav="codes"><svg viewBox="0 0 24 24"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 7v12"/></svg><span>兑换码</span></a>
       <a href="#devices" data-nav="devices"><svg viewBox="0 0 24 24"><path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></svg><span>设备</span></a>
+      <a href="#problems" data-nav="problems"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>问题</span></a>
       <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5.3z"/></svg><span>设置</span></a>
       <button class="side-out" id="logout" type="button">退出登录</button>
     </nav>
@@ -91,6 +92,14 @@
         <header class="page-head"><h1>已解锁的设备</h1><input class="search" id="dev-q" type="search" placeholder="设备号、订单号、兑换码"></header>
         <p class="hint">每次有人用兑换码或订单解锁，这里就多一台。撤销后，那台设备下次联网时会退回免费版。</p>
         <div class="card flush"><div class="table" id="devices"></div></div>
+      </section>
+
+      <!-- 问题上报 -->
+      <section class="page" data-page="problems" hidden>
+        <header class="page-head"><h1>App 问题</h1><select class="search" id="prob-days"><option value="1">最近 1 天</option><option value="7" selected>最近 7 天</option><option value="30">最近 30 天</option></select></header>
+        <p class="hint">App 自动发来的出错、打不开、闪退和「应用无响应」（卡死）。只有问题本身和版本、机型，没有用户的待办。按影响的设备数排序。</p>
+        <p class="muted" id="prob-total"></p>
+        <div class="card flush"><div class="table" id="problems"></div></div>
       </section>
 
       <!-- 设置 -->

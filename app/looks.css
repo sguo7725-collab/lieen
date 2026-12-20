@@ -660,3 +660,6 @@ body.lock-mode #see-all.lock-static>span:last-child{display:none}
    (a swipe begun there went to the system: window shrinks to its icon, then the app the user was in did not come back) */
 body.lock-mode .lock-exit{bottom:calc(env(safe-area-inset-bottom,0px) + 52px)!important}
 body.lock-mode .activity-position{bottom:calc(env(safe-area-inset-bottom,0px) + 108px)!important}
+/* 1.49 可读性：待办列表的玻璃底更实一些，文字不再随身后的照片忽明忽暗（深色模式保持原样） */
+@media(prefers-color-scheme:light){html[data-style=glass] :is(#task-list,#later-list,#completed-list):not(:has(.first-run)):not(:has(.empty-state)){background:#ffffffc7}/*fb-has*/@supports not selector(:has(a)){html[data-style=glass] :is(#task-list,#later-list,#completed-list):not(.has-3):not(.has-4){background:#ffffffc7}}/*fb-end*/}
+@supports not selector(:has(a)){@media(prefers-color-scheme:light){html[data-style=glass] :is(#task-list,#later-list,#completed-list){background:#ffffffc7}}}

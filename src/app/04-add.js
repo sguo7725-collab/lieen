@@ -118,7 +118,17 @@
     const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0', addDurring: '0' };
     document.querySelectorAll('#add-form .chip').forEach(b => {
       const key = Object.keys(defaults).find(k => k in b.dataset);
-      b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key]);
+      // light 「默认」 look only on the default that is actually chosen; a default that is not chosen looks like any other chip
+      b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key] && b.classList.contains('active'));
+    });
+    revealChosen($('add-form'));
+  }
+  /** 1.49: each sideways chip row scrolls so its chosen chip is in view (a recognised 15:00 sat off-screen while 不提醒 showed). */
+  function revealChosen(root) {
+    root?.querySelectorAll('.chip-row').forEach(row => {
+      const a = row.querySelector('.chip.active:not(.is-default), .pick-chip.active') || row.querySelector('.chip.active'); if (!a || row.scrollWidth <= row.clientWidth + 2) return;
+      const left = a.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft, right = left + a.offsetWidth;
+      if (left < row.scrollLeft + 4 || right > row.scrollLeft + row.clientWidth - 4) row.scrollLeft = Math.max(0, left - 12);
     });
   }
   function readCustom(input) { const n = Math.round(Number(input.value)); return Number.isFinite(n) && n >= 1 && n <= 600 ? n : 0; }

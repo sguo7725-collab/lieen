@@ -9,12 +9,14 @@
     document.body.append(...shell.children);
     $('pro-tryon-end').addEventListener('click', () => endTry(false));
     $('pro-tryon-buy').addEventListener('click', () => openSheet());
-    // Settings home: the Pro entry under the lock preview
+    // Settings home: the Pro entry at the end of the list
     const hero = $('home-hero');
     if (hero) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pro-banner'; b.id = 'pro-banner';
       b.innerHTML = `<canvas id="pro-banner-jar" aria-hidden="true"></canvas><span class="pro-banner-text"><b>碎碎清单 Pro</b><small>主题、碎片罐、完成动效</small></span><span class="pro-banner-state" id="pro-banner-state"></span>`;
-      hero.after(b); b.addEventListener('click', () => openSheet());
+      // 1.49: below the settings list, not above everything — nobody wants an advert before they have used the App
+      const lists = document.querySelectorAll('#settings-index .settings-list');
+      (lists[lists.length - 1] || hero).after(b); b.addEventListener('click', () => openSheet());
     }
     // Today: the jar next to the progress ring
     const side = $('today-side');

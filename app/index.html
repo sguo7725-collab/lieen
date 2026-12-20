@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfbfd">
-  <meta name="app-version" content="1.48">
+  <meta name="app-version" content="1.49">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="碎碎清单">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,6 +27,14 @@
     var errs = [], shown = false, started = Date.now();
     function show(kind) {
       if (shown || window.suisuiBooted) return; shown = true;
+      // 1.49 问题上报: remember it; the App sends it next time it starts (or right now if it can)
+      try {
+        var q = JSON.parse(localStorage.getItem('suisui-problems') || '[]'), rep = { kind: kind === 'slow' ? 'boot-slow' : 'boot-error', msg: errs[0] || (kind === 'slow' ? '启动超过 15 秒' : '未知错误'), stack: errs.slice(0, 5).join('\n'), at: Date.now() };
+        q.push(rep); localStorage.setItem('suisui-problems', JSON.stringify(q.slice(-10)));
+        var cfg = window.SUISUI_PRO_CONFIG || {}, srv = cfg.server || cfg.accountServer;
+        if (srv && window.fetch) fetch(String(srv).replace(/\/$/, '') + '/api/report', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ platform: window.SuiSuiAndroid ? 'android' : window.webkit && window.webkit.messageHandlers ? 'ios' : 'web', web: (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || '', reports: [rep] }) }).catch(function () {});
+      } catch (e) { /* never let reporting break the message */ }
       var lock = /mode=lock/.test(location.search), ua = navigator.userAgent || '', m = /Chrome\/(\d+)/.exec(ua);
       var box = document.createElement('div');
       box.id = 'boot-fail';
@@ -118,7 +126,7 @@
           <div class="sheet-backdrop" id="add-backdrop" hidden></div>
           <form id="add-form" class="add-form" aria-label="添加待办">
             <span class="sheet-grip" aria-hidden="true"></span>
-            <div class="add-input-line"><input id="task-input" aria-label="新的待办事项" placeholder="写下要做的事，比如：明天3点 开会" maxlength="120" autocomplete="off" enterkeyhint="done" required><button class="primary-button add-submit" type="submit" aria-label="添加"><i data-lucide="arrow-up"></i><span class="add-submit-text">添加</span></button></div>
+            <div class="add-input-line"><input id="task-input" aria-label="新的待办事项" placeholder="写下要做的事，比如：明天3点 开会" maxlength="120" autocomplete="off" enterkeyhint="done" required><button type="button" class="voice-button" id="voice-button" aria-label="说一句话添加"><i data-lucide="mic"></i></button><button class="primary-button add-submit" type="submit" aria-label="添加"><i data-lucide="arrow-up"></i><span class="add-submit-text">添加</span></button></div>
             <p class="parse-hint" id="parse-hint" aria-live="polite" hidden></p>
             <div class="add-pills" role="group" aria-label="待办的设置">
               <button type="button" class="add-pill" data-add-panel="when" aria-expanded="false"><i data-lucide="calendar"></i><span id="ap-when">今天</span></button>
@@ -141,6 +149,14 @@
             <input type="hidden" id="task-group"><input type="hidden" id="task-when" value="today"><input type="hidden" id="task-repeat" value="none">
             <p class="form-error" id="form-error" role="alert"></p>
           </form>
+          <div class="carry-card lock-nudge" id="lock-nudge" hidden>
+            <p><strong>把待办放到锁屏上</strong><span>开启后，亮屏就能看到今天的事，在锁屏上直接勾掉。这是碎碎清单最好用的地方。</span></p>
+            <div class="carry-actions"><button type="button" class="secondary-button" id="lock-nudge-go">去开启</button><button type="button" class="text-button" id="lock-nudge-hide">以后再说</button></div>
+          </div>
+          <div class="carry-card" id="carry-card" hidden>
+            <p><strong id="carry-title"></strong><span>挪到今天继续做，或者先收起，它们还在列表里。</span></p>
+            <div class="carry-actions"><button type="button" class="secondary-button" id="carry-move">都挪到今天</button><button type="button" class="text-button" id="carry-hide">先收起</button></div>
+          </div>
           <div class="gesture-tips" id="gesture-tips" hidden>
             <div class="tip-demo" aria-hidden="true"><span class="tip-demo-done"><i data-lucide="check"></i></span><span class="tip-demo-row"><span class="check-circle"></span><span class="tip-demo-line"></span></span></div>
             <p><strong>三个手势就够了</strong><span>点圆圈完成，点文字编辑；右滑完成，左滑删除，删错了能撤销。</span></p>
@@ -417,14 +433,14 @@
             </div>
             <div class="settings-page" data-page="data" hidden>
               <fieldset><legend>备份</legend>
-                <div class="backup-head"><i data-lucide="hard-drive"></i><div><b id="backup-state">还没有备份过</b><small>待办只存在这台设备上，不会上传。换手机前先导出备份。</small></div></div>
+                <div class="backup-head"><i data-lucide="hard-drive"></i><div><b id="backup-state">还没有备份过</b><small>待办只存在这台设备上，不会上传。换手机前先导出备份。也能导入滴答清单的备份（CSV）或一行一件的文本。</small></div></div>
                 <div class="button-row">
                   <button class="secondary-button" id="export-button"><i data-lucide="download"></i>导出备份</button>
-                  <button class="secondary-button" id="import-button"><i data-lucide="upload"></i>导入备份</button>
+                  <button class="secondary-button" id="import-button"><i data-lucide="upload"></i>导入备份或其他 App 的清单</button>
                   <button class="secondary-button" id="restore-auto-button" hidden><i data-lucide="rotate-ccw"></i>从自动备份恢复</button>
                   <button class="secondary-button" id="settings-install"><i data-lucide="square-plus"></i>添加到主屏幕</button>
                 </div>
-                <input type="file" id="import-file" accept="application/json,.json" hidden>
+                <input type="file" id="import-file" accept="application/json,.json,text/csv,.csv,text/plain,.txt" hidden>
               </fieldset>
                 <p class="links-row data-links"><a href="iphone.html" target="_blank" rel="noopener">iPhone 安装</a><a href="privacy.html" target="_blank" rel="noopener">隐私政策</a><a href="https://github.com/lieen-111/suisui/issues" target="_blank" rel="noopener">意见反馈</a></p>
             </div>
@@ -506,7 +522,7 @@
   </dialog>
   <dialog id="about-dialog" class="sheet" aria-labelledby="about-title">
     <span class="sheet-grip" aria-hidden="true"></span>
-    <div class="about-hero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><strong>碎碎清单</strong><span>亮屏就能看到、能勾选的待办 · 1.22.0</span></div></div>
+    <div class="about-hero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><strong>碎碎清单</strong><span>亮屏就能看到、能勾选的待办</span></div></div>
     <div class="dialog-heading"><h2 id="about-title" class="sr-only">关于碎碎清单</h2><button class="icon-button" id="close-about" aria-label="关闭说明"><i data-lucide="x"></i></button></div>
     <div class="pwa-status-row"><p id="offline-status" role="status">正在检查离线可用状态</p><button id="pwa-update" class="secondary-button" hidden><i data-lucide="refresh-cw"></i>更新应用</button></div>
     <h3>亮屏就能看到今天的待办</h3>

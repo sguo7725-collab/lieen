@@ -7,7 +7,7 @@
   const PHOTO_KEY = 'suisui-wallpaper-photo';
   const SCHEMA = 2;
   const ARCHIVE_LIMIT = 300;
-  const DEFAULT_GROUPS = [{ id: 'work', name: '工作', color: '#2f6fd0', icon: 'briefcase' }, { id: 'life', name: '生活', color: '#d2566f', icon: 'leaf' }];
+  const DEFAULT_GROUPS = [{ id: 'work', name: '工作', color: '#2f6fd0', icon: 'briefcase' }, { id: 'life', name: '生活', color: '#13765b', icon: 'leaf' }];
   // Line icons a group can carry on its lock-screen card (same Lucide set as the rest of the app).
   const GROUP_ICONS = ['briefcase', 'leaf', 'house', 'book-open', 'graduation-cap', 'dumbbell', 'heart', 'shopping-bag', 'coffee', 'plane', 'music', 'gamepad-2', 'palette', 'camera', 'wallet', 'sun', 'target', 'sparkles'];
   const GROUP_COLORS = ['#2f6fd0', '#d2566f', '#e0812f', '#13765b', '#7b61c9', '#5f6368'];
@@ -173,7 +173,7 @@
   function normalizeGroups(list) {
     const ids = new Set();
     const out = (Array.isArray(list) ? list : []).filter(g => g && typeof g.id === 'string' && g.id && typeof g.name === 'string' && g.name.trim() && !ids.has(g.id) && ids.add(g.id))
-      .slice(0, 12).map(g => ({ id: g.id.slice(0, 40), name: g.name.trim().slice(0, 12), color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLORS[ids.size % GROUP_COLORS.length],
+      .slice(0, 12).map(g => ({ id: g.id.slice(0, 40), name: g.name.trim().slice(0, 12), color: g.id === 'life' && /^#d2566f$/i.test(g.color) ? '#13765b' /* 1.49: 生活 was red, which reads as 逾期/紧急 */ : /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLORS[ids.size % GROUP_COLORS.length],
         // 1.12: a line icon in front of the group's card title on the lock screen; the two built-in groups get one.
         icon: GROUP_ICONS.includes(g.icon) ? g.icon : g.icon === '' ? '' : ({ work: 'briefcase', life: 'leaf' }[g.id] || '') }));
     return out.length ? out : structuredClone(DEFAULT_GROUPS);
@@ -543,7 +543,17 @@
     const defaults = { addWhen: 'today', addTime: '', addRepeat: 'none', addDuration: '0', addGroup: state.groups[0]?.id, addRing: '0', addDurring: '0' };
     document.querySelectorAll('#add-form .chip').forEach(b => {
       const key = Object.keys(defaults).find(k => k in b.dataset);
-      b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key]);
+      // light 「默认」 look only on the default that is actually chosen; a default that is not chosen looks like any other chip
+      b.classList.toggle('is-default', !!key && b.dataset[key] === defaults[key] && b.classList.contains('active'));
+    });
+    revealChosen($('add-form'));
+  }
+  /** 1.49: each sideways chip row scrolls so its chosen chip is in view (a recognised 15:00 sat off-screen while 不提醒 showed). */
+  function revealChosen(root) {
+    root?.querySelectorAll('.chip-row').forEach(row => {
+      const a = row.querySelector('.chip.active:not(.is-default), .pick-chip.active') || row.querySelector('.chip.active'); if (!a || row.scrollWidth <= row.clientWidth + 2) return;
+      const left = a.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft, right = left + a.offsetWidth;
+      if (left < row.scrollLeft + 4 || right > row.scrollLeft + row.clientWidth - 4) row.scrollLeft = Math.max(0, left - 12);
     });
   }
   function readCustom(input) { const n = Math.round(Number(input.value)); return Number.isFinite(n) && n >= 1 && n <= 600 ? n : 0; }
@@ -751,7 +761,7 @@
     return `<div class="task-row${completing.has(t.id) ? ' is-completing' : ''}${t.pinned ? ' is-pinned' : ''}" data-task-id="${esc(t.id)}" style="--g:${groupOf(t.group).color}"><button class="check-task" data-action="complete" data-id="${esc(t.id)}" aria-label="完成：${esc(t.title)}"><span class="check-circle"></span></button><button class="task-body" data-action="edit" data-id="${esc(t.id)}" aria-label="编辑：${esc(t.title)}（${esc(groupOf(t.group).name)}）"><span class="task-title">${esc(t.title)}${t.pinned ? `<span class="pin-mark" title="置顶">${icon('pin')}</span>` : ''}</span>${(m => m ? `<span class="task-meta">${m}</span>` : '')(metaFlags(t))}</button>${timerPill(t)}</div>`;
   }
   // First use: no sample tasks, a calm invitation instead (the dots echo the logo).
-  const FIRST_RUN = `<div class="first-run"><svg class="first-art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => { const a = (-80 + i * 24.3) * Math.PI / 180, t = i / 13; return `<circle cx="${(60 + 44 * Math.cos(a)).toFixed(1)}" cy="${(60 + 44 * Math.sin(a)).toFixed(1)}" r="${(2 + t * 4).toFixed(1)}" opacity="${(.3 + t * .7).toFixed(2)}"/>`; }).join('')}<path d="M44 61l11 11 22-23" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>从第一件小事开始</h2><p>点下面的 + 写下今天想做的事。<br>专注的事设个时长，点开始就倒计时。</p><button class="primary-button" data-action="first-add">${icon('plus')}添加第一件</button></div>`;
+  const FIRST_RUN = `<div class="first-run"><svg class="first-art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => { const a = (-80 + i * 24.3) * Math.PI / 180, t = i / 13; return `<circle cx="${(60 + 44 * Math.cos(a)).toFixed(1)}" cy="${(60 + 44 * Math.sin(a)).toFixed(1)}" r="${(2 + t * 4).toFixed(1)}" opacity="${(.3 + t * .7).toFixed(2)}"/>`; }).join('')}<path d="M44 61l11 11 22-23" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>从第一件小事开始</h2><p>写下今天想做的一件事，<br>它会出现在锁屏上，亮屏就能看到、直接勾掉。</p><button class="primary-button" data-action="first-add">${icon('plus')}添加第一件</button></div>`;
   function renderFilters(todo) {
     const repeating = state.tasks.filter(t => t.repeat !== 'none').length;
     if (filter === 'repeat' && !repeating) filter = 'all';
@@ -789,13 +799,14 @@
     renderFilters(todo);
     renderAddChips();
     $('gesture-tips').hidden = !!state.settings.tipsSeen || !todo.length;
+    renderCarry(); renderLockNudge();
     if (editing && !state.tasks.some(t => t.id === editing)) closeEdit();
     $('pending-count').textContent = String(visible.length);
     const firstRun = !state.tasks.length && !state.log.length;
     document.querySelector('.list-heading').hidden = firstRun;
     $('filter-tabs').hidden = firstRun;
     $('completed-section').hidden = !done.length;
-    $('task-list').innerHTML = visible.length ? visible.map(row).join('') : firstRun ? FIRST_RUN : `<div class="empty-state">${icon(todo.length ? 'list-filter' : 'circle-check')}<span>${filter === 'repeat' ? '今天要做的重复事项都做完了' : todo.length ? '这个分组今天没有待办' : done.length ? '都完成了，给自己一点空白。' : '今天从一件小事开始。'}</span></div>`;
+    $('task-list').innerHTML = visible.length ? visible.map(row).join('') : firstRun ? FIRST_RUN : `<div class="empty-state">${icon(todo.length ? 'list-filter' : 'circle-check')}<span>${filter === 'repeat' ? '今天要做的重复事项都做完了' : todo.length ? '这个分组今天没有待办' : done.length ? `今天的 ${done.length} 件都做完了。明天打开，又是干净的一页。` : '今天从一件小事开始。'}</span></div>`;
     const laterVisible = upcoming.filter(inFilter);
     $('later-section').hidden = !laterVisible.length;
     $('later-count').textContent = String(laterVisible.length);
@@ -1051,7 +1062,43 @@
     document.querySelectorAll('[data-material]').forEach(b => { b.classList.toggle('active', b.dataset.material === s.cardMaterial); b.setAttribute('aria-pressed', String(b.dataset.material === s.cardMaterial)); });
     document.querySelectorAll('[data-card-color]').forEach(b => { b.classList.toggle('active', b.dataset.cardColor.toLowerCase() === s.cardColor.toLowerCase()); b.setAttribute('aria-pressed', String(b.dataset.cardColor.toLowerCase() === s.cardColor.toLowerCase())); });
   }
+  /* ---------- 1.49 之前没做完的 ----------
+     定了日期却没做完的一次性待办，过了那天会一直挂着「已过期」，越积越多，看着就累。新的一天第一次打开时，
+     列表上方出一张小卡：一键挪到今天，或者先收起（今天不再提）。不会删除任何东西。 */
+  const CARRY_KEY = 'suisui-carry-day';
+  function overdueTasks() { const today = dayKey(); return state.tasks.filter(t => !t.done && t.repeat === 'none' && t.date && t.date < today); }
+  function renderCarry() {
+    const card = $('carry-card'); if (!card) return;
+    let seen = ''; try { seen = localStorage.getItem(CARRY_KEY) || ''; } catch { /* ignore */ }
+    const list = LOCK_MODE ? [] : overdueTasks();
+    card.hidden = !list.length || seen === dayKey();
+    if (!card.hidden) $('carry-title').textContent = `之前有 ${list.length} 件没做完`;
+  }
+  function hideCarry() { try { localStorage.setItem(CARRY_KEY, dayKey()); } catch { /* ignore */ } renderCarry(); }
+  $('carry-move')?.addEventListener('click', () => {
+    const list = overdueTasks(), today = dayKey();
+    list.forEach(t => { t.date = today; });
+    hideCarry(); save(); render();
+    showToast(`已把 ${list.length} 件挪到今天`);
+  });
+  $('carry-hide')?.addEventListener('click', hideCarry);
 
+  /* 1.49 上手第一分钟：App 里写下第一件事后，还没开锁屏的话，列表上方提示「把待办放到锁屏上」（锁屏才是这个 App 的核心）。
+     「以后再说」后 7 天内不再提；开了就不再出现。网页版不提示（网页做不到真正的锁屏）。 */
+  const NUDGE_KEY = 'suisui-lock-nudge';
+  function renderLockNudge() {
+    const card = $('lock-nudge'); if (!card) return;
+    let later = 0; try { later = Number(localStorage.getItem(NUDGE_KEY)) || 0; } catch { /* ignore */ }
+    const app = !!ANDROID || !!IOS_APP;
+    const lockOn = ANDROID ? !!state.settings.lockScreen : !!state.settings.iosSetupSeen;
+    card.hidden = !app || LOCK_MODE || lockOn || !state.tasks.length || Date.now() - later < 7 * 864e5;
+  }
+  $('lock-nudge-go')?.addEventListener('click', () => { setView('settings'); openSettingsPage('lock'); });
+  $('lock-nudge-hide')?.addEventListener('click', () => { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch { /* ignore */ } renderLockNudge(); });
+
+  /* 1.49: inside the App the home page has no web footer (爱发电 link, filing number, 恢复示例): those belong to the
+     website; in the App the filing number is in 设置 → 关于. */
+  if (ANDROID || IOS_APP) { document.documentElement.classList.add('in-app'); }
   /* ---------- A new day: reset repeating tasks, archive yesterday's finished items ---------- */
   function rollover({ announce = true } = {}) {
     // A page left open in the background (e.g. the lock view overnight) must not roll over its old copy.
@@ -1443,10 +1490,14 @@
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { showToast('备份文件过大（超过 2MB）'); return; }
     file.text().then(text => {
-      pendingImport = parseBackup(text);
+      // 1.49: our JSON backup, or a list from another App (滴答清单 CSV, a plain text list)
+      const json = /^\s*[[{]/.test(text.replace(/^\uFEFF/, ''));
+      pendingImport = json ? parseBackup(text) : parseOtherApp(text, file.name);
       const ids = new Set(state.tasks.map(t => t.id));
       const fresh = pendingImport.tasks.filter(t => !ids.has(t.id)).length;
-      $('import-summary').textContent = `备份里有 ${pendingImport.tasks.length} 件待办${pendingImport.archive.length ? `、${pendingImport.archive.length} 条历史` : ''}。合并会加入其中 ${fresh} 件新的事项；替换会用备份覆盖当前清单。`;
+      $('import-summary').textContent = pendingImport.source
+        ? `从${pendingImport.source}读到 ${pendingImport.tasks.length} 件没完成的待办${pendingImport.skipped ? `（已完成的 ${pendingImport.skipped} 件不导入）` : ''}。合并会把它们加到现在的清单里；替换会用它们覆盖当前清单。`
+        : `备份里有 ${pendingImport.tasks.length} 件待办${pendingImport.archive.length ? `、${pendingImport.archive.length} 条历史` : ''}。合并会加入其中 ${fresh} 件新的事项；替换会用备份覆盖当前清单。`;
       $('import-settings-row').hidden = !pendingImport.settings;
       $('import-settings').checked = false;
       $('import-dialog').showModal();
@@ -1545,6 +1596,92 @@
     $('restore-dialog').showModal();
     return true;
   }
+  /* ---------- 1.49 从其他 App 导入 ----------
+     「导入备份」也认这两种文件，导入时一样可以选合并（默认）：
+     - 滴答清单 / TickTick 的备份 CSV（网页版 设置 → 账户 → 生成备份）：只导入没完成的；清单名变成分组（最多 12 个）；
+       截止日期、时间、每天/工作日/每周重复、内容（备注）、检查项（子任务）都带过来。
+     - 纯文本 .txt：一行一件。行首的 - * • 1. [ ] 会去掉，[x] 已完成的跳过。也可以把别的 App 里复制出来的清单存成 txt。
+     Microsoft To Do 停用后（2027 年 6 月 30 日）给出的导出格式还没公布，先用复制粘贴成 txt 的办法。 */
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  const COLS = {
+    title: ['title', '标题', '任务名称', '名称'], list: ['list name', '清单名称', '清单', '列表'], content: ['content', '内容', '描述'],
+    due: ['due date', '截止日期', '到期日期', '截止时间'], start: ['start date', '开始日期', '开始时间'], status: ['status', '状态'],
+    allDay: ['is all day', '是否全天', '全天'], repeat: ['repeat', '重复'], id: ['taskid', '任务id'], parent: ['parentid', '父任务id'],
+    checklist: ['is check list', '是否检查列表'],
+  };
+  /** A date written as 2024-01-05T16:00:00+0000 (TickTick) → local day and HH:MM. */
+  function tickDate(v) {
+    const s = String(v || '').trim(); if (!s) return null;
+    const d = new Date(s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2').replace(' ', 'T'));
+    if (isNaN(d)) { const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s); return m ? { day: `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`, time: '' } : null; }
+    return { day: dayKey(d), time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` };
+  }
+  function tickRepeat(rule) {
+    const r = String(rule || '').toUpperCase(); if (!r) return 'none';
+    if (/FREQ=DAILY/.test(r) && !/INTERVAL=[2-9]/.test(r)) return 'daily';
+    if (/FREQ=WEEKLY/.test(r) && /BYDAY=MO,TU,WE,TH,FR(;|$)/.test(r)) return 'weekdays';
+    if (/FREQ=WEEKLY/.test(r) && !/INTERVAL=[2-9]/.test(r)) return 'weekly';
+    return 'none';
+  }
+  function parseTickTick(text) {
+    const rows = parseCsv(text.replace(/^\uFEFF/, ''));
+    const at = rows.findIndex(r => r.some(c => COLS.title.includes(c.trim().toLowerCase())));
+    if (at < 0) return null;
+    const head = rows[at].map(c => c.trim().toLowerCase());
+    const col = k => head.findIndex(h => COLS[k].includes(h));
+    const ix = Object.fromEntries(Object.keys(COLS).map(k => [k, col(k)]));
+    const get = (r, k) => ix[k] >= 0 ? String(r[ix[k]] ?? '').trim() : '';
+    const items = rows.slice(at + 1).filter(r => get(r, 'title'));
+    const groups = state.groups.map(g => ({ ...g })), groupFor = new Map(groups.map(g => [g.name, g.id]));
+    const tasks = [], byId = new Map(); let skipped = 0;
+    for (const r of items) {
+      const status = get(r, 'status');
+      if (status && status !== '0' && !/^normal$|^未完成$/i.test(status)) { skipped++; continue; }
+      const due = tickDate(get(r, 'due')) || tickDate(get(r, 'start'));
+      const allDay = /^(true|1|是)$/i.test(get(r, 'allDay'));
+      const repeat = tickRepeat(get(r, 'repeat'));
+      let group = state.groups[0]?.id;
+      const listName = get(r, 'list').slice(0, 12);
+      if (listName) {
+        if (!groupFor.has(listName) && groups.length < 12) { const g = { id: newId('g'), name: listName, color: GROUP_COLORS[groups.length % GROUP_COLORS.length] }; groups.push(g); groupFor.set(listName, g.id); }
+        group = groupFor.get(listName) || group;
+      }
+      const t = normalizeTask({ id: newId(), title: get(r, 'title').slice(0, 120), note: get(r, 'content').slice(0, 1000), group, repeat,
+        repeatDay: repeat === 'weekly' && due ? weekday(due.day) : undefined,
+        date: repeat === 'none' && due ? due.day : '', time: due && !allDay && due.time !== '00:00' ? due.time : '', createdAt: Date.now() });
+      if (!t) continue;
+      const parent = get(r, 'parent');
+      if (parent && byId.has(parent)) { const p = byId.get(parent); p.subtasks = [...(p.subtasks || []), { id: `s${p.subtasks?.length || 0}`, title: t.title, done: false }].slice(0, 30); continue; }
+      const id = get(r, 'id'); if (id) byId.set(id, t);
+      tasks.push(t);
+    }
+    return { tasks, archive: [], log: [], groups: normalizeGroups(groups), settings: null, skipped, source: '滴答清单' };
+  }
+  function parsePlainList(text) {
+    let skipped = 0;
+    const tasks = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).filter(l => { if (/^[-*•]?\s*\[(x|X|✓)\]/.test(l)) { skipped++; return false; } return true; })
+      .map(l => l.replace(/^([-*•·]|\d+[.、)）])\s*/, '').replace(/^\[\s?\]\s*/, '').trim()).filter(Boolean).slice(0, 500)
+      .map(title => normalizeTask({ id: newId(), title: title.slice(0, 120), group: state.groups[0]?.id, createdAt: Date.now() })).filter(Boolean);
+    return tasks.length ? { tasks, archive: [], log: [], groups: null, settings: null, skipped, source: '文本' } : null;
+  }
+  /** Anything that is not our JSON backup: TickTick CSV or a plain list. Throws when nothing usable is in it. */
+  function parseOtherApp(text, name = '') {
+    const r = /\.csv$/i.test(name) || /^\uFEFF?"?(Date|日期)\b|"?(Title|标题)"?\s*,/m.test(text) ? parseTickTick(text) : parsePlainList(text);
+    if (!r || !r.tasks.length) throw new Error(r?.skipped ? '文件里的待办都已经完成了，没有要导入的。' : '没有在文件里找到待办。');
+    return r;
+  }
   /* ---------- Install guidance: the web app only becomes durable and notifiable from the Home Screen ---------- */
   function renderInstallBanner() {
     const show = !PREVIEW && !NATIVE && !state.settings.installDismissed && !isStandalone() && (isIOS() || !!installPrompt);
@@ -1626,6 +1763,7 @@
     if (i >= 0) { task.focusMs = state.log[i].min * 60000; state.log.splice(i, 1); }
     task.done = false;
   }
+  let tipsUsed = 0;
   async function complete(id, button) {
     if (completing.has(id)) return;
     const task = state.tasks.find(t => t.id === id);
@@ -1641,6 +1779,8 @@
     completing.delete(id);
     if (!state.tasks.includes(task) || task.done) { render(); return; }
     markDone(task);
+    // 1.49: the gesture card has done its job once someone has finished a few things — it stops taking the top of the list
+    if (!state.settings.tipsSeen && ++tipsUsed >= 3) state.settings.tipsSeen = true;
     if (editing === id) closeEdit();
     save(); render();
     $('completed-section').open = true;
@@ -2389,6 +2529,43 @@
   document.addEventListener('pointercancel', () => endSwipe(false));
   document.addEventListener('click', event => { if (swallowClick && event.target.closest('.task-row')) { event.stopPropagation(); event.preventDefault(); } }, true);
 
+  /* ---------- 1.49 说一句就添加 ----------
+     添加框里的话筒：安卓 App 用手机自带的语音识别（小爱/讯飞/Google，装了哪个用哪个）；浏览器支持的用浏览器的；
+     都没有时提示用输入法上的话筒键（搜狗、讯飞、百度、苹果键盘都有）。
+     一句话里说了几件事——「明天三点开会，然后给妈妈打电话」——会拆成几件分别添加，日期时间各认各的。 */
+  /** 「…然后…」「…还有…」「…另外…」「…。…」「…；…」 → several tasks; a plain comma is not a split (「明天下午三点，去医院」 is one thing). */
+  function splitSpoken(text) {
+    const parts = String(text || '').replace(/[。.!！?？]+$/, '')
+      .split(/\s*(?:[，,]?\s*(?:然后|还有|另外|以及|接着)\s*[，,]?|[。；;!！?？\n]+)\s*/)
+      .map(s => s.replace(/^[，,、\s]+|[，,、\s]+$/g, '').trim()).filter(s => s.length >= 2);
+    return parts.length ? parts.slice(0, 10) : [String(text || '').trim()].filter(Boolean);
+  }
+  function addSpoken(text) {
+    const parts = splitSpoken(text);
+    if (!parts.length) { showToast('没听清，再说一次试试'); return; }
+    if (parts.length === 1) { $('task-input').value = parts[0].slice(0, 120); $('task-input').dispatchEvent(new Event('input')); $('task-input').focus(); return; }
+    const before = state.tasks.length;
+    for (const p of parts) { $('task-input').value = p.slice(0, 120); $('task-input').dispatchEvent(new Event('input')); $('add-form').requestSubmit(); }
+    const added = state.tasks.slice(before);
+    if (added.length) showToast(`已添加 ${added.length} 件：${added.map(t => t.title).join('、').slice(0, 40)}`, () => { const ids = new Set(added.map(t => t.id)); state.tasks = state.tasks.filter(t => !ids.has(t.id)); save(); render(); });
+  }
+  window.suisuiVoiceResult = text => { $('voice-button')?.classList.remove('is-listening'); if (text == null) { voiceTip(); return; } if (text) addSpoken(text); };
+  function voiceTip() { showToast('点键盘上的话筒键说出来就行，说完点 ↑ 添加'); $('task-input').focus(); }
+  let recognition = null;
+  function startVoice() {
+    haptic();
+    if (window.SuiSuiAndroid?.voice) { if (!window.SuiSuiAndroid.voice()) voiceTip(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { voiceTip(); return; }
+    if (recognition) { recognition.stop(); return; }
+    recognition = new SR(); recognition.lang = document.documentElement.lang === 'en' ? 'en-US' : 'zh-CN'; recognition.interimResults = false;
+    const btn = $('voice-button'); btn.classList.add('is-listening');
+    recognition.onresult = e => addSpoken(e.results[0]?.[0]?.transcript || '');
+    recognition.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') voiceTip(); };
+    recognition.onend = () => { btn.classList.remove('is-listening'); recognition = null; };
+    try { recognition.start(); } catch { recognition = null; btn.classList.remove('is-listening'); voiceTip(); }
+  }
+  $('voice-button')?.addEventListener('click', startVoice);
   /* ---------- Events ---------- */
   document.addEventListener('click', (event) => {
     const b = event.target.closest('button');

@@ -51,7 +51,7 @@
   function normalizeGroups(list) {
     const ids = new Set();
     const out = (Array.isArray(list) ? list : []).filter(g => g && typeof g.id === 'string' && g.id && typeof g.name === 'string' && g.name.trim() && !ids.has(g.id) && ids.add(g.id))
-      .slice(0, 12).map(g => ({ id: g.id.slice(0, 40), name: g.name.trim().slice(0, 12), color: /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLORS[ids.size % GROUP_COLORS.length],
+      .slice(0, 12).map(g => ({ id: g.id.slice(0, 40), name: g.name.trim().slice(0, 12), color: g.id === 'life' && /^#d2566f$/i.test(g.color) ? '#13765b' /* 1.49: 生活 was red, which reads as 逾期/紧急 */ : /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLORS[ids.size % GROUP_COLORS.length],
         // 1.12: a line icon in front of the group's card title on the lock screen; the two built-in groups get one.
         icon: GROUP_ICONS.includes(g.icon) ? g.icon : g.icon === '' ? '' : ({ work: 'briefcase', life: 'leaf' }[g.id] || '') }));
     return out.length ? out : structuredClone(DEFAULT_GROUPS);

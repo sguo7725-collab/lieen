@@ -960,7 +960,7 @@ html[data-motion=on] .pro-celebrate:not([hidden]) .pro-cel-text button{animation
 @media (prefers-reduced-motion:reduce){.pro-land{display:none}}
 /* the undo toast should not float over the end-of-day picture */
 body:has(#pro-celebrate:not([hidden])) .toast{opacity:0;pointer-events:none}/*fb-has*/@supports not selector(:has(a)){/* the undo toast should not float over the end-of-day picture */
-body.has-3 .toast{opacity:0;pointer-events:none}}/*fb-end*/
+body.has-5 .toast{opacity:0;pointer-events:none}}/*fb-end*/
 /* 1.18 finishing moment in each theme's own ink (check fill, tick, ring and sparks) */
 html[data-pro-skin=dawn]{--fx-fill:linear-gradient(140deg,#a99fff,#86dcc6 60%,#ffb99b);--fx-tick:#fff;--fx-ring:#86dcc6}
 html[data-pro-skin=day]{--fx-fill:#b43a2c;--fx-tick:#f5f2ec;--fx-ring:#b43a2c}

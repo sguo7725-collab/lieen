@@ -108,7 +108,7 @@ html:is([data-style=night],[data-pro-skin=night]) #settings-panel :is(.style-chi
 /* swatches: the ring sits inside the dot, the label never moves */
 #settings-panel .swatches .swatch{transform:none!important;scale:1!important;animation:none!important}
 #settings-panel .swatches .swatch span{font-size:13px!important;color:var(--s-muted)!important;font-weight:500!important}
-#settings-panel .swatches .swatch:has(input:checked) span{color:var(--s-ink)!important;font-weight:600!important}/*fb-has*/@supports not selector(:has(a)){#settings-panel .swatches .swatch.has-4 span{color:var(--s-ink)!important;font-weight:600!important}}/*fb-end*/
+#settings-panel .swatches .swatch:has(input:checked) span{color:var(--s-ink)!important;font-weight:600!important}/*fb-has*/@supports not selector(:has(a)){#settings-panel .swatches .swatch.has-6 span{color:var(--s-ink)!important;font-weight:600!important}}/*fb-end*/
 
 /* ---------- 动效: three clear rows ---------- */
 #settings-panel .motion-settings .ag-switch{display:flex!important;align-items:center;justify-content:space-between;gap:14px;padding:14px 0!important;margin:0!important;border-bottom:1px solid var(--s-hair)}
@@ -378,7 +378,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
 }
 /* dark looks: dark colour choices keep a quiet edge so they don't sink into the card */
 :is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(:has(input:checked))):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}/*fb-has*/@supports not selector(:has(a)){/* dark looks: dark colour choices keep a quiet edge so they don't sink into the card */
-:is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(.has-4)):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}}/*fb-end*/
+:is(html[data-style=night],html[data-pro-skin=night]) #settings-panel :is(.theme-chip>span,.color-row>button,.swatch:not(.has-6)):not(:focus-visible){outline:1px solid #ffffff2e;outline-offset:-1px}}/*fb-end*/
 
 /* ===================================================================================================
    1.19 — 外观 = pick a theme, then fine-tune. Type scale: 13 / 15 / 17 / 30.
@@ -387,7 +387,7 @@ body[data-settings-page=index] #settings-panel .settings-top .settings-back{disp
 @media(max-width:760px){
   /* the preview is the lock card, so it shows where the lock card is set: not above the theme gallery */
   .settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}/*fb-has*/@supports not selector(:has(a)){/* the preview is the lock card, so it shows where the lock card is set: not above the theme gallery */
-  .settings-panel.has-5 .settings-preview{display:none!important}}/*fb-end*/
+  .settings-panel.has-7 .settings-preview{display:none!important}}/*fb-end*/
   .settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-scroll{-webkit-mask-image:none!important;mask-image:none!important}
 
   /* 主题: a full-width gallery of real home screens */
@@ -526,7 +526,7 @@ body.adding .icp-footer{display:none}
 @media (min-width:761px){
   html.tablet-ui body:not(.lock-mode) .preview-panel{display:none!important}
   html.tablet-ui body:not(.lock-mode) .workspace-body{display:block!important;min-height:100vh/*fb*/;min-height:100svh}
-  html.tablet-ui body:not(.lock-mode) .app-header:not(:has(#update-chip:not([hidden]))){display:none!important}/*fb-has*/@supports not selector(:has(a)){html.tablet-ui body:not(.lock-mode) .app-header:not(.has-6){display:none!important}}/*fb-end*/
+  html.tablet-ui body:not(.lock-mode) .app-header:not(:has(#update-chip:not([hidden]))){display:none!important}/*fb-has*/@supports not selector(:has(a)){html.tablet-ui body:not(.lock-mode) .app-header:not(.has-8){display:none!important}}/*fb-end*/
   html.tablet-ui body:not(.lock-mode) :is(.editor,.review-panel,.settings-panel){width:100%;max-width:840px;margin-left:auto!important;margin-right:auto!important;padding:44px 48px 64px!important;box-sizing:border-box}
   html.tablet-ui body:not(.lock-mode) .review-panel{padding-top:40px!important}
   html.tablet-ui #review-panel .review-back,html.tablet-ui #review-panel .review-back:not([hidden]){display:none!important}
@@ -566,7 +566,7 @@ body.adding .icp-footer{display:none}
   html.tablet-ui #settings-panel:has(.settings-page[data-page=look]:not([hidden])[data-tab=app]) .settings-preview{display:none!important}/*fb-has*/@supports not selector(:has(a)){html.tablet-ui body[data-settings-page=index] #settings-panel .settings-preview,
   html.tablet-ui body[data-settings-page=list] #settings-panel .settings-preview,
   html.tablet-ui body[data-settings-page=data] #settings-panel .settings-preview,
-  html.tablet-ui #settings-panel.has-7 .settings-preview{display:none!important}}/*fb-end*/
+  html.tablet-ui #settings-panel.has-9 .settings-preview{display:none!important}}/*fb-end*/
 }
 /* 1.24 平板：画廊里是平板画面（横的），一行三张 */
 @media (min-width:761px){
@@ -783,3 +783,22 @@ html:is([data-style=night],[data-pro-skin=night]) .acct-avatar-cam{background:#f
 #acct-devices .acct-device{border-bottom:1px solid var(--line)}
 #acct-devices .acct-device:last-child{border-bottom:0}
 @media(max-width:760px){html.has-account #header-actions#header-actions#header-actions#header-actions#header-actions>.nav-button[data-view=settings]{box-shadow:none!important}}
+
+/* 1.49 之前没做完的：列表上方一张安静的小卡 */
+.carry-card:not([hidden]){display:flex;flex-direction:column;gap:10px;margin:0 0 12px;padding:14px 16px;border-radius:18px;background:var(--surface,#fff);box-shadow:0 0 0 .5px rgba(128,128,128,.14)}
+.carry-card p{margin:0;display:flex;flex-direction:column;gap:3px}
+.carry-card strong{font-size:15px}
+.carry-card span{font-size:13px;color:var(--muted)}
+.carry-actions{display:flex;align-items:center;gap:12px}
+.carry-actions .secondary-button{min-height:36px;padding:0 14px}
+.carry-actions .text-button{font-size:13.5px;color:var(--muted)}
+html:is([data-style=night],[data-pro-skin=night]) .carry-card:not([hidden]){background:#ffffff10}
+html.in-app #icp-footer,html.in-app #reset-button{display:none!important}
+#settings-index .settings-list+.pro-banner{margin-top:18px!important}
+/* 1.49 语音添加 */
+.voice-button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
+.voice-button svg{width:20px;height:20px}
+.voice-button:active{background:var(--chip-bg,#0000000f)}
+.voice-button.is-listening{color:#d2566f;animation:voice-pulse 1.2s ease-in-out infinite}
+@keyframes voice-pulse{50%{background:#d2566f22}}
+@media(prefers-reduced-motion:reduce){.voice-button.is-listening{animation:none;background:#d2566f22}}

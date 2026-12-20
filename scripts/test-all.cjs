@@ -43,7 +43,10 @@ const SUITES = [
   ['entitlement', 'verify-entitlement.cjs'],  // shipped build (no server): no free Pro, no fake codes
   ['server', 'verify-server.cjs'],            // order / licence server
   ['account-server', 'verify-account-server.cjs'], // 1.48 账号后台: 验证码/密码登录, 2 台设备, 同步, Pro 跟着账号, 注销, 短信签名
-  ['account', 'verify-account.cjs'],          // 1.48 账号 App 端: 两台设备互相同步, 第三台挤下线, 退出, 忘记密码
+  ['account', 'verify-account.cjs'],
+  ['reports', 'verify-reports.cjs'],          // 1.49 问题上报: 脚本错误/启动失败/闪退卡死 → 后台汇总
+  ['import-other', 'verify-import-other.cjs'], // 1.49 从滴答清单 CSV / 文本清单导入
+  ['voice', 'verify-voice.cjs'],              // 1.49 语音添加: 一句话拆成几件
   ['admin', 'verify-admin-groups.cjs'],      // admin: 兑换码 groups, group export, bulk select
   ['afdian', 'verify-afdian.cjs'],           // 爱发电 automatic unlock (stand-in afdian API)
   ['ios-bridge', 'verify-ios-bridge.cjs'],    // the iPhone shell's bridge script

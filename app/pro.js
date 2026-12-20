@@ -1090,12 +1090,14 @@
     document.body.append(...shell.children);
     $('pro-tryon-end').addEventListener('click', () => endTry(false));
     $('pro-tryon-buy').addEventListener('click', () => openSheet());
-    // Settings home: the Pro entry under the lock preview
+    // Settings home: the Pro entry at the end of the list
     const hero = $('home-hero');
     if (hero) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pro-banner'; b.id = 'pro-banner';
       b.innerHTML = `<canvas id="pro-banner-jar" aria-hidden="true"></canvas><span class="pro-banner-text"><b>碎碎清单 Pro</b><small>主题、碎片罐、完成动效</small></span><span class="pro-banner-state" id="pro-banner-state"></span>`;
-      hero.after(b); b.addEventListener('click', () => openSheet());
+      // 1.49: below the settings list, not above everything — nobody wants an advert before they have used the App
+      const lists = document.querySelectorAll('#settings-index .settings-list');
+      (lists[lists.length - 1] || hero).after(b); b.addEventListener('click', () => openSheet());
     }
     // Today: the jar next to the progress ring
     const side = $('today-side');
@@ -1871,7 +1873,9 @@
     return document.querySelector('meta[name=app-version]')?.content || '';
   }
   // show the real version in 设置 → 关于 (the page's own number was not kept up to date)
-  { const v = installedVersion(); if (v && API.platform !== 'web') { const s = document.getElementById('sum-about'); if (s) s.textContent = v; const a = document.getElementById('about-ver'); if (a) a.textContent = '碎碎清单 ' + v; } }
+  { const v = installedVersion(); if (v) { const s = document.getElementById('sum-about'); if (s) s.textContent = v; const a = document.getElementById('about-ver'); if (a) a.textContent = '碎碎清单 ' + v; } }
+  // 1.49: inside the App the filing number shown is the App's own (-2A); the web page keeps the website's (-1)
+  { const icp = document.getElementById('about-icp'); if (icp && API.platform !== 'web') icp.textContent = '蜀ICP备2026075835号-2A'; }
   // 1.45: which web engine draws the App — a screenshot of 关于 then tells at once whether a phone runs an old one
   { const m = /Chrome\/(\d+)/.exec(navigator.userAgent || ''), a = document.getElementById('about-ver');
     if (m && a && API.platform === 'android') { a.textContent += ` · 网页组件 ${m[1]}`; if (+m[1] < 111) a.title = '网页组件较旧，个别颜色会简化显示；系统更新后会更好'; } }
@@ -2316,4 +2320,36 @@
   } else renderAccount();
   /* tests and support */
   window.SuiSuiAccount = { syncNow, state: () => ({ on: ACCT_ON, signedIn: !!acct()?.token, lastSync, syncErr, syncing: !!syncing }) };
+  /* ---------- 1.49 问题上报 ----------
+     自动发给我们的服务器：启动失败（由 index.html 的看门狗记下）、运行中的脚本错误、安卓记录的闪退和「应用无响应」。
+     只发问题本身、App 版本、平台、机型和匿名设备号，不发任何待办内容。每次打开最多发 8 条，同样的错误只发一次。 */
+  const REPORT_TO = String(CFG.server || CFG.accountServer || '').replace(/\/$/, '');
+  const REPORT_ON = !!REPORT_TO && !API.isPreview && !SHOW;
+  const sentSigs = new Set(); let sentCount = 0;
+  const webVer = () => (/Chrome\/(\d+)/.exec(navigator.userAgent) || /Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || '';
+  function sendReports(list) {
+    if (!REPORT_ON || !list.length) return;
+    const fresh = list.filter(r => { const k = r.kind + '|' + r.msg; if (sentSigs.has(k) || sentCount >= 8) return false; sentSigs.add(k); sentCount++; return true; });
+    if (!fresh.length) return;
+    fetch(REPORT_TO + '/api/report', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device: deviceId(), platform: API.platform, model: deviceModel(), version: document.querySelector('meta[name=app-version]')?.content || '', web: webVer(),
+        reports: fresh.map(r => ({ kind: r.kind, msg: String(r.msg || '').slice(0, 300), stack: String(r.stack || '').slice(0, 4000) })) }) }).catch(() => {});
+  }
+  if (REPORT_ON) {
+    window.addEventListener('error', e => {
+      if (!(e instanceof ErrorEvent) || !e.message) return; // a missing image or font is not an error
+      if (/ResizeObserver loop/.test(e.message)) return;     // harmless browser noise
+      sendReports([{ kind: 'error', msg: e.message + (e.filename ? ` @${String(e.filename).split('/').pop()}:${e.lineno}` : ''), stack: e.error?.stack || '' }]);
+    });
+    window.addEventListener('unhandledrejection', e => {
+      const r = e.reason; if (!r || r?.name === 'AbortError') return;
+      sendReports([{ kind: 'error', msg: 'Promise: ' + (r.message || String(r)), stack: r.stack || '' }]);
+    });
+    setTimeout(() => {
+      const list = [];
+      try { list.push(...JSON.parse(localStorage.getItem('suisui-problems') || '[]')); localStorage.removeItem('suisui-problems'); } catch { /* ignore */ }
+      try { list.push(...JSON.parse(window.SuiSuiAndroid?.problems?.() || '[]')); } catch { /* older app */ }
+      sendReports(list);
+    }, 4000);
+  }
 })();

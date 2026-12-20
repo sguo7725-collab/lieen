@@ -12,7 +12,9 @@
     return document.querySelector('meta[name=app-version]')?.content || '';
   }
   // show the real version in 设置 → 关于 (the page's own number was not kept up to date)
-  { const v = installedVersion(); if (v && API.platform !== 'web') { const s = document.getElementById('sum-about'); if (s) s.textContent = v; const a = document.getElementById('about-ver'); if (a) a.textContent = '碎碎清单 ' + v; } }
+  { const v = installedVersion(); if (v) { const s = document.getElementById('sum-about'); if (s) s.textContent = v; const a = document.getElementById('about-ver'); if (a) a.textContent = '碎碎清单 ' + v; } }
+  // 1.49: inside the App the filing number shown is the App's own (-2A); the web page keeps the website's (-1)
+  { const icp = document.getElementById('about-icp'); if (icp && API.platform !== 'web') icp.textContent = '蜀ICP备2026075835号-2A'; }
   // 1.45: which web engine draws the App — a screenshot of 关于 then tells at once whether a phone runs an old one
   { const m = /Chrome\/(\d+)/.exec(navigator.userAgent || ''), a = document.getElementById('about-ver');
     if (m && a && API.platform === 'android') { a.textContent += ` · 网页组件 ${m[1]}`; if (+m[1] < 111) a.title = '网页组件较旧，个别颜色会简化显示；系统更新后会更好'; } }

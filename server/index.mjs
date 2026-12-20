@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setupAccounts } from './accounts.mjs';
+import { setupReports } from './reports.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -328,6 +329,7 @@ if (process.env.NO_BACKUP !== '1') { setTimeout(() => { try { backup(); } catch 
 /* ---------------- routes ---------------- */
 const ERR_TEXT = { bad: '兑换码不存在', disabled: '这个兑换码已停用', expired: '兑换码已过期', full: '这个兑换码绑定的设备已满', unpaid: '订单还没付款', amount: '订单金额不对', 'other-plan': '这不是 Pro 的订单', 'not-found': '没找到这个订单号', 'afdian-off': '爱发电还没接好', 'afdian-unreachable': '暂时连不上爱发电，稍后再试', 'afdian-error': '爱发电返回错误', rate: '试得太频繁了，过一会儿再试', closed: '现在不能扫码下单', device: '缺少设备信息' };
 
+const reports = setupReports({ db, q, now, limited, cleanText, cleanDevice, sha });
 const accounts = setupAccounts({ db, q, now, audit, limited, over, hashPw, checkPw, sha, getSetting, licence, newId, cleanDevice, cleanText, tx, ERR_TEXT });
 
 async function publicApi(req, res, url) {
@@ -359,6 +361,8 @@ async function publicApi(req, res, url) {
     if (!a.error) upsertAfdian({ ...a.order, custom_order_id: a.order.custom_order_id || o.custom_order_id }); else audit('afdian.webhook', { trade: o.out_trade_no, check: a.error });
     return out(200, { ec: 200, em: '' });
   }
+  // 1.49 问题上报（reports.mjs）：不需要设备号，启动失败时也能发
+  if (p === '/api/report') return out(200, reports.take(b, ip));
   // 1.48 账号与同步（accounts.mjs）
   if (await accounts.handle(p, req, b, ip, out, err)) return;
   if (!device) return err('device');
@@ -628,6 +632,7 @@ async function adminApi(req, res, url) {
     if ('scheme' in b) setSetting('sms.scheme', cleanText(b.scheme, 20));
     audit('sms.settings'); return ok(res, { ok: true, ...accounts.stats() });
   }
+  if (p === '/reports' && req.method === 'GET') return ok(res, reports.summary(Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 7))));
   if (p === '/accounts' && req.method === 'GET') {
     const rows = q(`SELECT a.id, a.phone, a.created_at, a.last_login, a.rev, a.pro_lid,
       (SELECT COUNT(*) FROM acct_sessions s WHERE s.account_id = a.id AND s.ended_at IS NULL) devices,

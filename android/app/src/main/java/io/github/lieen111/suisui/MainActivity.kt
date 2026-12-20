@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.speech.RecognizerIntent
 import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -63,6 +64,12 @@ open class WebHostActivity : ComponentActivity() {
         js("window.suisuiExportDone && window.suisuiExportDone($ok)")
     }
 
+    /** 1.49 语音添加: the phone's speech recogniser (讯飞/小爱/Google, whichever is installed); text goes to window.suisuiVoiceResult. */
+    private val listen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        js("window.suisuiVoiceResult && window.suisuiVoiceResult(${JSONObject.quote(text)})")
+    }
+
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         LockCard.update(this)
         js("window.suisuiAndroidPermission && window.suisuiAndroidPermission(${LockCard.notificationsAllowed(this)})")
@@ -72,6 +79,7 @@ open class WebHostActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        CrashLog.install(this) // 1.49 问题上报
         super.onCreate(savedInstanceState)
         configureWindow()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -271,6 +279,10 @@ open class WebHostActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun load(): String = TodoStore.read(ctx) ?: ""
+
+        /** 1.49 问题上报: crashes and freezes (ANR) recorded since the last call, JSON array. */
+        @JavascriptInterface
+        fun problems(): String = runCatching { CrashLog.take(ctx) }.getOrDefault("[]")
 
         /** false = rejected because the stored copy is newer; the page reloads it. */
         @JavascriptInterface
@@ -516,6 +528,17 @@ open class WebHostActivity : ComponentActivity() {
         @JavascriptInterface
         fun downloadUpdate(url: String) {
             Updater.start(this@WebHostActivity, url) { p -> js("window.suisuiUpdateProgress && window.suisuiUpdateProgress($p)") }
+        }
+
+        /** false = no speech recogniser on this phone; the page then suggests the keyboard's microphone key. */
+        @JavascriptInterface
+        fun voice(): Boolean {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (resources.configuration.locales[0].language == "en") "en-US" else "zh-CN")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "说出要做的事")
+            if (intent.resolveActivity(packageManager) == null) return false
+            return runCatching { runOnUiThread { runCatching { listen.launch(intent) }.onFailure { js("window.suisuiVoiceResult && window.suisuiVoiceResult(null)") } }; true }.getOrDefault(false)
         }
 
         @JavascriptInterface

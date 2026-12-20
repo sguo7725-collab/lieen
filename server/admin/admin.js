@@ -52,13 +52,13 @@
   $('logout').addEventListener('click', async () => { await post('/logout'); showGate(false); });
 
   /* ---------- pages ---------- */
-  const PAGES = ['overview', 'orders', 'codes', 'devices', 'settings'];
+  const PAGES = ['overview', 'orders', 'codes', 'devices', 'problems', 'settings'];
   function enter() { $('gate').hidden = true; $('shell').hidden = false; route(); pollPending(); }
   function route() {
     const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
     document.querySelectorAll('.page').forEach(p => { p.hidden = p.dataset.page !== page; });
     document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    ({ overview: loadOverview, orders: loadOrders, codes: loadCodes, devices: loadDevices, settings: loadSettings })[page]().catch(err => err.message !== 'signin' && toast(err.message));
+    ({ overview: loadOverview, orders: loadOrders, codes: loadCodes, devices: loadDevices, problems: loadProblems, settings: loadSettings })[page]().catch(err => err.message !== 'signin' && toast(err.message));
   }
   window.addEventListener('hashchange', route);
   const seg = (el, attr, fn) => el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); fn(b.dataset[attr]); });
@@ -240,6 +240,20 @@
 
   /* ---------- 设备 ---------- */
   $('dev-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(loadDevices, 250); });
+  /* 1.49 App 问题 */
+  const KIND_TEXT = { error: '出错', 'boot-error': '打不开（出错）', 'boot-slow': '打不开（太慢）', crash: '闪退', native: '闪退（系统层）', anr: '卡死（无响应）', lowmem: '内存不足被关' };
+  $('prob-days').addEventListener('change', () => loadProblems());
+  async function loadProblems() {
+    const r = await api(`/reports?days=${$('prob-days').value}`);
+    $('prob-total').textContent = `共 ${r.total} 台设备报告过问题`;
+    $('problems').innerHTML = r.groups.length ? `<table><thead><tr><th>问题</th><th>类型</th><th>设备</th><th>次数</th><th>机型</th><th>版本</th><th>最近</th></tr></thead><tbody>${r.groups.map(g => `<tr>
+      <td data-label="问题"><span>${esc(g.msg)}${g.stack ? `<details><summary class="muted">详情</summary><pre class="mono" style="white-space:pre-wrap;max-height:240px;overflow:auto;font-size:11px">${esc(g.stack)}</pre></details>` : ''}</span></td>
+      <td data-label="类型"><span class="pill ${g.kind === 'error' ? 'warn' : 'bad'}">${esc(KIND_TEXT[g.kind] || g.kind)}</span></td>
+      <td data-label="设备">${g.devices}</td><td data-label="次数">${g.times}</td>
+      <td data-label="机型"><small>${g.models.map(esc).join('<br>') || '—'}</small></td>
+      <td data-label="版本"><small>${g.versions.map(esc).join('<br>') || '—'}</small></td>
+      <td data-label="最近">${ago(g.last_at)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">这段时间没有问题报告</p>';
+  }
   async function loadDevices() {
     const list = await api(`/activations?q=${encodeURIComponent($('dev-q').value)}`);
     $('devices').innerHTML = list.length ? `<table><thead><tr><th>设备</th><th>平台</th><th>来源</th><th>解锁时间</th><th>最近联网</th><th>状态</th><th></th></tr></thead><tbody>${list.map(a => `<tr>

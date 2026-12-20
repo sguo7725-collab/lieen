@@ -53,10 +53,14 @@
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { showToast('备份文件过大（超过 2MB）'); return; }
     file.text().then(text => {
-      pendingImport = parseBackup(text);
+      // 1.49: our JSON backup, or a list from another App (滴答清单 CSV, a plain text list)
+      const json = /^\s*[[{]/.test(text.replace(/^\uFEFF/, ''));
+      pendingImport = json ? parseBackup(text) : parseOtherApp(text, file.name);
       const ids = new Set(state.tasks.map(t => t.id));
       const fresh = pendingImport.tasks.filter(t => !ids.has(t.id)).length;
-      $('import-summary').textContent = `备份里有 ${pendingImport.tasks.length} 件待办${pendingImport.archive.length ? `、${pendingImport.archive.length} 条历史` : ''}。合并会加入其中 ${fresh} 件新的事项；替换会用备份覆盖当前清单。`;
+      $('import-summary').textContent = pendingImport.source
+        ? `从${pendingImport.source}读到 ${pendingImport.tasks.length} 件没完成的待办${pendingImport.skipped ? `（已完成的 ${pendingImport.skipped} 件不导入）` : ''}。合并会把它们加到现在的清单里；替换会用它们覆盖当前清单。`
+        : `备份里有 ${pendingImport.tasks.length} 件待办${pendingImport.archive.length ? `、${pendingImport.archive.length} 条历史` : ''}。合并会加入其中 ${fresh} 件新的事项；替换会用备份覆盖当前清单。`;
       $('import-settings-row').hidden = !pendingImport.settings;
       $('import-settings').checked = false;
       $('import-dialog').showModal();
