@@ -767,9 +767,19 @@ body[data-settings-page=account] #settings-panel .settings-top .nav-button[data-
 /* top-right capsule: icons only; 回顾 lives in 我的 */
 @media(max-width:760px){
   html.has-account #header-actions#header-actions#header-actions>#open-review{display:none!important}
-  html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings]{width:38px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center}
+  html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings]{width:38px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;box-shadow:none!important}
   html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings] span{display:none!important}
   html.has-account #header-actions#header-actions#header-actions>.nav-button[data-view=settings] svg{display:block!important;width:20px!important;height:20px!important}
 }
 html:is([data-style=night],[data-pro-skin=night]) :is(.acct-list:not(.acct-safety),.acct-avatar){background:#ffffff10}
 html:is([data-style=night],[data-pro-skin=night]) .acct-avatar-cam{background:#f2f2f4;color:#111}
+
+/* 我的：分区标题 + 卡片 + 卡片下的小字说明（不用 fieldset，和上面的「回顾」卡片一致） */
+.acct-section{margin:22px 4px 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.acct-section small{font-weight:500;margin-left:4px}
+.acct-note{margin:8px 6px 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+#acct-in .acct-list{margin-bottom:0}
+#acct-devices:empty{display:none}
+#acct-devices .acct-device{border-bottom:1px solid var(--line)}
+#acct-devices .acct-device:last-child{border-bottom:0}
+@media(max-width:760px){html.has-account #header-actions#header-actions#header-actions#header-actions#header-actions>.nav-button[data-view=settings]{box-shadow:none!important}}

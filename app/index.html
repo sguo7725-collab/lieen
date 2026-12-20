@@ -389,12 +389,11 @@
                 </fieldset>
               </div>
               <div id="acct-in" hidden>
-                <fieldset><legend>登录的设备 <small id="acct-dev-count"></small></legend>
-                  <div class="acct-devices" id="acct-devices"></div>
-                  <p class="setting-note">最多同时登录 2 台设备。在第 3 台设备登录时，最久没用的那台会自动退出（它上面的待办不会删）。</p>
-                </fieldset>
-                <fieldset><legend>账号与安全</legend>
-                  <div class="acct-list acct-safety">
+                <p class="acct-section">登录的设备 <small id="acct-dev-count"></small></p>
+                <div class="acct-list" id="acct-devices"></div>
+                <p class="acct-note">一个账号最多同时登录 2 台设备。在第 3 台登录时，最久没用的那台会自动退出，它上面的待办不会删。</p>
+                <p class="acct-section">账号与安全</p>
+                  <div class="acct-list">
                     <details class="acct-more" id="acct-pw-box"><summary><i data-lucide="key-round"></i><span>修改密码</span></summary>
                       <form class="acct-form" id="acct-pw-form" novalidate>
                         <label class="acct-field"><span>原密码</span><input id="acct-old" type="password" maxlength="64" autocomplete="current-password"></label>
@@ -414,7 +413,6 @@
                       </form>
                     </details>
                   </div>
-                </fieldset>
               </div>
             </div>
             <div class="settings-page" data-page="data" hidden>
