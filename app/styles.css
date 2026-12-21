@@ -1408,3 +1408,5 @@ body.lock-mode .lock-time{font-size:12.5px;margin-top:3px}
 .cal-add-open{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:48px;padding:0 8px 0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font:inherit;font-size:15px;cursor:pointer;text-align:left}
 .cal-add-open svg{width:30px;height:30px;padding:7px;border-radius:10px;background:var(--accent-fill);color:var(--accent-on,#fff);flex:none}
 .cal-add-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icp-footer .sui-mps{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.icp-footer .sui-mps img{display:inline-block;margin:0}
