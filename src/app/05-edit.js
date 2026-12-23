@@ -254,6 +254,7 @@
     $('activity').classList.toggle('compact', max === 4);
     $('activity').classList.toggle('fit', fit);
     $('activity-count').textContent = `${done}/${total}`;
+    $('activity-count').toggleAttribute('data-zero', total === 0); // 1.50: an empty list shows no 0/0
     const hide = LOCK_MODE && state.settings.lockPrivacy;
     $('activity').classList.toggle('is-private', hide);
     list.innerHTML = hide

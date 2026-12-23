@@ -15,7 +15,11 @@
     const t = state.timer;
     if (!t) return;
     const task = state.tasks.find(x => x.id === t.id);
-    if (task) task.focusMs = (task.focusMs || 0) + (finished ? t.total : Math.max(0, t.total - timerLeft(t)));
+    if (task) {
+      const left = finished ? 0 : Math.max(0, timerLeft(t));
+      task.focusMs = (task.focusMs || 0) + (t.total - left);
+      task.leftMs = left; // keep where this task's timer stood, so returning resumes it
+    }
     state.timer = null;
     syncNativeTimer();
   }
@@ -27,16 +31,20 @@
       if (t.endsAt) { t.left = timerLeft(t); t.endsAt = 0; showToast('已暂停计时'); }
       else { t.endsAt = Date.now() + t.left; t.left = 0; }
     } else {
-      if (t) settleTimer(false);
-      state.timer = { id, total: task.duration * 60000, endsAt: Date.now() + task.duration * 60000, left: 0 };
-      showToast(`开始计时：${task.title} · ${durationText(task.duration)}`);
+      if (t) settleTimer(false); // the previous task pauses and keeps its remaining time
+      const total = task.duration * 60000, left = task.leftMs > 0 ? Math.min(task.leftMs, total) : total;
+      state.timer = { id, total, endsAt: Date.now() + left, left: 0 };
+      task.leftMs = 0;
+      showToast(left < total ? `继续计时：${task.title} · 剩 ${clockText(left)}` : `开始计时：${task.title} · ${durationText(task.duration)}`);
     }
     haptic();
     syncNativeTimer(); save(); render(); tickTimer();
   }
   function stopTimer() {
     if (!state.timer) return;
-    settleTimer(false); save(); render(); showToast('已结束计时');
+    const id = state.timer.id;
+    settleTimer(false); const task = state.tasks.find(x => x.id === id); if (task) task.leftMs = 0; // ending resets it
+    save(); render(); showToast('已结束计时');
   }
   function finishTimer() {
     const t = state.timer, task = t && state.tasks.find(x => x.id === t.id);

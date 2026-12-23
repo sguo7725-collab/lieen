@@ -13,6 +13,8 @@
       // Optional time box in minutes: tasks with one get a start button and a countdown.
       duration: Number.isInteger(t.duration) && t.duration > 0 && t.duration <= 600 ? t.duration : 0,
       focusMs: Number.isFinite(t.focusMs) && t.focusMs > 0 ? Math.min(t.focusMs, 864e5) : 0,
+      // Remaining time of a paused or switched-away timer (ms); 0 = start again from the full duration.
+      leftMs: Number.isFinite(t.leftMs) && t.leftMs > 0 ? Math.min(t.leftMs, 864e5) : 0,
       // Reminder time on the day the task is due (HH:MM), a note, and a small checklist.
       time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : '',
       // a time reminds with a pop-up (1.47); 响铃 makes it ring with the phone's ringtone.
